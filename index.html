@@ -1,213 +1,1338 @@
-/*
- * مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ
- * خريطة المراحل والمقرّرات (catalog.js)
- * لإضافة مقرّر جديد: ارفع ملفّه داخل مجلّد data/ ثمّ بدّل status إلى "live".
- */
-window.PLATFORM_CATALOG = {
-  "platformName": "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
-  "platformTagline": "منصة تعليمية شاملة للّغة العربية وآدابها — تجمع بين شروحات موثوقة واختبارات تفاعلية بلا حدّ ومساعد ذكيّ لجميع المراحل الدراسية.",
-  "workerUrl": "https://long-dream-8fc1.hassan23121998.workers.dev/",
-  "officialUrl": "https://hassan-alhamwi-ai.github.io/",
-  "pricingNote": "متاحة مجانًا مبدئيًا، وبرسوم رمزية ميسّرة لاحقًا.",
-  "stages": [
-    {
-      "id": "irab",
-      "title": "تأسيس الإعراب والنحو",
-      "icon": "📘",
-      "description": "مسار تأسيسيّ متدرّج لبناء مهارة الإعراب والتحليل النحويّ من الأساس حتى التطبيق المتقدّم.",
-      "courses": [
-        {
-          "id": "irab-level1",
-          "title": "تعليم الإعراب — المستوى الأول (التأسيسي)",
-          "status": "live",
-          "dataFile": "data/irab-level1.js",
-          "summary": "منهج تحليليّ وظيفيّ متكامل يغطّي الجملة وأقسام الكلمة والمعرب والمبنيّ وعلامات النيابة والمضارع والمرفوعات والمنصوبات والمجرورات والتوابع والإعراب المحلّيّ.",
-          "badges": [
-            "13 محورًا",
-            "33 درسًا",
-            "10 تطبيقات محلولة",
-            "42 س وج",
-            "84 سؤالًا"
-          ]
-        },
-        {
-          "id": "irab-level2",
-          "title": "تعليم الإعراب — المستوى الثاني",
-          "status": "soon",
-          "dataFile": "data/irab-level2.js",
-          "summary": "توسّع تدريجيّ في أبواب النحو والإعراب مع تدريبات تطبيقيّة أوسع على النصوص.",
-          "badges": ["قريبًا"]
-        },
-        {
-          "id": "irab-level3",
-          "title": "التطبيق الإعرابيّ المتقدّم",
-          "status": "soon",
-          "dataFile": "data/irab-level3.js",
-          "summary": "تحليل نصوص أدبيّة وشعريّة عالية الدقّة ومعالجة مسائل الخلاف النحويّ.",
-          "badges": ["قريبًا"]
-        }
-      ]
-    },
-    {
-      "id": "school-basic",
-      "title": "الصفوف الانتقالية والتاسع",
-      "icon": "🎒",
-      "description": "مقرّرات مبسّطة ومنظّمة وتدريبات تفاعلية لبناء أساس لغويّ متين قبل المرحلة الثانويّة.",
-      "courses": [
-        {
-          "id": "trans-grades",
-          "title": "الصفوف الانتقالية",
-          "status": "soon",
-          "dataFile": "data/trans-grades.js",
-          "summary": "دروس مبسّطة وتمارين تفاعلية مصنّفة حسب الوحدات الدراسية.",
-          "badges": ["قريبًا"]
-        },
-        {
-          "id": "grade9-arabic",
-          "title": "اللغة العربية — الصفّ التاسع",
-          "status": "soon",
-          "dataFile": "data/grade9-arabic.js",
-          "summary": "شروحات دقيقة وبنوك أسئلة واختبارات فوريّة للتحضير لامتحان الصفّ التاسع.",
-          "badges": ["قريبًا"]
-        }
-      ]
-    },
-    {
-      "id": "bac",
-      "title": "البكالوريا",
-      "icon": "🎓",
-      "description": "إعداد شامل ومنهجيّ لمقرّر اللغة العربية لطلبة الشهادة الثانويّة (العلميّ والأدبيّ).",
-      "courses": [
-        {
-          "id": "bac-arabic",
-          "title": "اللغة العربية — البكالوريا",
-          "status": "soon",
-          "dataFile": "data/bac-arabic.js",
-          "summary": "قواعد، تطبيقات نصوص، بلاغة، إملاء، واختبارات تفاعلية شاملة مع توضيح فوريّ.",
-          "badges": ["قريبًا"]
-        }
-      ]
-    },
-    {
-      "id": "uni-y1-s1",
-      "title": "المرحلة الجامعية — السنة الأولى (الفصل الأول)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الأول من السنة الأولى في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y1-s1-nahw-sarf", "title": "النحو والصرف", "status": "soon", "dataFile": "data/uni-y1-s1-nahw-sarf.js", "summary": "أسس النحو والصرف مع تطبيقات مضبوطة.", "badges": ["السنة 1", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y1-s1-arud", "title": "العروض وموسيقا الشعر", "status": "soon", "dataFile": "data/uni-y1-s1-arud.js", "summary": "التقطيع العروضيّ، التفاعيل، والبحور.", "badges": ["السنة 1", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y1-s1-jahili", "title": "الأدب الجاهلي", "status": "soon", "dataFile": "data/uni-y1-s1-jahili.js", "summary": "قراءة وتحليل نصوص العصر الجاهليّ.", "badges": ["السنة 1", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y1-s1-library", "title": "مكتبة عربية", "status": "soon", "dataFile": "data/uni-y1-s1-library.js", "summary": "أصول المصادر والمراجع والمعاجم العربية.", "badges": ["السنة 1", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y1-s1-history", "title": "تاريخ العصر الجاهلي", "status": "soon", "dataFile": "data/uni-y1-s1-history.js", "summary": "الأوضاع السياسية والاجتماعية والثقافية في الجاهلية.", "badges": ["السنة 1", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y1-s1-foreign-en", "title": "اللغة الأجنبية — الإنكليزية (اختياري)", "status": "soon", "dataFile": "data/uni-y1-s1-foreign-en.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الأول.", "badges": ["السنة 1", "اختياري", "قريبًا"] },
-        { "id": "uni-y1-s1-foreign-fr", "title": "اللغة الأجنبية — الفرنسية (اختياري)", "status": "soon", "dataFile": "data/uni-y1-s1-foreign-fr.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الأول.", "badges": ["السنة 1", "اختياري", "قريبًا"] }
-      ]
-    },
-    {
-      "id": "uni-y1-s2",
-      "title": "المرحلة الجامعية — السنة الأولى (الفصل الثاني)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الثاني من السنة الأولى في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y1-s2-nahw-sarf", "title": "النحو والصرف", "status": "soon", "dataFile": "data/uni-y1-s2-nahw-sarf.js", "summary": "متابعة أبواب النحو والصرف وتدريباتها.", "badges": ["السنة 1", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y1-s2-balagha", "title": "البلاغة العربية", "status": "soon", "dataFile": "data/uni-y1-s2-balagha.js", "summary": "مدخل البلاغة وشواهدها التطبيقية.", "badges": ["السنة 1", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y1-s2-jahili", "title": "الأدب الجاهلي", "status": "soon", "dataFile": "data/uni-y1-s2-jahili.js", "summary": "استكمال دراسة النصوص الجاهليّة وفنونها.", "badges": ["السنة 1", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y1-s2-research", "title": "أصول البحث", "status": "soon", "dataFile": "data/uni-y1-s2-research.js", "summary": "منهجية إعداد البحوث الأكاديمية والتوثيق.", "badges": ["السنة 1", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y1-s2-ancient-fa", "title": "اللغة القديمة — الفارسية (اختياري)", "status": "soon", "dataFile": "data/uni-y1-s2-ancient-fa.js", "summary": "فرع اختياريّ للّغة القديمة في الفصل الثاني.", "badges": ["السنة 1", "اختياري", "قريبًا"] },
-        { "id": "uni-y1-s2-ancient-he", "title": "اللغة القديمة — العبرية (اختياري)", "status": "soon", "dataFile": "data/uni-y1-s2-ancient-he.js", "summary": "فرع اختياريّ للّغة القديمة في الفصل الثاني.", "badges": ["السنة 1", "اختياري", "قريبًا"] },
-        { "id": "uni-y1-s2-foreign-en", "title": "اللغة الأجنبية — الإنكليزية (اختياري)", "status": "soon", "dataFile": "data/uni-y1-s2-foreign-en.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الثاني.", "badges": ["السنة 1", "اختياري", "قريبًا"] },
-        { "id": "uni-y1-s2-foreign-fr", "title": "اللغة الأجنبية — الفرنسية (اختياري)", "status": "soon", "dataFile": "data/uni-y1-s2-foreign-fr.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الثاني.", "badges": ["السنة 1", "اختياري", "قريبًا"] }
-      ]
-    },
-    {
-      "id": "uni-y2-s1",
-      "title": "المرحلة الجامعية — السنة الثانية (الفصل الأول)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الأول من السنة الثانية في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y2-s1-nahw-sarf", "title": "النحو والصرف", "status": "soon", "dataFile": "data/uni-y2-s1-nahw-sarf.js", "summary": "أحكام التراكيب والصرف في السنة الثانية.", "badges": ["السنة 2", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y2-s1-quran", "title": "علوم القرآن الكريم", "status": "soon", "dataFile": "data/uni-y2-s1-quran.js", "summary": "مباحث علوم القرآن وأساليبه البيانيّة.", "badges": ["السنة 2", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y2-s1-islam", "title": "أدب صدر الإسلام", "status": "soon", "dataFile": "data/uni-y2-s1-islam.js", "summary": "شعر ونثر صدر الإسلام وتحليل شواهده.", "badges": ["السنة 2", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y2-s1-history", "title": "تاريخ العرب والإسلام", "status": "soon", "dataFile": "data/uni-y2-s1-history.js", "summary": "تاريخ الدعوة والفتوحات والدولة الإسلامية.", "badges": ["السنة 2", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y2-s1-ancient-fa", "title": "اللغة القديمة — الفارسية (اختياري)", "status": "soon", "dataFile": "data/uni-y2-s1-ancient-fa.js", "summary": "فرع اختياريّ للّغة القديمة في الفصل الأول.", "badges": ["السنة 2", "اختياري", "قريبًا"] },
-        { "id": "uni-y2-s1-ancient-he", "title": "اللغة القديمة — العبرية (اختياري)", "status": "soon", "dataFile": "data/uni-y2-s1-ancient-he.js", "summary": "فرع اختياريّ للّغة القديمة في الفصل الأول.", "badges": ["السنة 2", "اختياري", "قريبًا"] },
-        { "id": "uni-y2-s1-foreign-en", "title": "اللغة الأجنبية — الإنكليزية (اختياري)", "status": "soon", "dataFile": "data/uni-y2-s1-foreign-en.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الأول.", "badges": ["السنة 2", "اختياري", "قريبًا"] },
-        { "id": "uni-y2-s1-foreign-fr", "title": "اللغة الأجنبية — الفرنسية (اختياري)", "status": "soon", "dataFile": "data/uni-y2-s1-foreign-fr.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الأول.", "badges": ["السنة 2", "اختياري", "قريبًا"] }
-      ]
-    },
-    {
-      "id": "uni-y2-s2",
-      "title": "المرحلة الجامعية — السنة الثانية (الفصل الثاني)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الثاني من السنة الثانية في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y2-s2-nahw-sarf", "title": "النحو والصرف", "status": "soon", "dataFile": "data/uni-y2-s2-nahw-sarf.js", "summary": "متابعة القواعد النحوية والصرفية التطبيقية.", "badges": ["السنة 2", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y2-s2-hadith", "title": "علوم الحديث الشريف", "status": "soon", "dataFile": "data/uni-y2-s2-hadith.js", "summary": "مصطلح الحديث وأصول الرواية والدراية.", "badges": ["السنة 2", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y2-s2-umayyad", "title": "الأدب الأموي", "status": "soon", "dataFile": "data/uni-y2-s2-umayyad.js", "summary": "الشعر والنثر في العصر الأمويّ ودراسة نصوصه.", "badges": ["السنة 2", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y2-s2-balagha", "title": "البلاغة العربية", "status": "soon", "dataFile": "data/uni-y2-s2-balagha.js", "summary": "توسّع في المعاني والبيان والبديع.", "badges": ["السنة 2", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y2-s2-criticism", "title": "مبادئ النقد ونظرية الأدب", "status": "soon", "dataFile": "data/uni-y2-s2-criticism.js", "summary": "المفاهيم النقدية التأسيسية ونظريات الأدب.", "badges": ["السنة 2", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y2-s2-foreign-en", "title": "اللغة الأجنبية — الإنكليزية (اختياري)", "status": "soon", "dataFile": "data/uni-y2-s2-foreign-en.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الثاني.", "badges": ["السنة 2", "اختياري", "قريبًا"] },
-        { "id": "uni-y2-s2-foreign-fr", "title": "اللغة الأجنبية — الفرنسية (اختياري)", "status": "soon", "dataFile": "data/uni-y2-s2-foreign-fr.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الثاني.", "badges": ["السنة 2", "اختياري", "قريبًا"] }
-      ]
-    },
-    {
-      "id": "uni-y3-s1",
-      "title": "المرحلة الجامعية — السنة الثالثة (الفصل الأول)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الأول من السنة الثالثة في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y3-s1-nahw-history", "title": "النحو وتاريخه", "status": "soon", "dataFile": "data/uni-y3-s1-nahw-history.js", "summary": "نشأة المدارس النحوية وتطوّر مسائلها.", "badges": ["السنة 3", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y3-s1-abbasid-poetry", "title": "الشعر العباسي", "status": "soon", "dataFile": "data/uni-y3-s1-abbasid-poetry.js", "summary": "أغراض الشعر العباسيّ وأعلامه ونصوصه.", "badges": ["السنة 3", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y3-s1-andalus-poetry", "title": "الشعر الأندلسي", "status": "soon", "dataFile": "data/uni-y3-s1-andalus-poetry.js", "summary": "خصائص الشعر الأندلسيّ والموشّحات.", "badges": ["السنة 3", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y3-s1-fiqh-lugha", "title": "فقه اللغة", "status": "soon", "dataFile": "data/uni-y3-s1-fiqh-lugha.js", "summary": "قضايا العربية ونواميس التطوّر اللغويّ.", "badges": ["السنة 3", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y3-s1-history", "title": "تاريخ العصر العباسي والأندلسي", "status": "soon", "dataFile": "data/uni-y3-s1-history.js", "summary": "التطوّرات التاريخية والحضارية في المشرق والمغرب.", "badges": ["السنة 3", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y3-s1-criticism", "title": "النقد القديم", "status": "soon", "dataFile": "data/uni-y3-s1-criticism.js", "summary": "قضايا النقد العربيّ القديم وموازنة النصوص.", "badges": ["السنة 3", "الفصل 1", "قريبًا"] }
-      ]
-    },
-    {
-      "id": "uni-y3-s2",
-      "title": "المرحلة الجامعية — السنة الثالثة (الفصل الثاني)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الثاني من السنة الثالثة في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y3-s2-nahw-issues", "title": "النحو ومسائله", "status": "soon", "dataFile": "data/uni-y3-s2-nahw-issues.js", "summary": "المسائل النحوية الدقيقة والإعراب التحليليّ.", "badges": ["السنة 3", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y3-s2-abbasid-prose", "title": "النثر العباسي", "status": "soon", "dataFile": "data/uni-y3-s2-abbasid-prose.js", "summary": "الرسائل والمقامات والكتابة الفنية العباسية.", "badges": ["السنة 3", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y3-s2-andalus-prose", "title": "النثر الأندلسي", "status": "soon", "dataFile": "data/uni-y3-s2-andalus-prose.js", "summary": "فنون النثر الأندلسيّ وأعلامه.", "badges": ["السنة 3", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y3-s2-tahqiq", "title": "منهج البحث والتحقيق", "status": "soon", "dataFile": "data/uni-y3-s2-tahqiq.js", "summary": "أصول تحقيق التراث والمخطوطات وتخريجها.", "badges": ["السنة 3", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y3-s2-criticism", "title": "النقد القديم", "status": "soon", "dataFile": "data/uni-y3-s2-criticism.js", "summary": "متابعة القضايا النقدية التراثية.", "badges": ["السنة 3", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y3-s2-linguistics", "title": "اللسانيات", "status": "soon", "dataFile": "data/uni-y3-s2-linguistics.js", "summary": "مدخل اللسانيات الحديثة وتطبيقاتها على العربية.", "badges": ["السنة 3", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y3-s2-foreign-en", "title": "اللغة الأجنبية — الإنكليزية (اختياري)", "status": "soon", "dataFile": "data/uni-y3-s2-foreign-en.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الثاني.", "badges": ["السنة 3", "اختياري", "قريبًا"] },
-        { "id": "uni-y3-s2-foreign-fr", "title": "اللغة الأجنبية — الفرنسية (اختياري)", "status": "soon", "dataFile": "data/uni-y3-s2-foreign-fr.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الثاني.", "badges": ["السنة 3", "اختياري", "قريبًا"] }
-      ]
-    },
-    {
-      "id": "uni-y4-s1",
-      "title": "المرحلة الجامعية — السنة الرابعة (الفصل الأول)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الأول من السنة الرابعة في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y4-s1-nahw-modern", "title": "دراسات نحوية معاصرة", "status": "soon", "dataFile": "data/uni-y4-s1-nahw-modern.js", "summary": "قراءات معاصرة في النحو العربيّ.", "badges": ["السنة 4", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y4-s1-mamluk", "title": "الأدب المملوكي", "status": "soon", "dataFile": "data/uni-y4-s1-mamluk.js", "summary": "شعر ونثر العصر المملوكيّ وخصائصه.", "badges": ["السنة 4", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y4-s1-modern-poetry", "title": "الشعر العربي الحديث", "status": "soon", "dataFile": "data/uni-y4-s1-modern-poetry.js", "summary": "اتّجاهات الشعر الحديث والمعاصر.", "badges": ["السنة 4", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y4-s1-modern-criticism", "title": "النقد العربي الحديث", "status": "soon", "dataFile": "data/uni-y4-s1-modern-criticism.js", "summary": "المدارس النقدية الحديثة في العالم العربيّ.", "badges": ["السنة 4", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y4-s1-world-lit", "title": "آداب عالمية", "status": "soon", "dataFile": "data/uni-y4-s1-world-lit.js", "summary": "نماذج مختارة من الآداب العالمية.", "badges": ["السنة 4", "الفصل 1", "قريبًا"] },
-        { "id": "uni-y4-s1-foreign-en", "title": "اللغة الأجنبية — الإنكليزية (اختياري)", "status": "soon", "dataFile": "data/uni-y4-s1-foreign-en.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الأول.", "badges": ["السنة 4", "اختياري", "قريبًا"] },
-        { "id": "uni-y4-s1-foreign-fr", "title": "اللغة الأجنبية — الفرنسية (اختياري)", "status": "soon", "dataFile": "data/uni-y4-s1-foreign-fr.js", "summary": "فرع اختياريّ للغة الأجنبية في الفصل الأول.", "badges": ["السنة 4", "اختياري", "قريبًا"] }
-      ]
-    },
-    {
-      "id": "uni-y4-s2",
-      "title": "المرحلة الجامعية — السنة الرابعة (الفصل الثاني)",
-      "icon": "🏛️",
-      "description": "مقرّرات الفصل الثاني من السنة الرابعة في قسم اللغة العربية وآدابها.",
-      "courses": [
-        { "id": "uni-y4-s2-ottoman", "title": "الأدب العثماني", "status": "soon", "dataFile": "data/uni-y4-s2-ottoman.js", "summary": "خصائص الأدب في العصر العثمانيّ ونصوصه.", "badges": ["السنة 4", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y4-s2-modern-prose", "title": "النثر العربي الحديث", "status": "soon", "dataFile": "data/uni-y4-s2-modern-prose.js", "summary": "المقالة والقصة والرواية والمسرح الحديث.", "badges": ["السنة 4", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y4-s2-comparative", "title": "الأدب المقارن", "status": "soon", "dataFile": "data/uni-y4-s2-comparative.js", "summary": "مناهج المقارنة الأدبية والتأثير والتأثّر.", "badges": ["السنة 4", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y4-s2-trends", "title": "الاتجاهات النقدية", "status": "soon", "dataFile": "data/uni-y4-s2-trends.js", "summary": "التيارات النقدية المعاصرة وتطبيقاتها.", "badges": ["السنة 4", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y4-s2-aesthetics", "title": "علم الجمال", "status": "soon", "dataFile": "data/uni-y4-s2-aesthetics.js", "summary": "فلسفة الجمال والتذوّق الفنيّ والأدبيّ.", "badges": ["السنة 4", "الفصل 2", "قريبًا"] },
-        { "id": "uni-y4-s2-history", "title": "تاريخ العصر العثماني والحديث", "status": "soon", "dataFile": "data/uni-y4-s2-history.js", "summary": "التحوّلات التاريخية والسياسية في العصرين العثمانيّ والحديث.", "badges": ["السنة 4", "الفصل 2", "قريبًا"] }
-      ]
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</title>
+  <meta name="description" content="مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ — منصة شاملة لطلبة الصفوف الانتقالية والتاسع والبكالوريا والمرحلة الجامعية وتأسيس الإعراب." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --burgundy: #6B1D2F;
+      --burgundy-dark: #4A1220;
+      --burgundy-light: #8A2940;
+      --burgundy-soft: #F7EBEE;
+      --beige-bg: #F6EFE6;
+      --beige-surface: #EDE2D3;
+      --card-bg: #FFFDF9;
+      --gold: #B8862D;
+      --gold-dark: #8C6218;
+      --gold-light: #DFC38A;
+      --gold-soft: #F9F2E2;
+      --ink: #2A191D;
+      --muted: #5F474C;
+      --border: #DFD0BD;
+      --ok-bg: #E7F5ED;
+      --ok-ink: #165E3B;
+      --ok-border: #89C8A6;
+      --err-bg: #FBEAEC;
+      --err-ink: #8E1F32;
+      --err-border: #DE93A0;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(74, 18, 32, 0.08);
+      --shadow-sm: 0 3px 10px rgba(74, 18, 32, 0.06);
     }
-  ]
-};
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Tajawal", Tahoma, Arial, sans-serif;
+      background-color: var(--beige-bg);
+      background-image:
+        radial-gradient(circle at top right, rgba(184, 134, 45, 0.10), transparent 46%),
+        radial-gradient(circle at bottom left, rgba(107, 29, 47, 0.06), transparent 45%);
+      color: var(--ink);
+      line-height: 1.85;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* الترويسة */
+    .site-header {
+      background: linear-gradient(135deg, var(--burgundy-dark) 0%, var(--burgundy) 60%, var(--burgundy-light) 100%);
+      color: #FFFDF9;
+      padding: 26px 16px 22px;
+      border-bottom: 4px solid var(--gold);
+      box-shadow: 0 4px 18px rgba(42, 25, 29, 0.22);
+      text-align: center;
+    }
+
+    .header-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .site-badge {
+      display: inline-block;
+      background: rgba(223, 195, 138, 0.16);
+      border: 1px solid var(--gold-light);
+      color: #F9EBCE;
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 3px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .site-title {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: clamp(1.48rem, 4.2vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.75;
+      color: #FFFFFF;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .site-subtitle {
+      font-size: 0.96rem;
+      color: #F3E6D3;
+      max-width: 720px;
+      margin: 0 auto;
+      line-height: 1.8;
+    }
+
+    .active-course-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .active-course-bar.visible {
+      display: flex;
+    }
+
+    .active-module-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 15px;
+      background: rgba(255, 253, 249, 0.13);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #FFF6E6;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .header-back-btn {
+      appearance: none;
+      border: 1px solid var(--gold-light);
+      background: rgba(74, 18, 32, 0.55);
+      color: #FFF6E6;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .header-back-btn:hover {
+      background: rgba(184, 134, 45, 0.35);
+    }
+
+    /* شريط التبويبات */
+    .nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--beige-surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(74, 18, 32, 0.06);
+    }
+
+    .nav-tabs {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 10px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      padding: 10px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      background: rgba(107, 29, 47, 0.07);
+      color: var(--burgundy);
+    }
+
+    .tab-btn.active {
+      background: var(--burgundy);
+      color: #FFFDF9;
+      border-color: var(--gold);
+      box-shadow: 0 3px 10px rgba(107, 29, 47, 0.22);
+    }
+
+    /* المحتوى */
+    .container {
+      max-width: 1020px;
+      width: 100%;
+      margin: 22px auto 40px;
+      padding: 0 14px;
+      flex: 1;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* البطاقات العامة */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--beige-surface);
+    }
+
+    .section-title {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.45rem;
+      color: var(--burgundy);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .level-tag {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: #7D5813;
+      border: 1px solid var(--gold-light);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .level-tag.live {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    /* الأزرار */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--beige-surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: #E4D5C0;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--burgundy);
+      color: #FFFDF9;
+      border-color: var(--burgundy-dark);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--burgundy-light);
+      border-color: var(--gold);
+    }
+
+    .btn-gold {
+      background: var(--gold-soft);
+      color: #6B490A;
+      border-color: var(--gold);
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: #F1E3C3;
+    }
+
+    .btn-ok {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    /* بوابة المنصة الشاملة (المراحل) */
+    .hero-course-card {
+      background: linear-gradient(135deg, #FFFDF9 0%, #FBF3E5 100%);
+      border: 2px solid var(--gold);
+      border-right: 6px solid var(--burgundy);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .hero-course-card h2 {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.55rem;
+      color: var(--burgundy-dark);
+      margin: 6px 0 6px;
+      line-height: 1.5;
+    }
+
+    .hero-course-card p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin-bottom: 12px;
+      line-height: 1.85;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .meta-badge {
+      background: var(--burgundy-soft);
+      color: var(--burgundy-dark);
+      border: 1px solid #E5C8CF;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .stage-block {
+      margin-bottom: 22px;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .stage-icon {
+      font-size: 1.45rem;
+    }
+
+    .stage-header h3 {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.32rem;
+      color: var(--burgundy);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .stage-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .courses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 12px;
+    }
+
+    .course-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .course-card.live {
+      border-top-color: var(--burgundy);
+      cursor: pointer;
+    }
+
+    .course-card.live:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+      border-color: var(--gold);
+    }
+
+    .course-card.soon {
+      opacity: 0.9;
+      background: #FCF9F4;
+    }
+
+    .course-card h4 {
+      font-size: 1.04rem;
+      color: var(--burgundy-dark);
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .course-card p {
+      font-size: 0.89rem;
+      color: var(--muted);
+      line-height: 1.75;
+      flex: 1;
+    }
+
+    /* شريط التقدّم */
+    .progress-wrap {
+      margin: 10px 0 4px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+      margin-bottom: 5px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--beige-surface);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--burgundy));
+      transition: width 0.3s ease;
+    }
+
+    /* البحث وشريط التصفية */
+    .search-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .search-input,
+    .axis-select {
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.98rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .axis-select {
+      min-width: 200px;
+      max-width: 100%;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .search-input:focus,
+    .axis-select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.16);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.89rem;
+      color: var(--muted);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .jump-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    /* عنوان المحور داخل قائمة الدروس */
+    .axis-group-header {
+      background: linear-gradient(90deg, transparent, var(--burgundy-soft));
+      border-right: 4px solid var(--gold);
+      padding: 8px 14px;
+      border-radius: 8px;
+      margin: 20px 0 12px;
+    }
+
+    .axis-group-header h3 {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.28rem;
+      color: var(--burgundy-dark);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .axis-group-header p {
+      font-size: 0.87rem;
+      color: var(--muted);
+    }
+
+    /* بطاقات الدروس القابلة للطي */
+    .lesson-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-right: 5px solid var(--burgundy);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .lesson-card.done {
+      border-right-color: var(--ok-ink);
+    }
+
+    .lesson-header {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: transparent;
+      text-align: right;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.18s ease;
+    }
+
+    .lesson-header:hover {
+      background: var(--burgundy-soft);
+    }
+
+    .lesson-head-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .lesson-num {
+      min-width: 36px;
+      height: 36px;
+      padding: 0 6px;
+      border-radius: 10px;
+      background: var(--burgundy);
+      color: #FFFDF9;
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--gold);
+    }
+
+    .lesson-card.done .lesson-num {
+      background: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    .lesson-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--burgundy-dark);
+      line-height: 1.5;
+    }
+
+    .lesson-summary {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.65;
+    }
+
+    .lesson-chevron {
+      font-size: 1.1rem;
+      color: var(--gold);
+      font-weight: 800;
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .lesson-card.open .lesson-chevron {
+      transform: rotate(180deg);
+    }
+
+    .lesson-body {
+      display: none;
+      padding: 6px 18px 18px;
+      border-top: 1px solid var(--beige-surface);
+    }
+
+    .lesson-card.open .lesson-body {
+      display: block;
+    }
+
+    .sub-heading {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--burgundy);
+      margin: 14px 0 8px;
+    }
+
+    .rules-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .rules-list li {
+      position: relative;
+      padding-right: 18px;
+      font-size: 0.96rem;
+      line-height: 1.9;
+    }
+
+    .rules-list li::before {
+      content: "◆";
+      position: absolute;
+      right: 0;
+      top: 0;
+      color: var(--gold);
+      font-size: 0.72rem;
+    }
+
+    /* الجداول المتجاوبة */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 10px 0;
+      border: 1px solid #E5D6BE;
+      border-radius: 10px;
+      background: #FFFBF4;
+    }
+
+    .table-caption {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      padding: 7px 12px;
+      background: var(--burgundy-soft);
+      border-bottom: 1px solid #E5D6BE;
+    }
+
+    .data-table,
+    .irab-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    .data-table th,
+    .data-table td,
+    .irab-table th,
+    .irab-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #EADECF;
+      text-align: right;
+      vertical-align: top;
+      line-height: 1.85;
+    }
+
+    .data-table th,
+    .irab-table th {
+      color: var(--burgundy-dark);
+      font-weight: 800;
+      background: rgba(107, 29, 47, 0.055);
+      white-space: nowrap;
+    }
+
+    .data-table tr:last-child td,
+    .irab-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .example-box {
+      background: #FBF6EE;
+      border: 1px solid #E5D6BE;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+
+    .example-sentence {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--gold-light);
+      line-height: 1.95;
+    }
+
+    .irab-word {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+      width: 24%;
+    }
+
+    .teacher-note {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: var(--gold-soft);
+      border-right: 4px solid var(--gold);
+      border-radius: 8px;
+      font-size: 0.93rem;
+      color: #4D350A;
+      line-height: 1.85;
+    }
+
+    .lesson-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    /* التطبيقات المحلولة */
+    .app-card {
+      background: #FBF7F0;
+      border: 1px solid #E5D6BE;
+      border-right: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .app-meta {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold-dark);
+      margin-bottom: 2px;
+    }
+
+    .app-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--burgundy-dark);
+      margin-bottom: 6px;
+    }
+
+    .app-prompt {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.16rem;
+      color: var(--burgundy);
+      background: #FFFFFF;
+      border: 1px dashed var(--gold-light);
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      line-height: 1.95;
+    }
+
+    /* الأسئلة السريعة */
+    .faq-item {
+      border-bottom: 1px solid var(--beige-surface);
+      padding: 12px 0;
+    }
+
+    .faq-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .faq-q {
+      font-weight: 800;
+      color: var(--burgundy);
+      margin-bottom: 4px;
+      font-size: 0.99rem;
+    }
+
+    .faq-a {
+      color: var(--ink);
+      font-size: 0.95rem;
+      line-height: 1.9;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 16px;
+      background: var(--card-bg);
+      border: 1px dashed var(--gold);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    /* الاختبارات */
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--gold);
+      color: var(--burgundy);
+    }
+
+    .chip.active {
+      background: var(--burgundy);
+      color: #FFFDF9;
+      border-color: var(--gold);
+    }
+
+    .quiz-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 10px 0 8px;
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+    }
+
+    .quiz-question-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--gold);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .quiz-q-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .quiz-q-text {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.36rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.95;
+      margin-bottom: 16px;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 10px;
+    }
+
+    .option-btn {
+      appearance: none;
+      width: 100%;
+      text-align: right;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.99rem;
+      font-weight: 500;
+      padding: 12px 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      line-height: 1.75;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .option-btn.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-ink);
+      font-weight: 700;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      line-height: 1.85;
+    }
+
+    .feedback-box.ok {
+      display: block;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-ink);
+    }
+
+    .feedback-box.err {
+      display: block;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-ink);
+    }
+
+    .quiz-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      gap: 10px;
+    }
+
+    .result-box {
+      text-align: center;
+      padding: 26px 18px;
+      background: var(--card-bg);
+      border: 2px solid var(--gold);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .result-score {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: var(--burgundy);
+      margin: 8px 0;
+    }
+
+    .review-item {
+      background: #FFF8F9;
+      border: 1px solid var(--err-border);
+      border-right: 4px solid var(--err-ink);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      text-align: right;
+      font-size: 0.93rem;
+      line-height: 1.8;
+    }
+
+    /* المساعد الذكي */
+    .ai-notice {
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-light);
+      border-right: 4px solid var(--gold);
+      color: #543B0B;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+      line-height: 1.8;
+    }
+
+    .chat-box {
+      background: #FBF7F1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 290px;
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 0.96rem;
+      line-height: 1.9;
+      word-wrap: break-word;
+    }
+
+    .msg code {
+      background: rgba(107, 29, 47, 0.08);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+    }
+
+    .msg.user {
+      align-self: flex-start;
+      background: var(--burgundy);
+      color: #FFFDF9;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.model {
+      align-self: flex-end;
+      background: #FFFFFF;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.error {
+      align-self: center;
+      max-width: 100%;
+      background: var(--err-bg);
+      color: var(--err-ink);
+      border: 1px solid var(--err-border);
+      font-size: 0.92rem;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .chat-input {
+      flex: 1;
+      resize: vertical;
+      min-height: 48px;
+      max-height: 130px;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      color: var(--ink);
+      background: #FFFFFF;
+      outline: none;
+      line-height: 1.65;
+    }
+
+    .chat-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.16);
+    }
+
+    .loading-card {
+      text-align: center;
+      padding: 36px 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--burgundy);
+      font-weight: 700;
+    }
+
+    /* التذييل */
+    .site-footer {
+      background: var(--burgundy-dark);
+      color: #EADBC8;
+      text-align: center;
+      padding: 18px 14px;
+      font-size: 0.87rem;
+      border-top: 3px solid var(--gold);
+      line-height: 1.9;
+    }
+
+    .site-footer strong {
+      color: #FFFFFF;
+    }
+
+    @media (max-width: 640px) {
+      .nav-tabs {
+        gap: 4px;
+        padding: 6px;
+      }
+      .tab-btn {
+        font-size: 0.84rem;
+        padding: 9px 4px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .hero-course-card {
+        padding: 16px;
+      }
+      .lesson-header {
+        padding: 12px;
+      }
+      .lesson-body {
+        padding: 6px 12px 15px;
+      }
+      .irab-word {
+        width: 28%;
+      }
+      .msg {
+        max-width: 94%;
+      }
+      .chat-input-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .axis-select {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="site-badge" id="pricingBadge">متاحة مجانًا مبدئيًا، وبرسوم رمزية ميسّرة لاحقًا.</div>
+      <h1 class="site-title" id="siteTitle" title="العودة إلى بوابة المراحل">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</h1>
+      <p class="site-subtitle" id="siteSubtitle">منصة تعليمية شاملة للّغة العربية وآدابها — تجمع بين شروحات موثوقة واختبارات تفاعلية بلا حدّ ومساعد ذكيّ لجميع المراحل الدراسية.</p>
+      <div class="active-course-bar" id="activeCourseBar">
+        <button type="button" class="header-back-btn" id="backToPortalBtn">→ بوابة المراحل</button>
+        <div class="active-module-pill" id="activeCoursePill">📘 المقرّر النشط</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-wrap" aria-label="التنقل الرئيسي">
+    <div class="nav-tabs">
+      <button type="button" class="tab-btn active" data-tab="stages">المراحل</button>
+      <button type="button" class="tab-btn" data-tab="lessons">الدروس</button>
+      <button type="button" class="tab-btn" data-tab="quizzes">الاختبارات</button>
+      <button type="button" class="tab-btn" data-tab="ai">المساعد الذكي</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- 1. بوابة المنصة الشاملة (المراحل والمقرّرات) -->
+    <section id="tab-stages" class="tab-panel active">
+      <div id="portalHero"></div>
+      <div id="stagesGrid"></div>
+    </section>
+
+    <!-- 2. الدروس والشروحات والتطبيقات والأسئلة السريعة -->
+    <section id="tab-lessons" class="tab-panel">
+      <div id="lessonsMount"></div>
+    </section>
+
+    <!-- 3. الاختبارات التفاعلية -->
+    <section id="tab-quizzes" class="tab-panel">
+      <div id="quizzesMount"></div>
+    </section>
+
+    <!-- 4. المساعد الذكي -->
+    <section id="tab-ai" class="tab-panel">
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title" id="aiTitle">المساعد الذكيّ</h2>
+          <button type="button" id="clearChatBtn" class="btn">مسح المحادثة</button>
+        </div>
+
+        <div class="ai-notice" id="aiNotice">
+          💡 <strong>إرشاد سريع:</strong> ابحث في تبويب <strong>«الدروس»</strong> أو <strong>«الأسئلة السريعة»</strong> أوّلًا؛ ثمّ استخدم المساعد الذكيّ للجمل الجديدة والأسئلة الحرّة.
+        </div>
+
+        <div class="filter-chips" id="aiQuickPrompts"></div>
+
+        <div id="chatBox" class="chat-box"></div>
+
+        <form id="chatForm" class="chat-input-row">
+          <textarea id="chatInput" class="chat-input" placeholder="اكتب جملةً للإعراب أو سؤالك هنا..."></textarea>
+          <button type="submit" id="sendBtn" class="btn btn-primary" style="padding: 12px 22px;">إرسال</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <strong id="footerTitle">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</strong><br />
+    الدروس والتطبيقات والاختبارات والبحث متاحة مجانًا مبدئيًا وبلا حدّ للاستخدام • تُضاف المقرّرات والمراحل تباعًا.
+  </footer>
+
+  <!-- فهرس المنصة الشامل -->
+  <script src="catalog.js"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      window.PLATFORM_COURSES = window.PLATFORM_COURSES || {};
+
+      const FALLBACK_CATALOG = {
+        platformName: "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
+        platformTagline: "منصة تعليمية شاملة للّغة العربية وآدابها.",
+        workerUrl: "https://long-dream-8fc1.hassan23121998.workers.dev/",
+        officialUrl: "https://hassan-alhamwi-ai.github.io/",
+        pricingNote: "متاحة مجانًا مبدئيًا، وبرسوم رمزية ميسّرة لاحقًا.",
+        stages: []
+      };
+
+      const CATALOG = window.PLATFORM_CATALOG || FALLBACK_CATALOG;
+      const WORKER_URL = CATALOG.workerUrl;
+      const OFFICIAL_URL = CATALOG.officialUrl;
+
+      const DEFAULT_AI_PROMPT = [
+        `أنت مساعد تعليمي مختصّ باللغة العربية داخل ${CATALOG.platformName}.`,
+        `لا تنسب المنصة إلى أي فريق أو مؤسسة أخرى؛ اسمها الحصري هو: ${CATALOG.platformName}.`,
+        "التزم بالدقّة العلمية الصارمة؛ ولا تخمّن إذا كان في السؤال غموض، بل بيّن ذلك بوضوح.",
+        "ضَعْ تنوين النصب على الحرف الذي يسبق الألف دائمًا (مثال: كتابًا، درسًا، مبتدأً) وليس على الألف.",
+        "إذا خرج السؤال عن اللغة العربية وآدابها، فاعتذر بلطف ووجّه الطالب للعودة إلى الدرس."
+      ].join("\n");
+
+      const DEFAULT_QUICK_PROMPTS = [
+        "أعرب: أَنْشَأَ المُهَنْدِسُونَ جِسْرَ العُبُورِ إِتْقَانًا.",
+        "ما الفرق بين الحال والتمييز؟",
+        "اشرح لي الفرق بين المعرب والمبنيّ بإيجاز.",
+        "أعطني جملةً فيها توكيد معنويّ وبدل اشتمال مع إعرابهما."
+      ];
+
+      /* =====================================================================
+         حالة التطبيق والتخزين المحلّيّ (تقدّم الطالب)
+         ===================================================================== */
+      const state = {
+        activeTab: "stages",
+        activeCourseId: null,
+        activeCourse: null,
+        loadingCourse: false,
+        loadError: null,
+        selectedAxis: "all",
+        searchQuery: "",
+        openLessons: new Set([1]),
+        openApps: new Set([0]),
+        quizFilter: "all",
+        quizMode: "ordered", // "ordered" | "random10"
+        quizShuffle: false,
+        quizQuestions: [],
+        quizIndex: 0,
+        quizScore: 0,
+        quizAnswered: false,
+        quizWrongLog: [],
+        chatHistory: [],
+        isSending: false,
+        cooldownUntil: 0
+      };
+
+      const loadingPromises = {};
+
+      function getStorageKey(prefix, courseId) {
+        return `ha_platform_${prefix}_${courseId}`;
+      }
+
+      function loadCompletedSet(courseId) {
+        try {
+          const raw = localStorage.getItem(getStorageKey("done", courseId));
+          const arr = raw ? JSON.parse(raw) : [];
+          retu
