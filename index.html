@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</title>
-  <meta name="description" content="مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ — منصة شاملة لطلبة الصفوف الانتقالية والتاسع والبكالوريا والمرحلة الجامعية وتأسيس الإعراب." />
+  <link rel="icon" type="image/webp" href="teacher.webp" />
+  <meta name="description" content="مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ — مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -71,6 +72,18 @@
     .header-inner {
       max-width: 1020px;
       margin: 0 auto;
+    }
+
+    .teacher-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--gold-light);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      margin: 0 auto 10px;
+      display: block;
+      background: #F6EFE6;
     }
 
     .site-badge {
@@ -1374,9 +1387,10 @@
 
   <header class="site-header">
     <div class="header-inner">
+      <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="teacher-avatar" />
       <div class="site-badge" id="pricingBadge">متاحة مجانًا مبدئيًا، وبرسوم رمزية ميسّرة لاحقًا.</div>
       <h1 class="site-title" id="siteTitle" title="العودة إلى بوابة المراحل">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</h1>
-      <p class="site-subtitle" id="siteSubtitle">منصة تعليمية شاملة للّغة العربية وآدابها — تجمع بين شروحات موثوقة واختبارات تفاعلية بلا حدّ ومساعد ذكيّ لجميع المراحل الدراسية.</p>
+      <p class="site-subtitle" id="siteSubtitle">مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.</p>
       <div class="active-course-bar" id="activeCourseBar">
         <button type="button" class="header-back-btn" id="backToPortalBtn">→ بوابة المراحل</button>
         <div class="active-module-pill" id="activeCoursePill">📘 المقرّر النشط</div>
@@ -1451,9 +1465,11 @@
 
       window.PLATFORM_COURSES = window.PLATFORM_COURSES || {};
 
+      const PLATFORM_SUBTITLE = "مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.";
+
       const FALLBACK_CATALOG = {
         platformName: "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
-        platformTagline: "منصة تعليمية شاملة للّغة العربية وآدابها.",
+        platformTagline: PLATFORM_SUBTITLE,
         workerUrl: "https://long-dream-8fc1.hassan23121998.workers.dev/",
         officialUrl: "https://hassan-alhamwi-ai.github.io/",
         pricingNote: "متاحة مجانًا مبدئيًا، وبرسوم رمزية ميسّرة لاحقًا.",
@@ -2733,7 +2749,7 @@
       document.title = CATALOG.platformName;
       document.getElementById("siteTitle").textContent = CATALOG.platformName;
       document.getElementById("footerTitle").textContent = CATALOG.platformName;
-      document.getElementById("siteSubtitle").textContent = CATALOG.platformTagline;
+      document.getElementById("siteSubtitle").textContent = PLATFORM_SUBTITLE;
       document.getElementById("pricingBadge").textContent = CATALOG.pricingNote;
 
       renderPortal();
