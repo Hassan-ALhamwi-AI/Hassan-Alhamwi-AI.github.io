@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصَّة حسَّان الحموي التَّعليمية الذَّكيَّة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6A1B2E;       /* عنابي */
+      --primary-dark: #4E1220;
+      --bg: #F6F1E9;            /* بيج ملكي */
+      --card: #FFFFFF;
+      --accent: #B88A3E;        /* ذهبي داكن */
+      --text: #2B2123;
+      --muted: #6E5E62;
+      --border: #E5D9C8;
+      --success: #1F7A4C;
+      --success-bg: #EAF7F0;
+      --danger: #B42318;
+      --danger-bg: #FEECEC;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', Tahoma, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #FFF;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(78, 18, 32, 0.18);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 { font-size: 1.4rem; font-weight: 800; }
+    .brand p { font-size: 0.9rem; color: #F0DFC8; margin-top: 2px; }
+
+    .status-badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFF;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .tabs {
+      max-width: 960px;
+      width: 100%;
+      margin: 20px auto 0;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      padding: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(106, 27, 46, 0.2);
+    }
+
+    main {
+      max-width: 960px;
+      width: 100%;
+      margin: 18px auto 32px;
+      padding: 0 16px;
+      flex: 1;
+    }
+
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 6px 20px rgba(43, 33, 35, 0.05);
+    }
+    .panel.active { display: block; }
+
+    /* قسم المساعد الذكي */
+    .chat-box {
+      height: 440px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #FCF9F5;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      line-height: 1.8;
+      font-size: 0.96rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: #FFF;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .msg.bot strong { color: var(--primary-dark); }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #FFF;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 10px;
+    }
+    .chat-form input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.96rem;
+      outline: none;
+    }
+    .chat-form input:focus { border-color: var(--primary); }
+
+    .btn {
+      background: var(--primary);
+      color: #FFF;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* قسم الاختبارات */
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    select {
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #FFF;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #EFE6D8;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    .question-text {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      text-align: right;
+      padding: 13px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #FFF;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #FAF5EE;
+    }
+    .option-btn.correct {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+      font-weight: 700;
+    }
+    .option-btn.wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .explanation {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #FAF5EC;
+      border-right: 4px solid var(--accent);
+      line-height: 1.75;
+      display: none;
+    }
+
+    .quiz-actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .result-box {
+      text-align: center;
+      padding: 24px 10px;
+    }
+    .result-score {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 10px 0;
+    }
+
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>المنصة التعليمية الذكية</h1>
+        <p>اسأل المساعد الذكي عن المقرر، واختبر فهمك فورًا</p>
+      </div>
+      <span class="status-badge">جاهز للاستخدام المباشر</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-chat" onclick="switchTab('chat')">المساعد الذكي (الشرح)</button>
+    <button class="tab-btn" id="tab-quiz" onclick="switchTab('quiz')">الاختبارات التفاعلية</button>
+  </div>
+
+  <main>
+    <!-- قسم المساعد الذكي -->
+    <section id="panel-chat" class="panel active">
+      <div class="chat-box" id="chatBox">
+        <div class="msg bot">أهلًا بك! أنا مساعدك الذكي المخصّص لهذه المادة. اسألني أي سؤال ضمن المقرر وسأشرحه لك بدقة ووضوح.</div>
+      </div>
+      <form class="chat-form" onsubmit="sendMessage(event)">
+        <input type="text" id="userInput" placeholder="اكتب سؤالك عن المادة هنا..." required />
+        <button type="submit" class="btn" id="sendBtn">إرسال</button>
+      </form>
+    </section>
+
+    <!-- قسم الاختبارات -->
+    <section id="panel-quiz" class="panel">
+      <div class="quiz-top">
+        <div>
+          <label for="unitFilter"><strong>اختر الوحدة:</strong> </label>
+          <select id="unitFilter" onchange="startQuiz()"></select>
+        </div>
+        <div id="quizCounter">السؤال 1 من 1</div>
+      </div>
+
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div id="quizArea">
+        <div class="question-text" id="questionText"></div>
+        <div class="options" id="optionsBox"></div>
+        <div class="explanation" id="explanationBox"></div>
+        <div class="quiz-actions">
+          <button class="btn" id="nextBtn" onclick="nextQuestion()" style="display:none;">السؤال التالي</button>
+        </div>
+      </div>
+
+      <div id="resultArea" class="result-box" style="display:none;">
+        <h2>انتهى الاختبار!</h2>
+        <div class="result-score" id="finalScore"></div>
+        <p id="finalNote" style="color: var(--muted); margin-bottom: 18px;"></p>
+        <button class="btn" onclick="startQuiz()">إعادة الاختبار</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>المنصة التعليمية التفاعلية</footer>
+
+  <script>
+    /* =====================================================================
+       1) منطقة الإعدادات ومحتوى المادة العلمية
+       ===================================================================== */
+
+    // رابط الوسيط الآمن على Cloudflare Worker (يخفي مفتاح API بالكامل)
+    const WORKER_URL = "https://long-dream-8fc1.hassan23121998.workers.dev";
+
+    // الصق هنا نص المادة أو الملخص الذي يلتزم به المساعد الذكي فقط:
+    const COURSE_CONTENT = `
+الوحدة الأولى: الجملة الاسمية ونواسخها
+- تتكوّن الجملة الاسمية من ركنين أساسيين: المبتدأ والخبر، وكلاهما مرفوع.
+- تدخل "كان وأخواتها" على الجملة الاسمية فترفع المبتدأ ويُسمّى اسمها، وتنصب الخبر ويُسمّى خبرها.
+  مثال: كانَ العلمُ نورًا. (العلمُ: اسم كان مرفوع، نورًا: خبر كان منصوب).
+- تدخل "إنّ وأخواتها" على الجملة الاسمية فتنصب المبتدأ ويُسمّى اسمها، وترفع الخبر ويُسمّى خبرها.
+  مثال: إنّ الصبرَ جميلٌ. (الصبرَ: اسم إنّ منصوب، جميلٌ: خبر إنّ مرفوع).
+
+الوحدة الثانية: الفاعل ونائب الفاعل
+- الفاعل اسم مرفوع يدلّ على من قام بالفعل، ويكون ظاهرًا أو ضميرًا متصلًا أو مستترًا.
+- نائب الفاعل اسم مرفوع يحلّ محلّ الفاعل بعد حذفه وبناء الفعل للمجهول، مثل: كُتِبَ الدرسُ.
+`;
+
+    // بنك الأسئلة التفاعلية:
+    const QUESTION_BANK = [
+      {
+        unit: "الوحدة الأولى: الجملة الاسمية ونواسخها",
+        question: "ما عمل (كان وأخواتها) عند دخولها على الجملة الاسمية؟",
+        options: [
+          "تنصب المبتدأ وترفع الخبر",
+          "ترفع المبتدأ وتنصب الخبر",
+          "تنصب المبتدأ والخبر معًا",
+          "تجرّ المبتدأ وترفع الخبر"
+        ],
+        correctIndex: 1,
+        explanation: "كان وأخواتها أفعال ناقصة ترفع المبتدأ ويُسمّى اسمها، وتنصب الخبر ويُسمّى خبرها، مثل: كانَ العلمُ نورًا."
+      },
+      {
+        unit: "الوحدة الأولى: الجملة الاسمية ونواسخها",
+        question: "في جملة (إنّ الصبرَ جميلٌ)، ما إعراب كلمة (جميلٌ)؟",
+        options: [
+          "اسم إنّ مرفوع",
+          "خبر إنّ منصوب",
+          "خبر إنّ مرفوع",
+          "صفة منصوبة"
+        ],
+        correctIndex: 2,
+        explanation: "إنّ وأخواتها تنصب المبتدأ (الصبرَ) وترفع الخبر (جميلٌ)، إذن (جميلٌ) خبر إنّ مرفوع وعلامة رفعه الضمة الظاهرة."
+      },
+      {
+        unit: "الوحدة الثانية: الفاعل ونائب الفاعل",
+        question: "في جملة (كُتِبَ الدرسُ)، ما إعراب كلمة (الدرسُ)؟",
+        options: [
+          "فاعل مرفوع",
+          "مفعول به منصوب",
+          "نائب فاعل مرفوع",
+          "مبتدأ مؤخر مرفوع"
+        ],
+        correctIndex: 2,
+        explanation: "الفعل (كُتِبَ) مبني للمجهول، والاسم المرفوع الذي يحلّ محلّ الفاعل بعد حذفه يُعرب نائب فاعل مرفوعًا."
+      }
+    ];
+
+    /* =====================================================================
+       2) أدوات التنسيق الآمن والتنقل
+       ===================================================================== */
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBotText(text) {
+      return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.getElementById('panel-' + tab).classList.add('active');
+    }
+
+    /* =====================================================================
+       3) منطق المساعد الذكي (عبر Cloudflare Worker الآمن)
+       ===================================================================== */
+    const chatHistory = [];
+
+    function appendMessage(text, role) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      if (role === 'bot') {
+        div.innerHTML = formatBotText(text);
+      } else {
+        div.textContent = text;
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('userInput');
+      const btn = document.getElementById('sendBtn');
+      const question = input.value.trim();
+      if (!question) return;
+
+      appendMessage(question, 'user');
+      input.value = '';
+      btn.disabled = true;
+
+      const loadingMsg = appendMessage('جارٍ التفكير وصياغة الشرح...', 'bot');
+      chatHistory.push({ role: 'user', parts: [{ text: question }] });
+
+      const systemPrompt = `أنت مدرّس ذكي ودقيق جدًا. مهمتك شرح المادة والإجابة عن أسئلة الطلبة اعتمادًا حصريًا على "نص المقرر" المرفق أدناه.
+قواعد صارمة:
+1. اشرح بأسلوب تعليمي واضح ومبسّط مع أمثلة من المقرر نفسه.
+2. إذا سأل الطالب عن معلومة غير موجودة في نص المقرر، قل بوضوح: "هذه المعلومة غير موجودة في المقرر المرفوع حاليًا." ولا تؤلّف من عندك.
+3. التزم بالدقة اللغوية التامة، وضع تنوين النصب على الحرف الذي يسبق الألف دائمًا (مثل: مثالًا، علمًا).
+
+نص المقرر:
+${COURSE_CONTENT}`;
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: chatHistory.slice(-8),
+            generationConfig: { temperature: 0.2 }
+          })
+        });
+
+        const data = await res.json();
+        if (res.status === 429) {
+          throw new Error('وصل عدد الأسئلة حاليًا إلى الحدّ المؤقت للدقيقة، يُرجى الانتظار قليلًا ثم المحاولة مجددًا.');
+        }
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'حدث خطأ في الاتصال بالخادم.');
+        }
+
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'لم أتمكن من توليد إجابة.';
+        loadingMsg.innerHTML = formatBotText(reply);
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+      } catch (err) {
+        loadingMsg.textContent = 'تعذّر الحصول على إجابة: ' + err.message;
+        chatHistory.pop();
+      } finally {
+        btn.disabled = false;
+        const box = document.getElementById('chatBox');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    /* =====================================================================
+       4) منطق الاختبارات التفاعلية
+       ===================================================================== */
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+
+    function initUnits() {
+      const select = document.getElementById('unitFilter');
+      const units = ['الكل', ...new Set(QUESTION_BANK.map(q => q.unit))];
+      select.innerHTML = units
+        .map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`)
+        .join('');
+    }
+
+    function startQuiz() {
+      const selectedUnit = document.getElementById('unitFilter').value;
+      currentQuestions = selectedUnit === 'الكل'
+        ? [...QUESTION_BANK]
+        : QUESTION_BANK.filter(q => q.unit === selectedUnit);
+
+      currentIndex = 0;
+      score = 0;
+      document.getElementById('quizArea').style.display = 'block';
+      document.getElementById('resultArea').style.display = 'none';
+      if (currentQuestions.length > 0) {
+        renderQuestion();
+      }
+    }
+
+    function renderQuestion() {
+      const q = currentQuestions[currentIndex];
+      document.getElementById('quizCounter').textContent = `السؤال ${currentIndex + 1} من ${currentQuestions.length}`;
+      document.getElementById('progressFill').style.width = `${(currentIndex / currentQuestions.length) * 100}%`;
+      document.getElementById('questionText').textContent = q.question;
+
+      const optionsBox = document.getElementById('optionsBox');
+      optionsBox.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt;
+        btn.onclick = () => selectAnswer(idx, btn);
+        optionsBox.appendChild(btn);
+      });
+
+      const expBox = document.getElementById('explanationBox');
+      expBox.style.display = 'none';
+      expBox.textContent = '';
+      document.getElementById('nextBtn').style.display = 'none';
+    }
+
+    function selectAnswer(selectedIdx, clickedBtn) {
+      const q = currentQuestions[currentIndex];
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach(b => b.disabled = true);
+
+      if (selectedIdx === q.correctIndex) {
+        clickedBtn.classList.add('correct');
+        score++;
+      } else {
+        clickedBtn.classList.add('wrong');
+        buttons[q.correctIndex].classList.add('correct');
+      }
+
+      const expBox = document.getElementById('explanationBox');
+      expBox.innerHTML = `<strong>التوضيح:</strong> ${escapeHtml(q.explanation)}`;
+      expBox.style.display = 'block';
+      document.getElementById('nextBtn').style.display = 'inline-block';
+      document.getElementById('nextBtn').textContent =
+        currentIndex === currentQuestions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي';
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex < currentQuestions.length) {
+        renderQuestion();
+      } else {
+        document.getElementById('progressFill').style.width = '100%';
+        document.getElementById('quizArea').style.display = 'none';
+        document.getElementById('resultArea').style.display = 'block';
+        const percent = Math.round((score / currentQuestions.length) * 100);
+        document.getElementById('finalScore').textContent = `${score} / ${currentQuestions.length} (${percent}%)`;
+        document.getElementById('finalNote').textContent =
+          percent >= 80 ? 'أداء ممتاز! استيعابك للمادة متميّز.' :
+          percent >= 50 ? 'أداء جيد، يمكنك مراجعة الشرح عبر المساعد الذكي لتثبيت النقاط الناقصة.' :
+          'يُنصح بمراجعة الدرس مع المساعد الذكي ثم إعادة الاختبار.';
+      }
+    }
+
+    initUnits();
+    startQuiz();
+  </script>
+</body>
+</html>
