@@ -1,6 +1,6 @@
 /*
  * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول (auth.js)
- * مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ
+ * منصّة الأستاذ حسّان الحموي التعليميّة الذكيّة
  */
 (function () {
   "use strict";
@@ -172,6 +172,17 @@
       box-shadow: 0 14px 36px rgba(74, 18, 32, 0.16);
       text-align: center;
     }
+    .ha-gate-avatar {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #B8862D;
+      box-shadow: 0 6px 18px rgba(74, 18, 32, 0.16);
+      margin: 0 auto 12px;
+      display: block;
+      background: #F6EFE6;
+    }
     .ha-gate-badge {
       display: inline-block;
       background: #F9F2E2;
@@ -274,6 +285,7 @@
   gate.id = "haAuthGate";
   gate.innerHTML = `
     <div class="ha-gate-card">
+      <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="ha-gate-avatar" />
       <div class="ha-gate-badge">بوابة الدخول المخصّصة للطلبة</div>
       <h2 class="ha-gate-title">مِنَصَّةُ الأستاذِ حسَّان الحموي</h2>
       <p class="ha-gate-desc">أدخل كود التفعيل الشخصيّ الخاصّ بك لفتح المراحل والدروس والاختبارات والمساعد الذكيّ.</p>
