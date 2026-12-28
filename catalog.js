@@ -105,11 +105,11 @@ window.PLATFORM_CATALOG = {
                   "badges": ["قريبًا"]
                 },
                 {
-                  "id": "uni-y1-s1-arud",
-                  "title": "العروض وموسيقا الشعر",
+                  "id": "uni-y1-s1-balagha",
+                  "title": "البلاغة العربية",
                   "status": "soon",
-                  "dataFile": "data/uni-y1-s1-arud.js",
-                  "summary": "البحور الشعرية والتقطيع العروضيّ والزحافات والعلل والقافية وموسيقا الشعر.",
+                  "dataFile": "data/uni-y1-s1-balagha.js",
+                  "summary": "أسس علوم البلاغة العربية (البيان والمعاني والبديع) مع شواهد وتطبيقات نصيّة.",
                   "badges": ["قريبًا"]
                 },
                 {
@@ -121,11 +121,11 @@ window.PLATFORM_CATALOG = {
                   "badges": ["قريبًا"]
                 },
                 {
-                  "id": "uni-y1-s1-maktaba",
-                  "title": "مكتبة عربية",
+                  "id": "uni-y1-s1-usul-bahth",
+                  "title": "أصول البحث",
                   "status": "soon",
-                  "dataFile": "data/uni-y1-s1-maktaba.js",
-                  "summary": "التعريف بأمهات المصادر والمراجع والمعاجم العربية وطرائق البحث والإفادة منها.",
+                  "dataFile": "data/uni-y1-s1-usul-bahth.js",
+                  "summary": "قواعد البحث العلميّ وخطواته وطرائق التوثيق وإعداد البحوث الأكاديميّة.",
                   "badges": ["قريبًا"]
                 },
                 {
@@ -162,11 +162,11 @@ window.PLATFORM_CATALOG = {
                   "badges": ["قريبًا"]
                 },
                 {
-                  "id": "uni-y1-s2-balagha",
-                  "title": "البلاغة العربية",
+                  "id": "uni-y1-s2-arud",
+                  "title": "العروض وموسيقا الشعر",
                   "status": "soon",
-                  "dataFile": "data/uni-y1-s2-balagha.js",
-                  "summary": "أسس علوم البلاغة العربية (البيان والمعاني والبديع) مع شواهد وتطبيقات نصيّة.",
+                  "dataFile": "data/uni-y1-s2-arud.js",
+                  "summary": "البحور الشعرية والتقطيع العروضيّ والزحافات والعلل والقافية وموسيقا الشعر.",
                   "badges": ["قريبًا"]
                 },
                 {
@@ -178,11 +178,11 @@ window.PLATFORM_CATALOG = {
                   "badges": ["قريبًا"]
                 },
                 {
-                  "id": "uni-y1-s2-usul-bahth",
-                  "title": "أصول البحث",
+                  "id": "uni-y1-s2-maktaba",
+                  "title": "المكتبة العربية",
                   "status": "soon",
-                  "dataFile": "data/uni-y1-s2-usul-bahth.js",
-                  "summary": "قواعد البحث العلميّ وخطواته وطرائق التوثيق وإعداد البحوث الأكاديميّة.",
+                  "dataFile": "data/uni-y1-s2-maktaba.js",
+                  "summary": "التعريف بأمهات المصادر والمراجع والمعاجم العربية وطرائق البحث والإفادة منها.",
                   "badges": ["قريبًا"]
                 },
                 {
