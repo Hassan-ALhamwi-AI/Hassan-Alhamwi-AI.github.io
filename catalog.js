@@ -1,7 +1,7 @@
 /*
  * مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ
  * خريطة المراحل والمقرّرات (catalog.js)
- * لإضافة مقرّر جديد: ارفع ملفّه داخل مجلّد data/ ثمّ بدّل status إلى "live".
+ * لإضافة مقرّر جديد (أو فرع اختياريّ): ارفع ملفّه داخل مجلّد data/ ثمّ بدّل status إلى "live".
  */
 window.PLATFORM_CATALOG = {
   "platformName": "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
@@ -22,13 +22,7 @@ window.PLATFORM_CATALOG = {
           "status": "live",
           "dataFile": "data/irab-level1.js",
           "summary": "منهج تحليليّ وظيفيّ متكامل يغطّي الجملة وأقسام الكلمة والمعرب والمبنيّ وعلامات النيابة والمضارع والمرفوعات والمنصوبات والمجرورات والتوابع والإعراب المحلّيّ.",
-          "badges": [
-            "13 محورًا",
-            "33 درسًا",
-            "10 تطبيقات محلولة",
-            "42 س وج",
-            "84 سؤالًا"
-          ]
+          "badges": ["13 محورًا", "33 درسًا", "10 تطبيقات محلولة", "42 س وج", "84 سؤالًا"]
         },
         {
           "id": "irab-level2",
@@ -36,9 +30,7 @@ window.PLATFORM_CATALOG = {
           "status": "soon",
           "dataFile": "data/irab-level2.js",
           "summary": "توسّع تدريجيّ في أبواب النحو والإعراب مع تدريبات تطبيقيّة أوسع على النصوص.",
-          "badges": [
-            "قريبًا"
-          ]
+          "badges": ["قريبًا"]
         },
         {
           "id": "irab-level3",
@@ -46,9 +38,7 @@ window.PLATFORM_CATALOG = {
           "status": "soon",
           "dataFile": "data/irab-level3.js",
           "summary": "تحليل نصوص أدبيّة وشعريّة عالية الدقّة ومعالجة مسائل الخلاف النحويّ.",
-          "badges": [
-            "قريبًا"
-          ]
+          "badges": ["قريبًا"]
         }
       ]
     },
@@ -64,9 +54,7 @@ window.PLATFORM_CATALOG = {
           "status": "soon",
           "dataFile": "data/trans-grades.js",
           "summary": "دروس مبسّطة وتمارين تفاعلية مصنّفة حسب الوحدات الدراسية.",
-          "badges": [
-            "قريبًا"
-          ]
+          "badges": ["قريبًا"]
         },
         {
           "id": "grade9-arabic",
@@ -74,9 +62,7 @@ window.PLATFORM_CATALOG = {
           "status": "soon",
           "dataFile": "data/grade9-arabic.js",
           "summary": "شروحات دقيقة وبنوك أسئلة واختبارات فوريّة للتحضير لامتحان الصفّ التاسع.",
-          "badges": [
-            "قريبًا"
-          ]
+          "badges": ["قريبًا"]
         }
       ]
     },
@@ -92,9 +78,7 @@ window.PLATFORM_CATALOG = {
           "status": "soon",
           "dataFile": "data/bac-arabic.js",
           "summary": "قواعد، تطبيقات نصوص، بلاغة، إملاء، واختبارات تفاعلية شاملة مع توضيح فوريّ.",
-          "badges": [
-            "قريبًا"
-          ]
+          "badges": ["قريبًا"]
         }
       ]
     },
@@ -102,59 +86,19 @@ window.PLATFORM_CATALOG = {
       "id": "university",
       "title": "المرحلة الجامعية",
       "icon": "🏛️",
-      "description": "مقرّرات تخصصيّة منظّمة لطلبة اللغة العربية وآدابها بإشراف الأستاذ حسان الحموي.",
-      "courses": [
+      "description": "الخطّة الدراسية الكاملة لقسم اللغة العربية وآدابها (أربع سنوات دراسية مقسّمة إلى فصلين في كلّ سنة) بإشراف الأستاذ حسان الحموي.",
+      "years": [
         {
-          "id": "uni-nahw",
-          "title": "النحو العربي",
-          "status": "soon",
-          "dataFile": "data/uni-nahw.js",
-          "summary": "محاور النحو الجامعيّ بتحليل منهجيّ وشواهد مضبوطة واختبارات دقيقة.",
-          "badges": [
-            "قريبًا"
-          ]
-        },
-        {
-          "id": "uni-sarf",
-          "title": "الصرف العربي",
-          "status": "soon",
-          "dataFile": "data/uni-sarf.js",
-          "summary": "الميزان الصرفيّ، المشتقّات، الإعلال والإبدال، والتدريبات التطبيقيّة.",
-          "badges": [
-            "قريبًا"
-          ]
-        },
-        {
-          "id": "uni-balagha",
-          "title": "البلاغة العربية",
-          "status": "soon",
-          "dataFile": "data/uni-balagha.js",
-          "summary": "المعاني والبيان والبديع مع شواهد وتطبيقات تحليليّة.",
-          "badges": [
-            "قريبًا"
-          ]
-        },
-        {
-          "id": "uni-arud",
-          "title": "العروض وموسيقا الشعر",
-          "status": "soon",
-          "dataFile": "data/uni-arud.js",
-          "summary": "البحور الشعرية والتقطيع العروضيّ والزحافات والعلل والقافية.",
-          "badges": [
-            "قريبًا"
-          ]
-        },
-        {
-          "id": "uni-adab",
-          "title": "الأدب والنصوص",
-          "status": "soon",
-          "dataFile": "data/uni-adab.js",
-          "summary": "تحليل النصوص الشعرية والنثرية والسياقات الأدبيّة والتاريخيّة.",
-          "badges": [
-            "قريبًا"
-          ]
-        }
-      ]
-    }
-  ]
-};
+          "id": "uni-y1",
+          "title": "السنة الأولى",
+          "semesters": [
+            {
+              "id": "uni-y1-s1",
+              "title": "الفصل الأول",
+              "courses": [
+                {
+                  "id": "uni-y1-s1-nahw-sarf",
+                  "title": "النحو والصرف",
+                  "status": "soon",
+                  "dataFile": "data/uni-y1-s1-nahw-sarf.js",
+                  "summary": "تأسيس جامعيّ في مباحث النحو والصرف للسنة الأولى مع ش
