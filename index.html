@@ -263,6 +263,12 @@
       border-color: var(--ok-border);
     }
 
+    .level-tag.elective {
+      background: var(--burgundy-soft);
+      color: var(--burgundy-dark);
+      border-color: #D9B0BA;
+    }
+
     /* الأزرار */
     .btn {
       appearance: none;
@@ -366,7 +372,7 @@
     }
 
     .stage-block {
-      margin-bottom: 22px;
+      margin-bottom: 26px;
     }
 
     .stage-header {
@@ -393,7 +399,7 @@
     .stage-desc {
       font-size: 0.88rem;
       color: var(--muted);
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .courses-grid {
@@ -427,8 +433,14 @@
     }
 
     .course-card.soon {
-      opacity: 0.9;
+      opacity: 0.92;
       background: #FCF9F4;
+    }
+
+    .course-card.elective {
+      border-top-color: var(--burgundy-light);
+      background: linear-gradient(180deg, #FFFDF9 0%, #FBF5EC 100%);
+      opacity: 1;
     }
 
     .course-card h4 {
@@ -443,6 +455,167 @@
       color: var(--muted);
       line-height: 1.75;
       flex: 1;
+    }
+
+    /* تبويبات السنوات والفصول للمرحلة الجامعية */
+    .uni-years-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .uni-year-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--burgundy-dark);
+      font-family: inherit;
+      padding: 10px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .uni-year-btn:hover {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .uni-year-btn.active {
+      background: linear-gradient(135deg, var(--burgundy-dark) 0%, var(--burgundy) 100%);
+      color: #FFFDF9;
+      border-color: var(--gold);
+      box-shadow: 0 4px 12px rgba(107, 29, 47, 0.24);
+    }
+
+    .uni-year-title {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .uni-year-sub {
+      font-size: 0.78rem;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .uni-semester-block {
+      background: rgba(255, 253, 249, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px 16px;
+      margin-bottom: 14px;
+    }
+
+    .uni-semester-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--beige-surface);
+    }
+
+    .uni-semester-title {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .uni-semester-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .uni-semester-count {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--beige-surface);
+      border: 1px solid var(--border);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* الفروع الاختيارية داخل بطاقة اللغة الأجنبية / القديمة */
+    .elective-branches {
+      display: grid;
+      gap: 7px;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .elective-branch-item {
+      width: 100%;
+      appearance: none;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: right;
+      transition: all 0.18s ease;
+    }
+
+    .elective-branch-item.live {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      cursor: pointer;
+    }
+
+    .elective-branch-item.live:hover {
+      background: #D6EEDF;
+      border-color: var(--ok-ink);
+    }
+
+    .elective-branch-item.soon {
+      background: #FAF6F0;
+      color: var(--muted);
+      cursor: default;
+    }
+
+    .elective-branch-status {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: #7D5813;
+      border: 1px solid var(--gold-light);
+      white-space: nowrap;
+    }
+
+    .elective-branch-item.live .elective-branch-status {
+      background: #FFFFFF;
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
     }
 
     /* شريط التقدّم */
@@ -1169,6 +1342,12 @@
       .hero-course-card {
         padding: 16px;
       }
+      .uni-years-tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .uni-semester-block {
+        padding: 12px;
+      }
       .lesson-header {
         padding: 12px;
       }
@@ -1306,6 +1485,7 @@
         activeTab: "stages",
         activeCourseId: null,
         activeCourse: null,
+        selectedStageYears: {},
         loadingCourse: false,
         loadError: null,
         selectedAxis: "all",
@@ -1409,9 +1589,42 @@
         return copy;
       }
 
+      function collectLaunchableCourses(stage) {
+        const list = [];
+        const pushCourseOrBranches = (course, extraContext) => {
+          if (Array.isArray(course.branches) && course.branches.length) {
+            course.branches.forEach((branch) => {
+              list.push({
+                ...branch,
+                parentTitle: course.title,
+                ...extraContext
+              });
+            });
+          } else {
+            list.push({ ...course, ...extraContext });
+          }
+        };
+
+        (stage.courses || []).forEach((c) => pushCourseOrBranches(c, {}));
+        (stage.years || []).forEach((year) => {
+          (year.semesters || []).forEach((sem) => {
+            (sem.courses || []).forEach((c) => {
+              pushCourseOrBranches(c, {
+                yearId: year.id,
+                yearTitle: year.title,
+                semesterId: sem.id,
+                semesterTitle: sem.title
+              });
+            });
+          });
+        });
+        return list;
+      }
+
       function findCourseMeta(courseId) {
         for (const stage of CATALOG.stages || []) {
-          for (const course of stage.courses || []) {
+          const courses = collectLaunchableCourses(stage);
+          for (const course of courses) {
             if (course.id === courseId) return { stage, course };
           }
         }
@@ -1420,7 +1633,8 @@
 
       function getFirstLiveCourse() {
         for (const stage of CATALOG.stages || []) {
-          for (const course of stage.courses || []) {
+          const courses = collectLaunchableCourses(stage);
+          for (const course of courses) {
             if (course.status === "live") return { stage, course };
           }
         }
@@ -1558,8 +1772,110 @@
       document.getElementById("siteTitle").addEventListener("click", () => switchTab("stages"));
 
       /* =====================================================================
-         1. عرض بوابة المنصة الشاملة (المراحل والمقرّرات)
+         1. عرض بوابة المنصة الشاملة (المراحل والمقرّرات والسنوات الجامعيّة)
          ===================================================================== */
+      function renderCourseCard(course) {
+        if (Array.isArray(course.branches) && course.branches.length) {
+          const hasLiveBranch = course.branches.some((b) => b.status === "live");
+          return `
+            <article class="course-card elective">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span class="level-tag elective">اختياري • فرعان</span>
+                ${hasLiveBranch ? `<span class="level-tag live">متاح جزئيًّا</span>` : `<span class="level-tag">قريبًا</span>`}
+              </div>
+              <h4>${escapeHtml(course.title)}</h4>
+              <p>${escapeHtml(course.summary || "")}</p>
+              <div class="elective-branches">
+                ${course.branches.map((branch) => {
+                  const isBranchLive = branch.status === "live";
+                  if (isBranchLive) {
+                    return `
+                      <button type="button" class="elective-branch-item live" data-open-course="${escapeHtml(branch.id)}">
+                        <span>${escapeHtml(branch.title)}</span>
+                        <span class="elective-branch-status">افتح ←</span>
+                      </button>
+                    `;
+                  }
+                  return `
+                    <div class="elective-branch-item soon">
+                      <span>${escapeHtml(branch.title)}</span>
+                      <span class="elective-branch-status">قريبًا</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </article>
+          `;
+        }
+
+        const isLive = course.status === "live";
+        return `
+          <article class="course-card ${isLive ? "live" : "soon"}" ${isLive ? `data-open-course="${escapeHtml(course.id)}" tabindex="0" role="button"` : ""}>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="level-tag ${isLive ? "live" : ""}">${isLive ? "متاح الآن" : "قريبًا"}</span>
+              ${isLive ? `<span style="font-size:0.82rem; font-weight:700; color:var(--burgundy);">افتح ←</span>` : ""}
+            </div>
+            <h4>${escapeHtml(course.title)}</h4>
+            <p>${escapeHtml(course.summary || "")}</p>
+            <div class="badges-row" style="margin-bottom:0;">
+              ${(course.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}
+            </div>
+          </article>
+        `;
+      }
+
+      function renderStageBody(stage) {
+        if (Array.isArray(stage.years) && stage.years.length) {
+          const activeYearId = state.selectedStageYears[stage.id] || stage.years[0].id;
+          const activeYear = stage.years.find((y) => y.id === activeYearId) || stage.years[0];
+
+          const yearTabsHtml = `
+            <div class="uni-years-tabs" role="tablist" aria-label="السنوات الدراسية">
+              ${stage.years.map((year) => {
+                const isSelected = year.id === activeYear.id;
+                const totalCourses = (year.semesters || []).reduce((sum, s) => sum + (s.courses || []).length, 0);
+                return `
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="${isSelected}"
+                    class="uni-year-btn ${isSelected ? "active" : ""}"
+                    data-stage-id="${escapeHtml(stage.id)}"
+                    data-year-id="${escapeHtml(year.id)}"
+                  >
+                    <span class="uni-year-title">${escapeHtml(year.title)}</span>
+                    <span class="uni-year-sub">فصلان • ${totalCourses} مقرّرات</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          `;
+
+          const semestersHtml = (activeYear.semesters || []).map((sem) => `
+            <div class="uni-semester-block">
+              <div class="uni-semester-head">
+                <div class="uni-semester-title">
+                  <span class="uni-semester-dot"></span>
+                  <span>${escapeHtml(activeYear.title)} — ${escapeHtml(sem.title)}</span>
+                </div>
+                <span class="uni-semester-count">${(sem.courses || []).length} مقرّرات</span>
+              </div>
+              <div class="courses-grid">
+                ${(sem.courses || []).map((course) => renderCourseCard(course)).join("")}
+              </div>
+            </div>
+          `).join("");
+
+          return yearTabsHtml + semestersHtml;
+        }
+
+        return `
+          <div class="courses-grid">
+            ${(stage.courses || []).map((course) => renderCourseCard(course)).join("")}
+          </div>
+        `;
+      }
+
       function renderPortal() {
         const heroEl = document.getElementById("portalHero");
         const gridEl = document.getElementById("stagesGrid");
@@ -1608,42 +1924,34 @@
         }
 
         gridEl.innerHTML = (CATALOG.stages || []).map((stage) => `
-          <div class="stage-block">
+          <div class="stage-block" data-stage-block="${escapeHtml(stage.id)}">
             <div class="stage-header">
               <span class="stage-icon">${escapeHtml(stage.icon || "📚")}</span>
               <h3>${escapeHtml(stage.title)}</h3>
             </div>
             <p class="stage-desc">${escapeHtml(stage.description || "")}</p>
-            <div class="courses-grid">
-              ${(stage.courses || []).map((course) => {
-                const isLive = course.status === "live";
-                return `
-                  <article class="course-card ${isLive ? "live" : "soon"}" ${isLive ? `data-open-course="${escapeHtml(course.id)}" tabindex="0" role="button"` : ""}>
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                      <span class="level-tag ${isLive ? "live" : ""}">${isLive ? "متاح الآن" : "قريبًا"}</span>
-                      ${isLive ? `<span style="font-size:0.82rem; font-weight:700; color:var(--burgundy);">افتح ←</span>` : ""}
-                    </div>
-                    <h4>${escapeHtml(course.title)}</h4>
-                    <p>${escapeHtml(course.summary || "")}</p>
-                    <div class="badges-row" style="margin-bottom:0;">
-                      ${(course.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}
-                    </div>
-                  </article>
-                `;
-              }).join("")}
-            </div>
+            ${renderStageBody(stage)}
           </div>
         `).join("");
 
-        gridEl.querySelectorAll("[data-open-course]").forEach((card) => {
-          const cid = card.dataset.openCourse;
-          card.addEventListener("click", () => openCourse(cid, "lessons"));
-          card.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              openCourse(cid, "lessons");
-            }
+        gridEl.querySelectorAll("[data-year-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedStageYears[btn.dataset.stageId] = btn.dataset.yearId;
+            renderPortal();
           });
+        });
+
+        gridEl.querySelectorAll("[data-open-course]").forEach((el) => {
+          const cid = el.dataset.openCourse;
+          el.addEventListener("click", () => openCourse(cid, "lessons"));
+          if (el.tagName !== "BUTTON") {
+            el.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openCourse(cid, "lessons");
+              }
+            });
+          }
         });
       }
 
@@ -1803,7 +2111,7 @@
         });
 
         const filteredApps = (course.applications || []).filter((app) => {
-          if (axisFilter !== "all" && !normQ) return true; // Keep apps accessible under axis filter
+          if (axisFilter !== "all" && !normQ) return true;
           if (!normQ) return true;
           const hay = [app.axisLabel, app.title, app.prompt, ...(app.items || [])].join(" ");
           return normalizeArabic(hay).includes(normQ);
@@ -1840,7 +2148,6 @@
           return;
         }
 
-        // Group lessons by axisId
         let lastAxisId = null;
         let html = "";
         filteredLessons.forEach((lesson) => {
