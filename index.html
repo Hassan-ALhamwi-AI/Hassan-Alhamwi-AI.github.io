@@ -1441,8 +1441,9 @@
     الدروس والتطبيقات والاختبارات والبحث متاحة مجانًا مبدئيًا وبلا حدّ للاستخدام • تُضاف المقرّرات والمراحل تباعًا.
   </footer>
 
-  <!-- فهرس المنصة الشامل -->
+  <!-- فهرس المنصة الشامل وبوابة الحماية -->
   <script src="catalog.js"></script>
+  <script src="auth.js"></script>
 
   <script>
     (function () {
@@ -2686,18 +2687,20 @@
 
           if (!res.ok) {
             pendingEl.remove();
+            const srvMsg = data?.error?.message || "";
             if (res.status === 403) {
-              appendMessage("error", `المساعد الذكيّ يعمل فقط عبر رابط المنصة الرسميّ: ${OFFICIAL_URL} (رفض الطلب محليًّا يؤكّد عمل الحماية).`);
+              appendMessage("error", srvMsg && !srvMsg.includes("النطاق")
+                ? srvMsg
+                : `المساعد الذكيّ يعمل فقط عبر رابط المنصة الرسميّ: ${OFFICIAL_URL} (رفض الطلب محليًّا يؤكّد عمل الحماية).`);
             } else if (res.status === 429) {
-              appendMessage("error", "تمّ بلوغ الحدّ المؤقّت للطلبات حاليًّا. يمكنك استخدام تبويبَي «الدروس» و«الاختبارات» بلا حدّ، ثمّ إعادة المحاولة بعد قليل.");
+              appendMessage("error", srvMsg || "تمّ بلوغ الحدّ المؤقّت للطلبات حاليًّا. يمكنك استخدام تبويبَي «الدروس» و«الاختبارات» بلا حدّ، ثمّ إعادة المحاولة بعد قليل.");
             } else if (
               res.status === 503 || res.status === 500 || res.status === 502 || res.status === 504 ||
-              /high demand|overloaded|try again later|temporarily unavailable/i.test(data?.error?.message || "")
+              /high demand|overloaded|try again later|temporarily unavailable/i.test(srvMsg)
             ) {
               appendMessage("error", "المساعد الذكيّ يشهد ضغط طلبات مؤقّتًا على الخادم الآن. انتظر ثوانيَ ثمّ أعد الإرسال، أو استخدم تبويبَي «الدروس» و«الاختبارات» المتاحَين بلا حدّ.");
             } else {
-              const msg = data?.error?.message || `تعذّر إتمام الطلب (رمز الحالة: ${res.status}).`;
-              appendMessage("error", msg);
+              appendMessage("error", srvMsg || `تعذّر إتمام الطلب (رمز الحالة: ${res.status}).`);
             }
             return;
           }
