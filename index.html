@@ -1335,4 +1335,1107 @@
         try {
           const raw = localStorage.getItem(getStorageKey("done", courseId));
           const arr = raw ? JSON.parse(raw) : [];
-          retu
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (_) {
+          return new Set();
+        }
+      }
+
+      function saveCompletedSet(courseId, setObj) {
+        try {
+          localStorage.setItem(getStorageKey("done", courseId), JSON.stringify([...setObj]));
+        } catch (_) {}
+      }
+
+      function loadBestScore(courseId, filterKey) {
+        try {
+          const raw = localStorage.getItem(getStorageKey("best", `${courseId}_${filterKey}`));
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveBestScore(courseId, filterKey, score, total) {
+        try {
+          const prev = loadBestScore(courseId, filterKey);
+          const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+          if (!prev || pct > prev.pct || (pct === prev.pct && total > prev.total)) {
+            localStorage.setItem(
+              getStorageKey("best", `${courseId}_${filterKey}`),
+              JSON.stringify({ score, total, pct })
+            );
+          }
+        } catch (_) {}
+      }
+
+      /* =====================================================================
+         أدوات مساعدة آمنة
+         ===================================================================== */
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function normalizeArabic(text) {
+        return String(text || "")
+          .toLowerCase()
+          .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+          .replace(/[أإآٱ]/g, "ا")
+          .replace(/ى/g, "ي")
+          .replace(/ة/g, "ه")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function formatSafeMarkdown(raw) {
+        let safe = escapeHtml(raw);
+        safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        safe = safe.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+        safe = safe.replace(/\n/g, "<br />");
+        return safe;
+      }
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function findCourseMeta(courseId) {
+        for (const stage of CATALOG.stages || []) {
+          for (const course of stage.courses || []) {
+            if (course.id === courseId) return { stage, course };
+          }
+        }
+        return null;
+      }
+
+      function getFirstLiveCourse() {
+        for (const stage of CATALOG.stages || []) {
+          for (const course of stage.courses || []) {
+            if (course.status === "live") return { stage, course };
+          }
+        }
+        return null;
+      }
+
+      function updateHash() {
+        const parts = [];
+        if (state.activeCourseId) parts.push(`course=${encodeURIComponent(state.activeCourseId)}`);
+        if (state.activeTab && state.activeTab !== "stages") parts.push(`tab=${encodeURIComponent(state.activeTab)}`);
+        const newHash = parts.length ? `#${parts.join("&")}` : "";
+        if (window.location.hash !== newHash) {
+          history.replaceState(null, "", newHash || window.location.pathname + window.location.search);
+        }
+      }
+
+      function readHash() {
+        const raw = (window.location.hash || "").replace(/^#/, "");
+        const params = {};
+        if (!raw) return params;
+        raw.split("&").forEach((pair) => {
+          const [k, v] = pair.split("=");
+          if (k) params[decodeURIComponent(k)] = decodeURIComponent(v || "");
+        });
+        return params;
+      }
+
+      /* =====================================================================
+         التحميل عند الطلب لملفّات المقرّرات (يعمل على GitHub ومحليًّا بلا CORS)
+         ===================================================================== */
+      function loadCourseScript(courseMeta) {
+        const { id, dataFile } = courseMeta;
+        if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) {
+          return Promise.resolve(window.PLATFORM_COURSES[id]);
+        }
+        if (loadingPromises[id]) return loadingPromises[id];
+
+        loadingPromises[id] = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = dataFile;
+          script.async = true;
+          script.onload = () => {
+            if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) {
+              resolve(window.PLATFORM_COURSES[id]);
+            } else {
+              delete loadingPromises[id];
+              reject(new Error(`تمّ تحميل الملف ${dataFile} لكن لم يُعثر على بيانات المقرّر بداخله.`));
+            }
+          };
+          script.onerror = () => {
+            delete loadingPromises[id];
+            reject(new Error(`تعذّر تحميل ملف المقرّر (${dataFile}). تأكّد من رفعه داخل المجلّد الصحيح على GitHub.`));
+          };
+          document.head.appendChild(script);
+        });
+
+        return loadingPromises[id];
+      }
+
+      async function openCourse(courseId, targetTab = "lessons") {
+        const found = findCourseMeta(courseId);
+        if (!found || found.course.status !== "live") return;
+
+        state.activeCourseId = courseId;
+        state.loadError = null;
+        state.loadingCourse = true;
+        switchTab(targetTab);
+        renderLessonsView();
+        renderQuizzesView();
+
+        try {
+          const course = await loadCourseScript(found.course);
+          state.activeCourse = course;
+          state.loadingCourse = false;
+          state.selectedAxis = "all";
+          state.searchQuery = "";
+          state.openLessons = new Set(course.lessons && course.lessons.length ? [course.lessons[0].id] : []);
+          state.openApps = new Set([0]);
+          updateActiveCourseHeader();
+          initQuizFilter("all", "ordered", false);
+          renderLessonsView();
+          renderAiContext();
+          renderPortal();
+        } catch (err) {
+          state.loadingCourse = false;
+          state.activeCourse = null;
+          state.loadError = err.message;
+          updateActiveCourseHeader();
+          renderLessonsView();
+          renderQuizzesView();
+        }
+      }
+
+      function updateActiveCourseHeader() {
+        const bar = document.getElementById("activeCourseBar");
+        const pill = document.getElementById("activeCoursePill");
+        if (state.activeCourse) {
+          bar.classList.add("visible");
+          pill.textContent = `📘 المقرّر الحالي: ${state.activeCourse.shortTitle || state.activeCourse.title}`;
+        } else {
+          bar.classList.remove("visible");
+        }
+      }
+
+      /* =====================================================================
+         التنقل بين التبويبات
+         ===================================================================== */
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === `tab-${tabName}`);
+        });
+        updateHash();
+
+        if ((tabName === "lessons" || tabName === "quizzes") && !state.activeCourse && !state.loadingCourse) {
+          const first = getFirstLiveCourse();
+          if (first) {
+            openCourse(first.course.id, tabName);
+            return;
+          }
+        }
+        if (tabName === "lessons") renderLessonsView();
+        if (tabName === "quizzes") renderQuizzesView();
+        if (tabName === "ai") renderAiContext();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById("backToPortalBtn").addEventListener("click", () => switchTab("stages"));
+      document.getElementById("siteTitle").addEventListener("click", () => switchTab("stages"));
+
+      /* =====================================================================
+         1. عرض بوابة المنصة الشاملة (المراحل والمقرّرات)
+         ===================================================================== */
+      function renderPortal() {
+        const heroEl = document.getElementById("portalHero");
+        const gridEl = document.getElementById("stagesGrid");
+
+        const firstLive = getFirstLiveCourse();
+        if (firstLive) {
+          const c = firstLive.course;
+          const loadedCourse = window.PLATFORM_COURSES[c.id];
+          const doneSet = loadCompletedSet(c.id);
+          const totalLessons = loadedCourse && loadedCourse.lessons ? loadedCourse.lessons.length : 33;
+          const doneCount = doneSet.size;
+          const pct = totalLessons > 0 ? Math.min(100, Math.round((doneCount / totalLessons) * 100)) : 0;
+
+          heroEl.innerHTML = `
+            <div class="hero-course-card">
+              <span class="level-tag live">متاح الآن • المقرّر التأسيسيّ</span>
+              <h2>${escapeHtml(c.title)}</h2>
+              <p>${escapeHtml(c.summary)}</p>
+              <div class="badges-row">
+                ${(c.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}
+              </div>
+              ${doneCount > 0 ? `
+                <div class="progress-wrap">
+                  <div class="progress-meta">
+                    <span>تقدّمك المحفوظ في هذا المقرّر</span>
+                    <span>${doneCount} / ${totalLessons} درسًا (${pct}%)</span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+                </div>
+              ` : ""}
+              <div class="hero-actions" style="margin-top: 12px;">
+                <button type="button" class="btn btn-primary" id="heroStartLessonsBtn">ابدأ التعلّم الآن ←</button>
+                <button type="button" class="btn btn-gold" id="heroStartQuizBtn">اختبار تفاعليّ مباشر</button>
+                <button type="button" class="btn" id="heroOpenAiBtn">اسأل المساعد الذكيّ</button>
+              </div>
+            </div>
+          `;
+          document.getElementById("heroStartLessonsBtn").addEventListener("click", () => openCourse(c.id, "lessons"));
+          document.getElementById("heroStartQuizBtn").addEventListener("click", () => openCourse(c.id, "quizzes"));
+          document.getElementById("heroOpenAiBtn").addEventListener("click", () => {
+            if (!state.activeCourse) openCourse(c.id, "ai");
+            else switchTab("ai");
+          });
+        } else {
+          heroEl.innerHTML = "";
+        }
+
+        gridEl.innerHTML = (CATALOG.stages || []).map((stage) => `
+          <div class="stage-block">
+            <div class="stage-header">
+              <span class="stage-icon">${escapeHtml(stage.icon || "📚")}</span>
+              <h3>${escapeHtml(stage.title)}</h3>
+            </div>
+            <p class="stage-desc">${escapeHtml(stage.description || "")}</p>
+            <div class="courses-grid">
+              ${(stage.courses || []).map((course) => {
+                const isLive = course.status === "live";
+                return `
+                  <article class="course-card ${isLive ? "live" : "soon"}" ${isLive ? `data-open-course="${escapeHtml(course.id)}" tabindex="0" role="button"` : ""}>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                      <span class="level-tag ${isLive ? "live" : ""}">${isLive ? "متاح الآن" : "قريبًا"}</span>
+                      ${isLive ? `<span style="font-size:0.82rem; font-weight:700; color:var(--burgundy);">افتح ←</span>` : ""}
+                    </div>
+                    <h4>${escapeHtml(course.title)}</h4>
+                    <p>${escapeHtml(course.summary || "")}</p>
+                    <div class="badges-row" style="margin-bottom:0;">
+                      ${(course.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `).join("");
+
+        gridEl.querySelectorAll("[data-open-course]").forEach((card) => {
+          const cid = card.dataset.openCourse;
+          card.addEventListener("click", () => openCourse(cid, "lessons"));
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openCourse(cid, "lessons");
+            }
+          });
+        });
+      }
+
+      /* =====================================================================
+         2. عرض الدروس والتطبيقات المحلولة والأسئلة السريعة
+         ===================================================================== */
+      function renderLessonsView() {
+        const mount = document.getElementById("lessonsMount");
+
+        if (state.loadingCourse) {
+          mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل دروس المقرّر... لحظات فقط.</div>`;
+          return;
+        }
+        if (state.loadError) {
+          mount.innerHTML = `
+            <div class="empty-state">
+              <p style="margin-bottom:10px; color:var(--err-ink); font-weight:700;">${escapeHtml(state.loadError)}</p>
+              <button type="button" class="btn btn-primary" id="retryLoadCourseBtn">العودة إلى بوابة المراحل</button>
+            </div>
+          `;
+          document.getElementById("retryLoadCourseBtn").addEventListener("click", () => switchTab("stages"));
+          return;
+        }
+        const course = state.activeCourse;
+        if (!course) {
+          mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`;
+          return;
+        }
+
+        const doneSet = loadCompletedSet(course.id);
+        const totalLessons = course.lessons.length;
+        const doneCount = doneSet.size;
+        const donePct = totalLessons > 0 ? Math.round((doneCount / totalLessons) * 100) : 0;
+
+        mount.innerHTML = `
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">${escapeHtml(course.title)}</h2>
+              <span class="level-tag">${totalLessons} درسًا • ${(course.axes || []).length} محورًا</span>
+            </div>
+
+            <div class="progress-wrap" style="margin-bottom:14px;">
+              <div class="progress-meta">
+                <span>تقدّم المذاكرة</span>
+                <span id="courseProgressLabel">${doneCount} / ${totalLessons} درسًا (${donePct}%)</span>
+              </div>
+              <div class="progress-track"><div id="courseProgressFill" class="progress-fill" style="width:${donePct}%"></div></div>
+            </div>
+
+            <div class="search-box">
+              <input type="search" id="searchInput" class="search-input" value="${escapeHtml(state.searchQuery)}" placeholder="ابحث عن قاعدة أو مثال أو مصطلح (مثال: رُبّ، أيّان، بدل اشتمال، نعت)..." />
+              <select id="axisSelect" class="axis-select" aria-label="تصفية حسب المحور">
+                <option value="all">جميع المحاور (${(course.axes || []).length})</option>
+                ${(course.axes || []).map((a) => `
+                  <option value="${a.id}" ${String(state.selectedAxis) === String(a.id) ? "selected" : ""}>${escapeHtml(a.title)}</option>
+                `).join("")}
+              </select>
+              <button type="button" id="clearSearchBtn" class="btn">مسح</button>
+            </div>
+
+            <div class="toolbar">
+              <span id="searchCount"></span>
+              <div class="toolbar-actions">
+                <button type="button" id="expandAllBtn" class="btn">فتح الظاهر</button>
+                <button type="button" id="collapseAllBtn" class="btn">طيّ الكل</button>
+              </div>
+            </div>
+
+            <div class="jump-links">
+              <a href="#lessonsListAnchor" class="chip" style="text-decoration:none;">الدروس</a>
+              <a href="#appsSectionAnchor" class="chip" style="text-decoration:none;">التطبيقات المحلولة (${(course.applications || []).length})</a>
+              <a href="#faqSectionAnchor" class="chip" style="text-decoration:none;">الأسئلة السريعة (${(course.faqs || []).length})</a>
+            </div>
+          </div>
+
+          <div id="lessonsListAnchor"></div>
+          <div id="lessonsList"></div>
+
+          <div id="appsSectionAnchor"></div>
+          <div id="appsSection" class="card">
+            <div class="section-head">
+              <h2 class="section-title">التطبيقات المحلولة</h2>
+              <span class="level-tag">نماذج تدريبيّة كاملة</span>
+            </div>
+            <div id="appsList"></div>
+          </div>
+
+          <div id="faqSectionAnchor"></div>
+          <div id="faqSection" class="card">
+            <div class="section-head">
+              <h2 class="section-title">الأسئلة السريعة (س وج)</h2>
+              <span class="level-tag">إجابات فورية جاهزة</span>
+            </div>
+            <div id="faqList"></div>
+          </div>
+        `;
+
+        const searchInput = document.getElementById("searchInput");
+        const axisSelect = document.getElementById("axisSelect");
+
+        searchInput.addEventListener("input", () => {
+          state.searchQuery = searchInput.value;
+          renderFilteredCourseContent();
+        });
+        axisSelect.addEventListener("change", () => {
+          state.selectedAxis = axisSelect.value === "all" ? "all" : Number(axisSelect.value);
+          renderFilteredCourseContent();
+        });
+        document.getElementById("clearSearchBtn").addEventListener("click", () => {
+          state.searchQuery = "";
+          state.selectedAxis = "all";
+          searchInput.value = "";
+          axisSelect.value = "all";
+          renderFilteredCourseContent();
+          searchInput.focus();
+        });
+        document.getElementById("expandAllBtn").addEventListener("click", () => {
+          document.querySelectorAll("#lessonsList .lesson-card").forEach((c) => {
+            state.openLessons.add(Number(c.dataset.lessonId));
+          });
+          renderFilteredCourseContent();
+        });
+        document.getElementById("collapseAllBtn").addEventListener("click", () => {
+          state.openLessons.clear();
+          renderFilteredCourseContent();
+        });
+
+        renderFilteredCourseContent();
+      }
+
+      function renderFilteredCourseContent() {
+        const course = state.activeCourse;
+        if (!course) return;
+
+        const normQ = normalizeArabic(state.searchQuery);
+        const axisFilter = state.selectedAxis;
+        const doneSet = loadCompletedSet(course.id);
+
+        const lessonsListEl = document.getElementById("lessonsList");
+        const appsListEl = document.getElementById("appsList");
+        const appsSectionEl = document.getElementById("appsSection");
+        const faqListEl = document.getElementById("faqList");
+        const faqSectionEl = document.getElementById("faqSection");
+        const countEl = document.getElementById("searchCount");
+
+        const axisMap = {};
+        (course.axes || []).forEach((a) => { axisMap[a.id] = a; });
+
+        const filteredLessons = (course.lessons || []).filter((lesson) => {
+          if (axisFilter !== "all" && lesson.axisId !== axisFilter) return false;
+          if (!normQ) return true;
+          const ax = axisMap[lesson.axisId];
+          const tableText = (lesson.tables || []).flatMap((t) => [t.caption || "", ...(t.headers || []), ...(t.rows || []).flat()]).join(" ");
+          const exText = (lesson.examples || []).flatMap((ex) => [ex.sentence || "", ...(ex.rows || []).flat()]).join(" ");
+          const hay = [lesson.title, lesson.summary, lesson.note, ax ? ax.title : "", ...(lesson.rules || []), tableText, exText].join(" ");
+          return normalizeArabic(hay).includes(normQ);
+        });
+
+        const filteredApps = (course.applications || []).filter((app) => {
+          if (axisFilter !== "all" && !normQ) return true; // Keep apps accessible under axis filter
+          if (!normQ) return true;
+          const hay = [app.axisLabel, app.title, app.prompt, ...(app.items || [])].join(" ");
+          return normalizeArabic(hay).includes(normQ);
+        });
+
+        const filteredFaqs = (course.faqs || []).filter((item) => {
+          if (!normQ) return true;
+          return normalizeArabic(item.q + " " + item.a).includes(normQ);
+        });
+
+        if (normQ || axisFilter !== "all") {
+          countEl.textContent = `الظاهر: ${filteredLessons.length} درس، ${filteredApps.length} تطبيق، ${filteredFaqs.length} سؤال سريع.`;
+        } else {
+          countEl.textContent = `عرض جميع الدروس (${(course.lessons || []).length}) والتطبيقات (${(course.applications || []).length}) والأسئلة السريعة (${(course.faqs || []).length}).`;
+        }
+
+        if (filteredLessons.length === 0 && filteredApps.length === 0 && filteredFaqs.length === 0) {
+          lessonsListEl.innerHTML = `
+            <div class="empty-state">
+              <p style="margin-bottom: 12px;">لم نجد نتيجة مطابقة لـ <strong>«${escapeHtml(state.searchQuery)}»</strong> داخل هذا المقرّر.</p>
+              <button type="button" class="btn btn-primary" id="askAiFromSearchBtn">اسأل المساعد الذكيّ عن «${escapeHtml(state.searchQuery)}»</button>
+            </div>
+          `;
+          const askBtn = document.getElementById("askAiFromSearchBtn");
+          if (askBtn) {
+            askBtn.addEventListener("click", () => {
+              switchTab("ai");
+              document.getElementById("chatInput").value = state.searchQuery;
+              document.getElementById("chatInput").focus();
+            });
+          }
+          appsSectionEl.style.display = "none";
+          faqSectionEl.style.display = "none";
+          return;
+        }
+
+        // Group lessons by axisId
+        let lastAxisId = null;
+        let html = "";
+        filteredLessons.forEach((lesson) => {
+          if (lesson.axisId !== lastAxisId) {
+            lastAxisId = lesson.axisId;
+            const ax = axisMap[lesson.axisId];
+            if (ax) {
+              html += `
+                <div class="axis-group-header">
+                  <h3>${escapeHtml(ax.title)}</h3>
+                  <p>${escapeHtml(ax.subtitle || "")}</p>
+                </div>
+              `;
+            }
+          }
+
+          const isOpen = normQ ? true : state.openLessons.has(lesson.id);
+          const isDone = doneSet.has(lesson.id);
+
+          const tablesHtml = (lesson.tables || []).map((tbl) => `
+            <div class="table-wrap">
+              ${tbl.caption ? `<div class="table-caption">${escapeHtml(tbl.caption)}</div>` : ""}
+              <table class="data-table">
+                <thead>
+                  <tr>${(tbl.headers || []).map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>
+                </thead>
+                <tbody>
+                  ${(tbl.rows || []).map((row) => `
+                    <tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `).join("");
+
+          const examplesHtml = (lesson.examples || []).map((ex) => `
+            <div class="example-box">
+              <div class="example-sentence">${escapeHtml(ex.sentence)}</div>
+              <div class="table-wrap" style="margin:0; border:none; background:transparent;">
+                <table class="irab-table">
+                  <thead>
+                    <tr>
+                      <th>الكلمة / التركيب</th>
+                      <th>التحليل والإعراب</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${(ex.rows || []).map(([w, p]) => `
+                      <tr>
+                        <td class="irab-word">${escapeHtml(w)}</td>
+                        <td>${escapeHtml(p)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `).join("");
+
+          html += `
+            <article class="lesson-card ${isOpen ? "open" : ""} ${isDone ? "done" : ""}" data-lesson-id="${lesson.id}">
+              <button type="button" class="lesson-header" aria-expanded="${isOpen}">
+                <div class="lesson-head-main">
+                  <span class="lesson-num">${isDone ? "✓" : lesson.id}</span>
+                  <div>
+                    <div class="lesson-title">الدرس ${lesson.id}: ${escapeHtml(lesson.title)}</div>
+                    <div class="lesson-summary">${escapeHtml(lesson.summary || "")}</div>
+                  </div>
+                </div>
+                <span class="lesson-chevron">▾</span>
+              </button>
+              <div class="lesson-body">
+                <div class="sub-heading">القواعد الأساسية</div>
+                <ul class="rules-list">
+                  ${(lesson.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+                </ul>
+                ${tablesHtml ? `<div class="sub-heading">لوحة مقارنة وتنظيم</div>${tablesHtml}` : ""}
+                ${examplesHtml ? `<div class="sub-heading">أمثلة محلولة بالإعراب</div>${examplesHtml}` : ""}
+                ${lesson.note ? `<div class="teacher-note"><strong>مفتاح الأستاذ:</strong> ${escapeHtml(lesson.note)}</div>` : ""}
+                <div class="lesson-actions">
+                  <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${lesson.id}">
+                    ${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}
+                  </button>
+                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${lesson.axisId}">
+                    اختبر نفسك في هذا المحور
+                  </button>
+                  <button type="button" class="btn btn-gold go-ai-btn" data-lesson-title="${escapeHtml(lesson.title)}">
+                    اسأل المساعد الذكيّ
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        });
+
+        lessonsListEl.innerHTML = filteredLessons.length ? html : `<div class="empty-state" style="margin-bottom:14px;">لا توجد دروس مطابقة لخيار البحث الحالي.</div>`;
+
+        lessonsListEl.querySelectorAll(".lesson-header").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const card = btn.closest(".lesson-card");
+            const id = Number(card.dataset.lessonId);
+            const nowOpen = !card.classList.contains("open");
+            card.classList.toggle("open", nowOpen);
+            btn.setAttribute("aria-expanded", String(nowOpen));
+            if (nowOpen) state.openLessons.add(id);
+            else state.openLessons.delete(id);
+          });
+        });
+
+        lessonsListEl.querySelectorAll(".toggle-done-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.dataset.lessonDone);
+            const set = loadCompletedSet(course.id);
+            if (set.has(id)) set.delete(id);
+            else set.add(id);
+            saveCompletedSet(course.id, set);
+            const pct = course.lessons.length ? Math.round((set.size / course.lessons.length) * 100) : 0;
+            const lbl = document.getElementById("courseProgressLabel");
+            const fill = document.getElementById("courseProgressFill");
+            if (lbl) lbl.textContent = `${set.size} / ${course.lessons.length} درسًا (${pct}%)`;
+            if (fill) fill.style.width = `${pct}%`;
+            renderFilteredCourseContent();
+            renderPortal();
+          });
+        });
+
+        lessonsListEl.querySelectorAll(".go-axis-quiz-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const axisId = Number(btn.dataset.axisFilter);
+            initQuizFilter(axisId, "ordered", false);
+            switchTab("quizzes");
+          });
+        });
+
+        lessonsListEl.querySelectorAll(".go-ai-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const title = btn.dataset.lessonTitle;
+            switchTab("ai");
+            const input = document.getElementById("chatInput");
+            input.value = `أريد تدريبًا إضافيًّا مبسّطًا مع الإعراب على درس: ${title}`;
+            input.focus();
+          });
+        });
+
+        // التطبيقات المحلولة
+        if (filteredApps.length > 0 && axisFilter === "all") {
+          appsSectionEl.style.display = "block";
+          appsListEl.innerHTML = filteredApps.map((app) => `
+            <div class="app-card">
+              <div class="app-meta">${escapeHtml(app.axisLabel || "")}</div>
+              <div class="app-title">${escapeHtml(app.title)}</div>
+              <div class="app-prompt">${escapeHtml(app.prompt)}</div>
+              <ul class="rules-list">
+                ${(app.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join("")}
+              </ul>
+            </div>
+          `).join("");
+        } else {
+          appsSectionEl.style.display = normQ && filteredApps.length > 0 ? "block" : "none";
+          if (normQ && filteredApps.length > 0) {
+            appsListEl.innerHTML = filteredApps.map((app) => `
+              <div class="app-card">
+                <div class="app-meta">${escapeHtml(app.axisLabel || "")}</div>
+                <div class="app-title">${escapeHtml(app.title)}</div>
+                <div class="app-prompt">${escapeHtml(app.prompt)}</div>
+                <ul class="rules-list">
+                  ${(app.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join("")}
+                </ul>
+              </div>
+            `).join("");
+          }
+        }
+
+        // الأسئلة السريعة
+        if (filteredFaqs.length > 0) {
+          faqSectionEl.style.display = "block";
+          faqListEl.innerHTML = filteredFaqs.map((item) => `
+            <div class="faq-item">
+              <div class="faq-q">س: ${escapeHtml(item.q)}</div>
+              <div class="faq-a">ج: ${escapeHtml(item.a)}</div>
+            </div>
+          `).join("");
+        } else {
+          faqSectionEl.style.display = "none";
+        }
+      }
+
+      /* =====================================================================
+         3. الاختبارات التفاعلية (شامل / عشوائي 10 / حسب المحور + مراجعة الأخطاء)
+         ===================================================================== */
+      function initQuizFilter(filterVal, mode = "ordered", shuffle = false) {
+        const course = state.activeCourse;
+        if (!course) return;
+        const allQ = course.quizzes || [];
+
+        state.quizFilter = filterVal;
+        state.quizMode = mode;
+        state.quizShuffle = shuffle;
+
+        let list = [];
+        if (mode === "random10") {
+          list = shuffleArray(allQ).slice(0, Math.min(10, allQ.length));
+        } else {
+          list = filterVal === "all" ? [...allQ] : allQ.filter((q) => q.axisId === filterVal);
+          if (shuffle) list = shuffleArray(list);
+        }
+
+        state.quizQuestions = list;
+        state.quizIndex = 0;
+        state.quizScore = 0;
+        state.quizAnswered = false;
+        state.quizWrongLog = [];
+      }
+
+      function renderQuizzesView() {
+        const mount = document.getElementById("quizzesMount");
+        if (state.loadingCourse) {
+          mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل بنك الاختبارات...</div>`;
+          return;
+        }
+        if (state.loadError || !state.activeCourse) {
+          mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`;
+          return;
+        }
+
+        const course = state.activeCourse;
+        const allQ = course.quizzes || [];
+        if (state.quizQuestions.length === 0 && allQ.length > 0) {
+          initQuizFilter("all", "ordered", false);
+        }
+
+        const axisCounts = {};
+        allQ.forEach((q) => { axisCounts[q.axisId] = (axisCounts[q.axisId] || 0) + 1; });
+
+        const chipsHtml = [
+          `<button type="button" class="chip ${state.quizMode === "ordered" && state.quizFilter === "all" ? "active" : ""}" data-qfilter="all" data-qmode="ordered">اختبار شامل (${allQ.length})</button>`,
+          `<button type="button" class="chip ${state.quizMode === "random10" ? "active" : ""}" data-qfilter="all" data-qmode="random10">⚡ تحدٍّ عشوائي سريع (10)</button>`,
+          ...(course.axes || [])
+            .filter((a) => axisCounts[a.id])
+            .map((a) => `<button type="button" class="chip ${state.quizMode === "ordered" && state.quizFilter === a.id ? "active" : ""}" data-qfilter="${a.id}" data-qmode="ordered">محور ${a.id} (${axisCounts[a.id]})</button>`)
+        ].join("");
+
+        const filterKey = state.quizMode === "random10" ? "random10" : String(state.quizFilter);
+        const best = loadBestScore(course.id, filterKey);
+        const total = state.quizQuestions.length;
+
+        mount.innerHTML = `
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">الاختبارات التفاعلية — ${escapeHtml(course.shortTitle || course.title)}</h2>
+              <span class="level-tag">تصحيح وتوضيح فوري • بلا حدّ</span>
+            </div>
+
+            <div id="quizFilters" class="filter-chips">${chipsHtml}</div>
+
+            <div class="toolbar">
+              <span id="quizBestLabel">${best ? `أعلى نتيجة مسجّلة: ${best.score} / ${best.total} (${best.pct}%)` : "لا توجد نتيجة سابقة لهذا الاختبار."}</span>
+              <button type="button" class="btn" id="shuffleQuizBtn">🔀 خلط الترتيب وإعادة</button>
+            </div>
+
+            <div class="quiz-stats">
+              <span id="quizProgressText"></span>
+              <span id="quizScoreText"></span>
+            </div>
+            <div class="progress-track">
+              <div id="quizProgressFill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div id="quizCardHost"></div>
+        `;
+
+        mount.querySelectorAll("[data-qfilter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mode = btn.dataset.qmode;
+            const val = btn.dataset.qfilter === "all" ? "all" : Number(btn.dataset.qfilter);
+            initQuizFilter(val, mode, false);
+            renderQuizzesView();
+          });
+        });
+
+        document.getElementById("shuffleQuizBtn").addEventListener("click", () => {
+          initQuizFilter(state.quizFilter, state.quizMode, true);
+          renderQuizzesView();
+        });
+
+        renderQuizCard(total);
+      }
+
+      function renderQuizCard(total) {
+        const course = state.activeCourse;
+        const host = document.getElementById("quizCardHost");
+        const progText = document.getElementById("quizProgressText");
+        const scoreText = document.getElementById("quizScoreText");
+        const fill = document.getElementById("quizProgressFill");
+
+        if (total === 0) {
+          host.innerHTML = `<div class="empty-state">لا توجد أسئلة متاحة لهذا التصنيف.</div>`;
+          return;
+        }
+
+        if (state.quizIndex >= total) {
+          const pct = Math.round((state.quizScore / total) * 100);
+          const filterKey = state.quizMode === "random10" ? "random10" : String(state.quizFilter);
+          saveBestScore(course.id, filterKey, state.quizScore, total);
+          const best = loadBestScore(course.id, filterKey);
+          const bestLbl = document.getElementById("quizBestLabel");
+          if (best && bestLbl) bestLbl.textContent = `أعلى نتيجة مسجّلة: ${best.score} / ${best.total} (${best.pct}%)`;
+
+          progText.textContent = `اكتمل الاختبار (${total} من ${total})`;
+          scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
+          fill.style.width = "100%";
+
+          const remark = pct >= 85
+            ? "أداء متميّز! إتقانك لهذا القسم عالٍ جدًّا."
+            : pct >= 60
+              ? "نتيجة جيّدة جدًّا! راجع الأخطاء أدناه وأعد المحاولة لتصل إلى الإتقان الكامل."
+              : "بداية موفّقة؛ يُنصح بمراجعة الدروس والشروحات ثمّ إعادة الاختبار.";
+
+          const wrongHtml = state.quizWrongLog.length ? `
+            <div class="card">
+              <div class="section-head">
+                <h3 class="section-title" style="font-size:1.25rem;">مراجعة الأسئلة التي أخطأت فيها (${state.quizWrongLog.length})</h3>
+              </div>
+              ${state.quizWrongLog.map((w, idx) => `
+                <div class="review-item">
+                  <div><strong>${idx + 1}. ${escapeHtml(w.question)}</strong></div>
+                  <div style="color:var(--err-ink);">إجابتك: ${escapeHtml(w.chosenText)}</div>
+                  <div style="color:var(--ok-ink);">الصواب: <strong>${escapeHtml(w.correctText)}</strong></div>
+                  <div style="margin-top:4px; color:var(--ink);">${escapeHtml(w.explanation)}</div>
+                </div>
+              `).join("")}
+            </div>
+          ` : "";
+
+          host.innerHTML = `
+            <div class="result-box">
+              <div class="level-tag">النتيجة النهائية</div>
+              <div class="result-score">${state.quizScore} / ${total} (${pct}%)</div>
+              <p style="margin-bottom: 16px; color: var(--ink);">${remark}</p>
+              <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+                <button type="button" class="btn btn-primary" id="retryQuizBtn">إعادة الاختبار</button>
+                <button type="button" class="btn btn-gold" id="randomSprintBtn">تحدٍّ عشوائي جديد (10)</button>
+                <button type="button" class="btn" id="backToLessonsBtn">العودة إلى الدروس</button>
+              </div>
+            </div>
+            ${wrongHtml}
+          `;
+          document.getElementById("retryQuizBtn").addEventListener("click", () => {
+            initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle);
+            renderQuizzesView();
+          });
+          document.getElementById("randomSprintBtn").addEventListener("click", () => {
+            initQuizFilter("all", "random10", true);
+            renderQuizzesView();
+          });
+          document.getElementById("backToLessonsBtn").addEventListener("click", () => switchTab("lessons"));
+          return;
+        }
+
+        const q = state.quizQuestions[state.quizIndex];
+        const lesson = (course.lessons || []).find((l) => l.id === q.lessonId);
+        const lessonLabel = lesson ? `المحور ${q.axisId} • الدرس ${lesson.id}: ${lesson.title}` : `المحور ${q.axisId}`;
+
+        progText.textContent = `السؤال ${state.quizIndex + 1} من ${total}`;
+        scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
+        fill.style.width = `${Math.round((state.quizIndex / total) * 100)}%`;
+        state.quizAnswered = false;
+
+        host.innerHTML = `
+          <div class="quiz-question-card">
+            <div class="quiz-q-meta">${escapeHtml(lessonLabel)}</div>
+            <div class="quiz-q-text">${escapeHtml(q.question)}</div>
+            <div class="quiz-options">
+              ${q.options.map((opt, i) => `
+                <button type="button" class="option-btn" data-index="${i}">${escapeHtml(opt)}</button>
+              `).join("")}
+            </div>
+            <div id="quizFeedback" class="feedback-box"></div>
+            <div class="quiz-footer">
+              <button type="button" class="btn" id="restartQuizSmallBtn">إعادة من البداية</button>
+              <button type="button" class="btn btn-primary" id="nextQuestionBtn" style="display:none;">
+                ${state.quizIndex + 1 === total ? "عرض النتيجة النهائية" : "السؤال التالي ←"}
+              </button>
+            </div>
+          </div>
+        `;
+
+        const feedbackEl = document.getElementById("quizFeedback");
+        const nextBtn = document.getElementById("nextQuestionBtn");
+
+        host.querySelectorAll(".option-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (state.quizAnswered) return;
+            state.quizAnswered = true;
+            const chosen = Number(btn.dataset.index);
+            const isRight = chosen === q.correct;
+
+            host.querySelectorAll(".option-btn").forEach((b) => {
+              b.disabled = true;
+              const idx = Number(b.dataset.index);
+              if (idx === q.correct) b.classList.add("correct");
+              else if (idx === chosen && !isRight) b.classList.add("wrong");
+            });
+
+            if (isRight) {
+              state.quizScore += 1;
+              feedbackEl.className = "feedback-box ok";
+              feedbackEl.innerHTML = `<strong>إجابة صحيحة!</strong> ${escapeHtml(q.explanation)}`;
+            } else {
+              state.quizWrongLog.push({
+                question: q.question,
+                chosenText: q.options[chosen],
+                correctText: q.options[q.correct],
+                explanation: q.explanation
+              });
+              feedbackEl.className = "feedback-box err";
+              feedbackEl.innerHTML = `<strong>إجابة غير دقيقة.</strong> الصواب: <strong>${escapeHtml(q.options[q.correct])}</strong>.<br />${escapeHtml(q.explanation)}`;
+            }
+
+            scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
+            fill.style.width = `${Math.round(((state.quizIndex + 1) / total) * 100)}%`;
+            nextBtn.style.display = "inline-block";
+          });
+        });
+
+        nextBtn.addEventListener("click", () => {
+          state.quizIndex += 1;
+          renderQuizCard(total);
+        });
+        document.getElementById("restartQuizSmallBtn").addEventListener("click", () => {
+          initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle);
+          renderQuizzesView();
+        });
+      }
+
+      /* =====================================================================
+         4. المساعد الذكيّ (مخصّص تلقائيًّا حسب المقرّر النشط)
+         ===================================================================== */
+      const chatBox = document.getElementById("chatBox");
+      const chatForm = document.getElementById("chatForm");
+      const chatInput = document.getElementById("chatInput");
+      const sendBtn = document.getElementById("sendBtn");
+
+      function renderAiContext() {
+        const course = state.activeCourse;
+        const aiTitle = document.getElementById("aiTitle");
+        const quickWrap = document.getElementById("aiQuickPrompts");
+        aiTitle.textContent = course
+          ? `المساعد الذكيّ — ${course.shortTitle || course.title}`
+          : "المساعد الذكيّ في اللغة العربية";
+
+        const prompts = course && course.quickAiPrompts ? course.quickAiPrompts : DEFAULT_QUICK_PROMPTS;
+        quickWrap.innerHTML = prompts.map((p) => `<button type="button" class="chip">${escapeHtml(p)}</button>`).join("");
+        quickWrap.querySelectorAll(".chip").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            chatInput.value = btn.textContent;
+            chatInput.focus();
+          });
+        });
+
+        if (chatBox.children.length === 0) {
+          chatBox.innerHTML = `
+            <div class="msg model">
+              أهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />
+              ${course
+                ? `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اكتب جملةً لأُعربها لك بالخطوات الخمس أو اسألني عمّا أشكل عليك.`
+                : `اكتب جملةً للإعراب أو سؤالك في اللغة العربية وسأجيبك بدقّة ووضوح.`}
+            </div>
+          `;
+        }
+      }
+
+      function appendMessage(role, text) {
+        const div = document.createElement("div");
+        div.className = `msg ${role}`;
+        if (role === "user") div.textContent = text;
+        else if (role === "model") div.innerHTML = formatSafeMarkdown(text);
+        else div.textContent = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return div;
+      }
+
+      document.getElementById("clearChatBtn").addEventListener("click", () => {
+        state.chatHistory = [];
+        chatBox.innerHTML = "";
+        renderAiContext();
+      });
+
+      chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          chatForm.requestSubmit();
+        }
+      });
+
+      chatForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (state.isSending) return;
+        const now = Date.now();
+        if (now < state.cooldownUntil) {
+          const secs = Math.ceil((state.cooldownUntil - now) / 1000);
+          appendMessage("error", `انتظر ${secs} ثانية قبل إرسال سؤال جديد لتخفيف الضغط على الخادم.`);
+          return;
+        }
+        const userText = chatInput.value.trim();
+        if (!userText) return;
+
+        state.isSending = true;
+        sendBtn.disabled = true;
+        sendBtn.textContent = "جارٍ الرد...";
+        chatInput.value = "";
+        appendMessage("user", userText);
+
+        const pendingEl = appendMessage("model", "جارٍ التحليل والإعراب...");
+        const nextTurn = { role: "user", parts: [{ text: userText }] };
+        const payloadHistory = [...state.chatHistory, nextTurn].slice(-10);
+        const sysPrompt = state.activeCourse && state.activeCourse.aiSystemPrompt
+          ? state.activeCourse.aiSystemPrompt
+          : DEFAULT_AI_PROMPT;
+
+        try {
+          const res = await fetch(WORKER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysPrompt }] },
+              contents: payloadHistory,
+              generationConfig: { temperature: 0.25 }
+            })
+          });
+
+          let data = null;
+          try { data = await res.json(); } catch (_) { data = null; }
+
+          if (!res.ok) {
+            pendingEl.remove();
+            if (res.status === 403) {
+              appendMessage("error", `المساعد الذكيّ يعمل فقط عبر رابط المنصة الرسميّ: ${OFFICIAL_URL} (رفض الطلب محليًّا يؤكّد عمل الحماية).`);
+            } else if (res.status === 429) {
+              appendMessage("error", "تمّ بلوغ الحدّ المؤقّت للطلبات حاليًّا. يمكنك استخدام تبويبَي «الدروس» و«الاختبارات» بلا حدّ، ثمّ إعادة المحاولة بعد قليل.");
+            } else if (
+              res.status === 503 || res.status === 500 || res.status === 502 || res.status === 504 ||
+              /high demand|overloaded|try again later|temporarily unavailable/i.test(data?.error?.message || "")
+            ) {
+              appendMessage("error", "المساعد الذكيّ يشهد ضغط طلبات مؤقّتًا على الخادم الآن. انتظر ثوانيَ ثمّ أعد الإرسال، أو استخدم تبويبَي «الدروس» و«الاختبارات» المتاحَين بلا حدّ.");
+            } else {
+              const msg = data?.error?.message || `تعذّر إتمام الطلب (رمز الحالة: ${res.status}).`;
+              appendMessage("error", msg);
+            }
+            return;
+          }
+
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const replyText = parts.map((p) => p.text || "").join("").trim();
+          if (!replyText) {
+            pendingEl.remove();
+            appendMessage("error", "لم يصل ردّ واضح من المساعد حاليًّا؛ حاول إعادة صياغة السؤال.");
+            return;
+          }
+
+          pendingEl.innerHTML = formatSafeMarkdown(replyText);
+          state.chatHistory = [...payloadHistory, { role: "model", parts: [{ text: replyText }] }].slice(-10);
+          state.cooldownUntil = Date.now() + 2500;
+        } catch (err) {
+          pendingEl.remove();
+          appendMessage("error", "تعذّر الاتصال بالوسيط. تحقّق من اتصال الإنترنت، وتأكّد أنّك تفتح المنصة من رابطها الرسميّ.");
+        } finally {
+          state.isSending = false;
+          sendBtn.disabled = false;
+          sendBtn.textContent = "إرسال";
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      });
+
+      /* =====================================================================
+         التشغيل الأوليّ ودعم الروابط المباشرة (#course=irab-level1&tab=quizzes)
+         ===================================================================== */
+      document.title = CATALOG.platformName;
+      document.getElementById("siteTitle").textContent = CATALOG.platformName;
+      document.getElementById("footerTitle").textContent = CATALOG.platformName;
+      document.getElementById("siteSubtitle").textContent = CATALOG.platformTagline;
+      document.getElementById("pricingBadge").textContent = CATALOG.pricingNote;
+
+      renderPortal();
+      renderAiContext();
+
+      const params = readHash();
+      if (params.course) {
+        openCourse(params.course, params.tab || "lessons");
+      } else if (params.tab && ["stages", "lessons", "quizzes", "ai"].includes(params.tab)) {
+        switchTab(params.tab);
+      }
+    })();
+  </script>
+</body>
+</html>
