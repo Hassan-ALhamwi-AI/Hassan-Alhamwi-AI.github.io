@@ -1,5 +1,5 @@
 /*
- * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول + حماية النسخ والعلامة المائيّة (auth.js)
+ * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول + حماية النسخ (auth.js)
  * منصّة الأستاذ حسّان الحموي التعليميّة الذكيّة
  */
 (function () {
@@ -96,7 +96,7 @@
   }
 
   // =====================================================================
-  // طبقة الحماية 1: منع التحديد والنسخ والزرّ الأيمن واختصارات الطباعة
+  // حماية النسخ: منع التحديد والنسخ والزرّ الأيمن واختصارات الطباعة
   // =====================================================================
   function isEditableTarget(el) {
     if (!el) return false;
@@ -132,35 +132,6 @@
     }
   });
 
-  // =====================================================================
-  // طبقة الحماية 2: العلامة المائيّة الديناميكيّة باسم الطالب وكوده
-  // =====================================================================
-  function renderWatermark(session) {
-    removeWatermark();
-    if (!session) return;
-    const label = `${session.studentName || ""} • ${session.code || ""}`.trim();
-    if (!label) return;
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="190">
-      <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
-        transform="rotate(-26 160 95)"
-        fill="#6B1D2F" fill-opacity="0.075"
-        font-family="Tajawal, Tahoma, Arial, sans-serif" font-size="16" font-weight="700">
-        ${escapeHtml(label)}
-      </text>
-    </svg>`;
-
-    const wm = document.createElement("div");
-    wm.id = "haWatermarkLayer";
-    wm.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
-    document.body.appendChild(wm);
-  }
-
-  function removeWatermark() {
-    const old = document.getElementById("haWatermarkLayer");
-    if (old) old.remove();
-  }
-
   // حقن ترويستَي الكود والجهاز تلقائيًّا مع الطلبات المحميّة فقط
   window.fetch = async function (input, init) {
     const urlStr = typeof input === "string" ? input : (input && input.url) || "";
@@ -190,7 +161,6 @@
         if (msg && !String(msg).includes("النطاق")) {
           clearCode();
           activeSession = null;
-          removeWatermark();
           showGate(String(msg));
         }
       } catch (_) {}
@@ -274,13 +244,6 @@
     }
     @media print {
       body { display: none !important; }
-    }
-    #haWatermarkLayer {
-      position: fixed;
-      inset: 0;
-      z-index: 9990;
-      pointer-events: none;
-      background-repeat: repeat;
     }
     #haAuthGate {
       position: fixed;
@@ -721,7 +684,6 @@
       clearCode();
       activeSession = null;
       lastLoggedCourse = "";
-      removeWatermark();
       bar.remove();
       const inp = document.getElementById("haCodeInput");
       if (inp) inp.value = "";
@@ -761,7 +723,6 @@
       activeSession = data;
       hideGate();
       renderStudentBar(data);
-      renderWatermark(data);
 
       const initialCourse = extractCourseFromUrl(window.location.hash);
       if (initialCourse) logCourseOpen(initialCourse);
