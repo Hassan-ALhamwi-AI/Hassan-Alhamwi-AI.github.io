@@ -25,21 +25,221 @@
     bundles: [],
   };
 
+  const COURSE_ARABIC_TITLES = {
+    "irab-level1": "النحو - المستوى الأول",
+    "irab-level2": "النحو - المستوى الثاني",
+  };
+
+  const FREE_SYRIA_FLAG_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 24" width="28" height="19" style="border-radius:3px;border:1px solid #DFD0BD;display:block;flex-shrink:0;" aria-label="علم سوريا الحرّة">' +
+      '<rect width="36" height="8" y="0" fill="#007A3D"/>' +
+      '<rect width="36" height="8" y="8" fill="#FFFFFF"/>' +
+      '<rect width="36" height="8" y="16" fill="#000000"/>' +
+      '<polygon fill="#CE1126" points="9,9.3 9.7,11.4 11.9,11.4 10.1,12.7 10.8,14.8 9,13.5 7.2,14.8 7.9,12.7 6.1,11.4 8.3,11.4"/>' +
+      '<polygon fill="#CE1126" points="18,9.3 18.7,11.4 20.9,11.4 19.1,12.7 19.8,14.8 18,13.5 16.2,14.8 16.9,12.7 15.1,11.4 17.3,11.4"/>' +
+      '<polygon fill="#CE1126" points="27,9.3 27.7,11.4 29.9,11.4 28.1,12.7 28.8,14.8 27,13.5 25.2,14.8 25.9,12.7 24.1,11.4 26.3,11.4"/>' +
+    '</svg>';
+
   const COUNTRY_CODES = [
-    { code: "+963", label: "🇸🇾 سوريا (+963)" },
+    // سوريا والدول العربيّة
+    { code: "+963", label: "سوريا (+963)" },
+    { code: "+970", label: "🇵🇸 فلسطين (+970)" },
     { code: "+961", label: "🇱🇧 لبنان (+961)" },
     { code: "+962", label: "🇯🇴 الأردن (+962)" },
+    { code: "+964", label: "🇮🇶 العراق (+964)" },
     { code: "+966", label: "🇸🇦 السعوديّة (+966)" },
     { code: "+971", label: "🇦🇪 الإمارات (+971)" },
     { code: "+965", label: "🇰🇼 الكويت (+965)" },
     { code: "+974", label: "🇶🇦 قطر (+974)" },
-    { code: "+964", label: "🇮🇶 العراق (+964)" },
+    { code: "+973", label: "🇧🇭 البحرين (+973)" },
+    { code: "+968", label: "🇴🇲 عُمان (+968)" },
+    { code: "+967", label: "🇾🇪 اليمن (+967)" },
     { code: "+20",  label: "🇪🇬 مصر (+20)" },
-    { code: "+90",  label: "🇹🇷 تركيا (+90)" },
+    { code: "+249", label: "🇸🇩 السودان (+249)" },
+    { code: "+218", label: "🇱🇾 ليبيا (+218)" },
+    { code: "+216", label: "🇹🇳 تونس (+216)" },
+    { code: "+213", label: "🇩🇿 الجزائر (+213)" },
+    { code: "+212", label: "🇲🇦 المغرب (+212)" },
+    { code: "+222", label: "🇲🇷 موريتانيا (+222)" },
+    { code: "+252", label: "🇸🇴 الصومال (+252)" },
+    { code: "+253", label: "🇩🇯 جيبوتي (+253)" },
+    { code: "+269", label: "🇰🇲 جزر القمر (+269)" },
+
+    // سائر دول العالم
+    { code: "+93",  label: "🇦🇫 أفغانستان (+93)" },
+    { code: "+355", label: "🇦🇱 ألبانيا (+355)" },
     { code: "+49",  label: "🇩🇪 ألمانيا (+49)" },
-    { code: "+46",  label: "🇸🇪 السويد (+46)" },
+    { code: "+376", label: "🇦🇩 أندورا (+376)" },
+    { code: "+244", label: "🇦🇴 أنغولا (+244)" },
+    { code: "+1268",label: "🇦🇬 أنتيغوا وبربودا (+1268)" },
+    { code: "+54",  label: "🇦🇷 الأرجنتين (+54)" },
+    { code: "+374", label: "🇦🇲 أرمينيا (+374)" },
+    { code: "+61",  label: "🇦🇺 أستراليا (+61)" },
+    { code: "+43",  label: "🇦🇹 النمسا (+43)" },
+    { code: "+994", label: "🇦🇿 أذربيجان (+994)" },
+    { code: "+1242",label: "🇧🇸 البهاما (+1242)" },
+    { code: "+880", label: "🇧🇩 بنغلاديش (+880)" },
+    { code: "+1246",label: "🇧🇧 بربادوس (+1246)" },
+    { code: "+375", label: "🇧🇾 بيلاروسيا (+375)" },
+    { code: "+32",  label: "🇧🇪 بلجيكا (+32)" },
+    { code: "+501", label: "🇧🇿 بليز (+501)" },
+    { code: "+229", label: "🇧🇯 بنين (+229)" },
+    { code: "+975", label: "🇧🇹 بوتان (+975)" },
+    { code: "+591", label: "🇧🇴 بوليفيا (+591)" },
+    { code: "+387", label: "🇧🇦 البوسنة والهرسك (+387)" },
+    { code: "+267", label: "🇧🇼 بوتسوانا (+267)" },
+    { code: "+55",  label: "🇧🇷 البرازيل (+55)" },
+    { code: "+673", label: "🇧🇳 بروناي (+673)" },
+    { code: "+359", label: "🇧🇬 بلغاريا (+359)" },
+    { code: "+226", label: "🇧🇫 بوركينا فاسو (+226)" },
+    { code: "+257", label: "🇧🇮 بوروندي (+257)" },
+    { code: "+855", label: "🇰🇭 كمبوديا (+855)" },
+    { code: "+237", label: "🇨🇲 الكاميرون (+237)" },
+    { code: "+1",   label: "🇨🇦 كندا (+1)" },
+    { code: "+238", label: "🇨🇻 الرأس الأخضر (+238)" },
+    { code: "+236", label: "🇨🇫 أفريقيا الوسطى (+236)" },
+    { code: "+235", label: "🇹🇩 تشاد (+235)" },
+    { code: "+56",  label: "🇨🇱 تشيلي (+56)" },
+    { code: "+86",  label: "🇨🇳 الصين (+86)" },
+    { code: "+57",  label: "🇨🇴 كولومبيا (+57)" },
+    { code: "+242", label: "🇨🇬 الكونغو (+242)" },
+    { code: "+243", label: "🇨🇩 الكونغو الديمقراطيّة (+243)" },
+    { code: "+506", label: "🇨🇷 كوستاريكا (+506)" },
+    { code: "+385", label: "🇭🇷 كرواتيا (+385)" },
+    { code: "+53",  label: "🇨🇺 كوبا (+53)" },
+    { code: "+357", label: "🇨🇾 قبرص (+357)" },
+    { code: "+420", label: "🇨🇿 التشيك (+420)" },
+    { code: "+45",  label: "🇩🇰 الدنمارك (+45)" },
+    { code: "+1767",label: "🇩🇲 دومينيكا (+1767)" },
+    { code: "+1809",label: "🇩🇴 الدومينيكان (+1809)" },
+    { code: "+593", label: "🇪🇨 الإكوادور (+593)" },
+    { code: "+503", label: "🇸🇻 السلفادور (+503)" },
+    { code: "+240", label: "🇬🇶 غينيا الاستوائيّة (+240)" },
+    { code: "+291", label: "🇪🇷 إريتريا (+291)" },
+    { code: "+372", label: "🇪🇪 إستونيا (+372)" },
+    { code: "+268", label: "🇸🇿 إسواتيني (+268)" },
+    { code: "+251", label: "🇪🇹 إثيوبيا (+251)" },
+    { code: "+679", label: "🇫🇯 فيجي (+679)" },
+    { code: "+358", label: "🇫🇮 فنلندا (+358)" },
+    { code: "+33",  label: "🇫🇷 فرنسا (+33)" },
+    { code: "+241", label: "🇬🇦 الغابون (+241)" },
+    { code: "+220", label: "🇬🇲 غامبيا (+220)" },
+    { code: "+995", label: "🇬🇪 جورجيا (+995)" },
+    { code: "+233", label: "🇬🇭 غانا (+233)" },
+    { code: "+30",  label: "🇬🇷 اليونان (+30)" },
+    { code: "+1473",label: "🇬🇩 غرينادا (+1473)" },
+    { code: "+502", label: "🇬🇹 غواتيمالا (+502)" },
+    { code: "+224", label: "🇬🇳 غينيا (+224)" },
+    { code: "+245", label: "🇬🇼 غينيا بيساو (+245)" },
+    { code: "+592", label: "🇬🇾 غيانا (+592)" },
+    { code: "+509", label: "🇭🇹 هايتي (+509)" },
+    { code: "+504", label: "🇭🇳 هندوراس (+504)" },
+    { code: "+36",  label: "🇭🇺 المجر (+36)" },
+    { code: "+354", label: "🇮🇸 آيسلندا (+354)" },
+    { code: "+91",  label: "🇮🇳 الهند (+91)" },
+    { code: "+62",  label: "🇮🇩 إندونيسيا (+62)" },
+    { code: "+98",  label: "🇮🇷 إيران (+98)" },
+    { code: "+353", label: "🇮🇪 أيرلندا (+353)" },
+    { code: "+39",  label: "🇮🇹 إيطاليا (+39)" },
+    { code: "+225", label: "🇨🇮 ساحل العاج (+225)" },
+    { code: "+1876",label: "🇯🇲 جامايكا (+1876)" },
+    { code: "+81",  label: "🇯🇵 اليابان (+81)" },
+    { code: "+7",   label: "🇰🇿 كازاخستان (+7)" },
+    { code: "+254", label: "🇰🇪 كينيا (+254)" },
+    { code: "+686", label: "🇰🇮 كيريباتي (+686)" },
+    { code: "+850", label: "🇰🇵 كوريا الشماليّة (+850)" },
+    { code: "+82",  label: "🇰🇷 كوريا الجنوبيّة (+82)" },
+    { code: "+383", label: "🇽🇰 كوسوفو (+383)" },
+    { code: "+996", label: "🇰🇬 قيرغيزستان (+996)" },
+    { code: "+856", label: "🇱🇦 لاوس (+856)" },
+    { code: "+371", label: "🇱🇻 لاتفيا (+371)" },
+    { code: "+266", label: "🇱🇸 ليسوتو (+266)" },
+    { code: "+231", label: "🇱🇷 ليبيريا (+231)" },
+    { code: "+423", label: "🇱🇮 ليختنشتاين (+423)" },
+    { code: "+370", label: "🇱🇹 ليتوانيا (+370)" },
+    { code: "+352", label: "🇱🇺 لوكسمبورغ (+352)" },
+    { code: "+261", label: "🇲🇬 مدغشقر (+261)" },
+    { code: "+265", label: "🇲🇼 مالاوي (+265)" },
+    { code: "+60",  label: "🇲🇾 ماليزيا (+60)" },
+    { code: "+960", label: "🇲🇻 المالديف (+960)" },
+    { code: "+223", label: "🇲🇱 مالي (+223)" },
+    { code: "+356", label: "🇲🇹 مالطا (+356)" },
+    { code: "+692", label: "🇲🇭 جزر مارشال (+692)" },
+    { code: "+230", label: "🇲🇺 موريشيوس (+230)" },
+    { code: "+52",  label: "🇲🇽 المكسيك (+52)" },
+    { code: "+691", label: "🇫🇲 ميكرونيزيا (+691)" },
+    { code: "+373", label: "🇲🇩 مولدوفا (+373)" },
+    { code: "+377", label: "🇲🇨 موناكو (+377)" },
+    { code: "+976", label: "🇲🇳 منغوليا (+976)" },
+    { code: "+382", label: "🇲🇪 الجبل الأسود (+382)" },
+    { code: "+258", label: "🇲🇿 موزمبيق (+258)" },
+    { code: "+95",  label: "🇲🇲 ميانمار (+95)" },
+    { code: "+264", label: "🇳🇦 ناميبيا (+264)" },
+    { code: "+674", label: "🇳🇷 ناورو (+674)" },
+    { code: "+977", label: "🇳🇵 نيبال (+977)" },
     { code: "+31",  label: "🇳🇱 هولندا (+31)" },
-    { code: "+1",   label: "🇺🇸 أمريكا/كندا (+1)" }
+    { code: "+64",  label: "🇳🇿 نيوزيلندا (+64)" },
+    { code: "+505", label: "🇳🇮 نيكاراغوا (+505)" },
+    { code: "+227", label: "🇳🇪 النيجر (+227)" },
+    { code: "+234", label: "🇳🇬 نيجيريا (+234)" },
+    { code: "+389", label: "🇲🇰 مقدونيا الشماليّة (+389)" },
+    { code: "+47",  label: "🇳🇴 النرويج (+47)" },
+    { code: "+92",  label: "🇵🇰 باكستان (+92)" },
+    { code: "+680", label: "🇵🇼 بالاو (+680)" },
+    { code: "+507", label: "🇵🇦 بنما (+507)" },
+    { code: "+675", label: "🇵🇬 بابوا غينيا الجديدة (+675)" },
+    { code: "+595", label: "🇵🇾 باراغواي (+595)" },
+    { code: "+51",  label: "🇵🇪 بيرو (+51)" },
+    { code: "+63",  label: "🇵🇭 الفلبين (+63)" },
+    { code: "+48",  label: "🇵🇱 بولندا (+48)" },
+    { code: "+351", label: "🇵🇹 البرتغال (+351)" },
+    { code: "+40",  label: "🇷🇴 رومانيا (+40)" },
+    { code: "+7",   label: "🇷🇺 روسيا (+7)" },
+    { code: "+250", label: "🇷🇼 رواندا (+250)" },
+    { code: "+1869",label: "🇰🇳 سانت كيتس ونيفيس (+1869)" },
+    { code: "+1758",label: "🇱🇨 سانت لوسيا (+1758)" },
+    { code: "+1784",label: "🇻🇨 سانت فنسنت (+1784)" },
+    { code: "+685", label: "🇼🇸 ساموا (+685)" },
+    { code: "+378", label: "🇸🇲 سان مارينو (+378)" },
+    { code: "+239", label: "🇸🇹 ساو تومي وبرينسيبي (+239)" },
+    { code: "+221", label: "🇸🇳 السنغال (+221)" },
+    { code: "+381", label: "🇷🇸 صربيا (+381)" },
+    { code: "+248", label: "🇸🇨 سيشل (+248)" },
+    { code: "+232", label: "🇸🇱 سيراليون (+232)" },
+    { code: "+65",  label: "🇸🇬 سنغافورة (+65)" },
+    { code: "+421", label: "🇸🇰 سلوفاكيا (+421)" },
+    { code: "+386", label: "🇸🇮 سلوفينيا (+386)" },
+    { code: "+677", label: "🇸🇧 جزر سليمان (+677)" },
+    { code: "+27",  label: "🇿🇦 جنوب أفريقيا (+27)" },
+    { code: "+211", label: "🇸🇸 جنوب السودان (+211)" },
+    { code: "+34",  label: "🇪🇸 إسبانيا (+34)" },
+    { code: "+94",  label: "🇱🇰 سريلانكا (+94)" },
+    { code: "+597", label: "🇸🇷 سورينام (+597)" },
+    { code: "+46",  label: "🇸🇪 السويد (+46)" },
+    { code: "+41",  label: "🇨🇭 سويسرا (+41)" },
+    { code: "+886", label: "🇹🇼 تايوان (+886)" },
+    { code: "+992", label: "🇹🇯 طاجيكستان (+992)" },
+    { code: "+255", label: "🇹🇿 تنزانيا (+255)" },
+    { code: "+66",  label: "🇹🇭 تايلاند (+66)" },
+    { code: "+670", label: "🇹🇱 تيمور الشرقيّة (+670)" },
+    { code: "+228", label: "🇹🇬 توغو (+228)" },
+    { code: "+676", label: "🇹🇴 تونغا (+676)" },
+    { code: "+1868",label: "🇹🇹 ترينيداد وتوباغو (+1868)" },
+    { code: "+90",  label: "🇹🇷 تركيا (+90)" },
+    { code: "+993", label: "🇹🇲 تركمانستان (+993)" },
+    { code: "+688", label: "🇹🇻 توفالو (+688)" },
+    { code: "+256", label: "🇺🇬 أوغندا (+256)" },
+    { code: "+380", label: "🇺🇦 أوكرانيا (+380)" },
+    { code: "+44",  label: "🇬🇧 المملكة المتّحدة (+44)" },
+    { code: "+1",   label: "🇺🇸 الولايات المتّحدة (+1)" },
+    { code: "+598", label: "🇺🇾 أوروغواي (+598)" },
+    { code: "+998", label: "🇺🇿 أوزبكستان (+998)" },
+    { code: "+678", label: "🇻🇺 فانواتو (+678)" },
+    { code: "+379", label: "🇻🇦 الفاتيكان (+379)" },
+    { code: "+58",  label: "🇻🇪 فنزويلا (+58)" },
+    { code: "+84",  label: "🇻🇳 فيتنام (+84)" },
+    { code: "+260", label: "🇿🇲 زامبيا (+260)" },
+    { code: "+263", label: "🇿🇼 زيمبابوي (+263)" }
   ];
 
   const SCHOOL_GRADES_15 = [
@@ -132,7 +332,7 @@
     }
   });
 
-  // حقن ترويستَي الكود والجهاز تلقائيًّا مع الطلبات المحميّة فقط
+  // حقن ترويستَي الكود والجهاز ومنع التخزين المؤقّت مع الطلبات المحميّة
   window.fetch = async function (input, init) {
     const urlStr = typeof input === "string" ? input : (input && input.url) || "";
     const isPublicEndpoint =
@@ -142,8 +342,11 @@
       urlStr.includes("/api/pricing");
     const isWorkerReq = urlStr.startsWith(WORKER_BASE) && !isPublicEndpoint;
 
+    if (urlStr.startsWith(WORKER_BASE)) {
+      init = Object.assign({ cache: "no-store" }, init);
+    }
+
     if (isWorkerReq) {
-      init = Object.assign({}, init);
       const headers = new Headers(init.headers || {});
       const code = getSavedCode();
       if (code) headers.set("X-Access-Code", code);
@@ -173,6 +376,7 @@
     lastLoggedCourse = courseId;
     origFetch(`${WORKER_BASE}/api/log`, {
       method: "POST",
+      cache: "no-store",
       headers: {
         "Content-Type": "application/json",
         "X-Access-Code": getSavedCode(),
@@ -350,8 +554,9 @@
     }
     .ha-gate-input.code-box { font-size: 1.05rem; font-weight: 700; text-align: center; direction: ltr; letter-spacing: 1px; margin-bottom: 10px; }
     .ha-gate-input:focus, .ha-select:focus { border-color: #B8862D; box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.18); }
-    .ha-phone-row { display: flex; gap: 6px; direction: ltr; }
-    .ha-phone-row .ha-select { width: 136px; flex-shrink: 0; font-size: 0.82rem; padding: 8px 6px; }
+    .ha-phone-row { display: flex; align-items: center; gap: 6px; direction: ltr; }
+    .ha-phone-row .ha-select { width: 148px; flex-shrink: 0; font-size: 0.82rem; padding: 8px 6px; }
+    .ha-sy-flag { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .ha-box-list {
       border: 1px solid #DFD0BD;
       border-radius: 10px;
@@ -484,6 +689,7 @@
           <div class="ha-field">
             <label for="haVisPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
             <div class="ha-phone-row">
+              <span class="ha-sy-flag" id="haVisSyFlag">${FREE_SYRIA_FLAG_SVG}</span>
               <select id="haVisCountry" class="ha-select">${countryOptsHtml}</select>
               <input id="haVisPhone" class="ha-gate-input" type="tel" required placeholder="9XXXXXXXX" />
             </div>
@@ -507,6 +713,7 @@
           <div class="ha-field">
             <label for="haSubPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
             <div class="ha-phone-row">
+              <span class="ha-sy-flag" id="haSubSyFlag">${FREE_SYRIA_FLAG_SVG}</span>
               <select id="haSubCountry" class="ha-select">${countryOptsHtml}</select>
               <input id="haSubPhone" class="ha-gate-input" type="tel" required placeholder="9XXXXXXXX" />
             </div>
@@ -570,11 +777,18 @@
     if (el) el.textContent = `${total} ${cur}`;
   }
 
+  function getArabicCourseTitle(c) {
+    const cid = String(c.course_id || "").trim();
+    const srvTitle = String(c.title || "").trim();
+    if (srvTitle && srvTitle !== cid) return srvTitle;
+    return COURSE_ARABIC_TITLES[cid] || cid;
+  }
+
   async function loadPricingForGate() {
     const listEl = document.getElementById("haPricingList");
     const qrBox = document.getElementById("haShamcashBox");
     try {
-      const res = await origFetch(`${WORKER_BASE}/api/pricing`);
+      const res = await origFetch(`${WORKER_BASE}/api/pricing?t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json();
       if (data && data.ok) pricingData = data;
     } catch (_) {}
@@ -599,7 +813,7 @@
     if (pricingData.courses && pricingData.courses.length) {
       html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">📘 المقرّرات المتاحة الآن</div>`;
       pricingData.courses.forEach((c) => {
-        const label = c.title || c.course_id;
+        const label = getArabicCourseTitle(c);
         const priceTxt = c.access_mode === "paid" ? `${Number(c.price || 0)} ${cur}` : "مجانيّ";
         html += `
           <label class="ha-sub-item">
@@ -706,6 +920,7 @@
     try {
       const res = await origFetch(`${WORKER_BASE}/api/login`, {
         method: "POST",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: clean, deviceId: getDeviceId() }),
       });
@@ -733,9 +948,20 @@
     }
   }
 
+  function bindSyriaFlagToggle(selectId, flagId) {
+    const sel = document.getElementById(selectId);
+    const flg = document.getElementById(flagId);
+    if (!sel || !flg) return;
+    const sync = () => { flg.style.display = sel.value === "+963" ? "inline-flex" : "none"; };
+    sel.addEventListener("change", sync);
+    sync();
+  }
+
   function initGate() {
     document.body.appendChild(gate);
     document.body.style.overflow = "hidden";
+    bindSyriaFlagToggle("haVisCountry", "haVisSyFlag");
+    bindSyriaFlagToggle("haSubCountry", "haSubSyFlag");
     loadPricingForGate();
 
     gate.querySelectorAll(".ha-gate-tab").forEach((tabBtn) => {
@@ -763,6 +989,7 @@
       try {
         const res = await origFetch(`${WORKER_BASE}/api/visitor/register`, {
           method: "POST",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             studentName: document.getElementById("haVisName").value.trim(),
@@ -818,6 +1045,7 @@
       try {
         const res = await origFetch(`${WORKER_BASE}/api/subscribe`, {
           method: "POST",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             studentName: document.getElementById("haSubName").value.trim(),
