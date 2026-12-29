@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</title>
   <link rel="icon" type="image/webp" href="teacher.webp" />
   <meta name="description" content="مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ — مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ." />
@@ -803,9 +806,14 @@
     الدروس والتطبيقات والاختبارات والبحث متاحة مجانًا مبدئيًّا وبلا حدّ للاستخدام • تُضاف المقرّرات والمراحل تباعًا.
   </footer>
 
-  <!-- فهرس المنصة الشامل وبوابة الحماية -->
-  <script src="catalog.js"></script>
-  <script src="auth.js"></script>
+  <!-- تحميل فهرس المنصّة وبوابة الحماية بدون تخزين مؤقّت -->
+  <script>
+    (function () {
+      var v = Date.now();
+      document.write('<script src="catalog.js?v=' + v + '"><\/script>');
+      document.write('<script src="auth.js?v=' + v + '"><\/script>');
+    })();
+  </script>
 
   <script>
     (function () {
@@ -1027,13 +1035,22 @@
         return params;
       }
 
+      function reloadToAiTab(courseId) {
+        const parts = [];
+        const cid = courseId || state.activeCourseId;
+        if (cid) parts.push(`course=${encodeURIComponent(cid)}`);
+        parts.push("tab=ai");
+        window.location.hash = `#${parts.join("&")}`;
+        window.location.reload();
+      }
+
       /* =====================================================================
          مزامنة المقرّرات المرفوعة من لوحة الإدارة تلقائيًّا عبر /api/pricing
          ===================================================================== */
       async function syncServerCourses() {
         if (!WORKER_BASE) return;
         try {
-          const res = await fetch(`${WORKER_BASE}/api/pricing`);
+          const res = await fetch(`${WORKER_BASE}/api/pricing?t=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) return;
           const data = await res.json();
           const serverCourses = Array.isArray(data.courses) ? data.courses : [];
@@ -1105,7 +1122,7 @@
         loadingPromises[id] = (async () => {
           if (WORKER_BASE) {
             try {
-              const res = await fetch(`${WORKER_BASE}/api/course?id=${encodeURIComponent(id)}`);
+              const res = await fetch(`${WORKER_BASE}/api/course?id=${encodeURIComponent(id)}&t=${Date.now()}`, { cache: "no-store" });
               if (res.ok) {
                 const courseObj = await res.json();
                 window.PLATFORM_COURSES[id] = courseObj;
@@ -1132,7 +1149,7 @@
 
           return await new Promise((resolve, reject) => {
             const script = document.createElement("script");
-            script.src = dataFile;
+            script.src = `${dataFile}?v=${Date.now()}`;
             script.async = true;
             script.onload = () => {
               delete loadingPromises[id];
@@ -1212,7 +1229,13 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
+        if (btn.dataset.tab === "ai") {
+          reloadToAiTab();
+          return;
+        }
+        switchTab(btn.dataset.tab);
+      }));
       document.getElementById("backToPortalBtn").addEventListener("click", () => switchTab("stages"));
       document.getElementById("siteTitle").addEventListener("click", () => switchTab("stages"));
 
@@ -1381,10 +1404,7 @@
           `;
           document.getElementById("heroStartLessonsBtn").addEventListener("click", () => openCourse(c.id, "lessons"));
           document.getElementById("heroStartQuizBtn").addEventListener("click", () => openCourse(c.id, "quizzes"));
-          document.getElementById("heroOpenAiBtn").addEventListener("click", () => {
-            if (!state.activeCourse) openCourse(c.id, "ai");
-            else switchTab("ai");
-          });
+          document.getElementById("heroOpenAiBtn").addEventListener("click", () => reloadToAiTab(c.id));
         } else {
           heroEl.innerHTML = "";
         }
@@ -1924,6 +1944,7 @@
         try {
           const res = await fetch(WORKER_URL, {
             method: "POST",
+            cache: "no-store",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: payloadHistory, generationConfig: { temperature: 0.25 } })
           });
