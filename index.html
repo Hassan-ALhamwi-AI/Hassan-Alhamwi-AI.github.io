@@ -815,7 +815,6 @@
 
       const PLATFORM_SUBTITLE = "مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.";
 
-      // الصفوف الدراسيّة الـ 15 (كلّ صفّ على حدة، الموادّ الداخلة في الامتحان فقط، فرنسيّة فقط، دون الوطنيّة)
       const SCHOOL_CURRICULUM = [
         { id: "g1",   name: "الصفّ الأوّل",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
         { id: "g2",   name: "الصفّ الثاني",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
@@ -844,6 +843,7 @@
       };
 
       const CATALOG = window.PLATFORM_CATALOG || FALLBACK_CATALOG;
+      CATALOG.stages = Array.isArray(CATALOG.stages) ? CATALOG.stages : [];
       const WORKER_URL = CATALOG.workerUrl;
       const WORKER_BASE = String(WORKER_URL || "").replace(/\/+$/, "");
       const OFFICIAL_URL = CATALOG.officialUrl;
@@ -863,9 +863,6 @@
         "أعطني جملةً فيها توكيد معنويّ وبدل اشتمال مع إعرابهما."
       ];
 
-      /* =====================================================================
-         حالة التطبيق والتخزين المحلّيّ
-         ===================================================================== */
       const state = {
         activeTab: "stages",
         activeCourseId: null,
@@ -876,7 +873,7 @@
         loadError: null,
         selectedAxis: "all",
         searchQuery: "",
-        openLessons: new Set([1]),
+        openLessons: new Set(["1"]),
         openApps: new Set([0]),
         quizFilter: "all",
         quizMode: "ordered",
@@ -898,7 +895,7 @@
         try {
           const raw = localStorage.getItem(getStorageKey("done", courseId));
           const arr = raw ? JSON.parse(raw) : [];
-          return new Set(Array.isArray(arr) ? arr : []);
+          return new Set(Array.isArray(arr) ? arr.map(String) : []);
         } catch (_) { return new Set(); }
       }
       function saveCompletedSet(courseId, setObj) {
@@ -920,9 +917,6 @@
         } catch (_) {}
       }
 
-      /* =====================================================================
-         أدوات مساعدة آمنة
-         ===================================================================== */
       function escapeHtml(str) {
         return String(str == null ? "" : str)
           .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -1011,6 +1005,70 @@
       }
 
       /* =====================================================================
+         مزامنة المقرّرات المرفوعة من لوحة الإدارة تلقائيًّا عبر /api/pricing
+         ===================================================================== */
+      async function syncServerCourses() {
+        if (!WORKER_BASE) return;
+        try {
+          const res = await fetch(`${WORKER_BASE}/api/pricing`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const serverCourses = Array.isArray(data.courses) ? data.courses : [];
+          if (!serverCourses.length) return;
+
+          const currency = data.currencyLabel || "ل.س";
+          const newDynamicCourses = [];
+
+          serverCourses.forEach((sc) => {
+            const cid = String(sc.course_id || "").trim();
+            if (!cid) return;
+            const title = String(sc.title || cid).trim();
+            const summary = String(sc.summary || "مقرّر تفاعليّ محميّ متاح عبر المنصّة.").trim();
+            const priceBadge = sc.access_mode === "free_all"
+              ? "مجانيّ للجميع"
+              : (sc.access_mode === "free_activated" ? "مجانيّ للمشتركين" : (Number(sc.price) > 0 ? `${sc.price} ${currency}` : "باشتراك"));
+
+            const existing = findCourseMeta(cid);
+            if (existing && existing.course) {
+              existing.course.status = "live";
+              if (title && title !== cid) existing.course.title = title;
+              if (summary && !existing.course.summary) existing.course.summary = summary;
+            } else {
+              newDynamicCourses.push({
+                id: cid,
+                title,
+                summary,
+                status: "live",
+                badges: ["متاح الآن", priceBadge]
+              });
+            }
+          });
+
+          if (newDynamicCourses.length) {
+            let dynStage = CATALOG.stages.find((s) => s.id === "dynamic-uploaded-courses");
+            if (!dynStage) {
+              dynStage = {
+                id: "dynamic-uploaded-courses",
+                icon: "✨",
+                title: "المقرّرات المضافة عبر المنصّة",
+                description: "مقرّرات تفاعليّة مفعّلة ومحدّثة مباشرةً من لوحة الإدارة.",
+                courses: []
+              };
+              CATALOG.stages.unshift(dynStage);
+            }
+            dynStage.courses = newDynamicCourses;
+          }
+
+          renderPortal();
+
+          const params = readHash();
+          if (params.course && !state.activeCourse && !state.loadingCourse) {
+            openCourse(params.course, params.tab || "lessons");
+          }
+        } catch (_) {}
+      }
+
+      /* =====================================================================
          جلب المقرّر من قاعدة البيانات المحميّة
          ===================================================================== */
       function loadCourseScript(courseMeta) {
@@ -1068,7 +1126,8 @@
 
       async function openCourse(courseId, targetTab = "lessons") {
         const found = findCourseMeta(courseId);
-        if (!found || found.course.status !== "live") return;
+        const courseMeta = found ? found.course : { id: courseId, status: "live" };
+        if (found && found.course.status !== "live") return;
 
         state.activeCourseId = courseId;
         state.loadError = null;
@@ -1078,12 +1137,12 @@
         renderQuizzesView();
 
         try {
-          const course = await loadCourseScript(found.course);
+          const course = await loadCourseScript(courseMeta);
           state.activeCourse = course;
           state.loadingCourse = false;
           state.selectedAxis = "all";
           state.searchQuery = "";
-          state.openLessons = new Set(course.lessons && course.lessons.length ? [course.lessons[0].id] : []);
+          state.openLessons = new Set(course.lessons && course.lessons.length ? [String(course.lessons[0].id)] : []);
           state.openApps = new Set([0]);
           updateActiveCourseHeader();
           initQuizFilter("all", "ordered", false);
@@ -1131,9 +1190,6 @@
       document.getElementById("backToPortalBtn").addEventListener("click", () => switchTab("stages"));
       document.getElementById("siteTitle").addEventListener("click", () => switchTab("stages"));
 
-      /* =====================================================================
-         1. عرض الصفوف المدرسيّة الـ 15 وبوابة المراحل الشاملة
-         ===================================================================== */
       function renderSchoolStages() {
         const host = document.getElementById("schoolStagesHost");
         const activeGrade = SCHOOL_CURRICULUM.find((g) => g.id === state.selectedSchoolGrade) || SCHOOL_CURRICULUM[0];
@@ -1367,9 +1423,6 @@
         });
       }
 
-      /* =====================================================================
-         2. عرض الدروس والتطبيقات المحلولة والأسئلة السريعة
-         ===================================================================== */
       function renderLessonsView() {
         const mount = document.getElementById("lessonsMount");
 
@@ -1401,7 +1454,7 @@
               <input type="search" id="searchInput" class="search-input" value="${escapeHtml(state.searchQuery)}" placeholder="ابحث عن قاعدة أو مثال أو مصطلح..." />
               <select id="axisSelect" class="axis-select" aria-label="تصفية حسب المحور">
                 <option value="all">جميع المحاور (${(course.axes || []).length})</option>
-                ${(course.axes || []).map((a) => `<option value="${a.id}" ${String(state.selectedAxis) === String(a.id) ? "selected" : ""}>${escapeHtml(a.title)}</option>`).join("")}
+                ${(course.axes || []).map((a) => `<option value="${escapeHtml(a.id)}" ${String(state.selectedAxis) === String(a.id) ? "selected" : ""}>${escapeHtml(a.title)}</option>`).join("")}
               </select>
               <button type="button" id="clearSearchBtn" class="btn">مسح</button>
             </div>
@@ -1435,12 +1488,12 @@
         const searchInput = document.getElementById("searchInput");
         const axisSelect = document.getElementById("axisSelect");
         searchInput.addEventListener("input", () => { state.searchQuery = searchInput.value; renderFilteredCourseContent(); });
-        axisSelect.addEventListener("change", () => { state.selectedAxis = axisSelect.value === "all" ? "all" : Number(axisSelect.value); renderFilteredCourseContent(); });
+        axisSelect.addEventListener("change", () => { state.selectedAxis = axisSelect.value; renderFilteredCourseContent(); });
         document.getElementById("clearSearchBtn").addEventListener("click", () => {
           state.searchQuery = ""; state.selectedAxis = "all"; searchInput.value = ""; axisSelect.value = "all"; renderFilteredCourseContent(); searchInput.focus();
         });
         document.getElementById("expandAllBtn").addEventListener("click", () => {
-          document.querySelectorAll("#lessonsList .lesson-card").forEach((c) => state.openLessons.add(Number(c.dataset.lessonId)));
+          document.querySelectorAll("#lessonsList .lesson-card").forEach((c) => state.openLessons.add(String(c.dataset.lessonId)));
           renderFilteredCourseContent();
         });
         document.getElementById("collapseAllBtn").addEventListener("click", () => { state.openLessons.clear(); renderFilteredCourseContent(); });
@@ -1452,7 +1505,7 @@
         if (!course) return;
 
         const normQ = normalizeArabic(state.searchQuery);
-        const axisFilter = state.selectedAxis;
+        const axisFilter = String(state.selectedAxis);
         const doneSet = loadCompletedSet(course.id);
 
         const lessonsListEl = document.getElementById("lessonsList");
@@ -1463,12 +1516,12 @@
         const countEl = document.getElementById("searchCount");
 
         const axisMap = {};
-        (course.axes || []).forEach((a) => { axisMap[a.id] = a; });
+        (course.axes || []).forEach((a) => { axisMap[String(a.id)] = a; });
 
         const filteredLessons = (course.lessons || []).filter((lesson) => {
-          if (axisFilter !== "all" && lesson.axisId !== axisFilter) return false;
+          if (axisFilter !== "all" && String(lesson.axisId) !== axisFilter) return false;
           if (!normQ) return true;
-          const ax = axisMap[lesson.axisId];
+          const ax = axisMap[String(lesson.axisId)];
           const tableText = (lesson.tables || []).flatMap((t) => [t.caption || "", ...(t.headers || []), ...(t.rows || []).flat()]).join(" ");
           const exText = (lesson.examples || []).flatMap((ex) => [ex.sentence || "", ...(ex.rows || []).flat()]).join(" ");
           const hay = [lesson.title, lesson.summary, lesson.note, ax ? ax.title : "", ...(lesson.rules || []), tableText, exText].join(" ");
@@ -1498,14 +1551,16 @@
 
         let lastAxisId = null;
         let html = "";
-        filteredLessons.forEach((lesson) => {
-          if (lesson.axisId !== lastAxisId) {
-            lastAxisId = lesson.axisId;
-            const ax = axisMap[lesson.axisId];
+        filteredLessons.forEach((lesson, idx) => {
+          const lid = String(lesson.id);
+          const displayNum = idx + 1;
+          if (String(lesson.axisId) !== lastAxisId) {
+            lastAxisId = String(lesson.axisId);
+            const ax = axisMap[lastAxisId];
             if (ax) html += `<div class="axis-group-header"><h3>${escapeHtml(ax.title)}</h3><p>${escapeHtml(ax.subtitle || "")}</p></div>`;
           }
-          const isOpen = normQ ? true : state.openLessons.has(lesson.id);
-          const isDone = doneSet.has(lesson.id);
+          const isOpen = normQ ? true : state.openLessons.has(lid);
+          const isDone = doneSet.has(lid);
 
           const tablesHtml = (lesson.tables || []).map((tbl) => `
             <div class="table-wrap">
@@ -1530,12 +1585,12 @@
           `).join("");
 
           html += `
-            <article class="lesson-card ${isOpen ? "open" : ""} ${isDone ? "done" : ""}" data-lesson-id="${lesson.id}">
+            <article class="lesson-card ${isOpen ? "open" : ""} ${isDone ? "done" : ""}" data-lesson-id="${escapeHtml(lid)}">
               <button type="button" class="lesson-header" aria-expanded="${isOpen}">
                 <div class="lesson-head-main">
-                  <span class="lesson-num">${isDone ? "✓" : lesson.id}</span>
+                  <span class="lesson-num">${isDone ? "✓" : displayNum}</span>
                   <div>
-                    <div class="lesson-title">الدرس ${lesson.id}: ${escapeHtml(lesson.title)}</div>
+                    <div class="lesson-title">الدرس ${displayNum}: ${escapeHtml(lesson.title)}</div>
                     <div class="lesson-summary">${escapeHtml(lesson.summary || "")}</div>
                   </div>
                 </div>
@@ -1548,8 +1603,8 @@
                 ${examplesHtml ? `<div class="sub-heading">أمثلة محلولة بالإعراب</div>${examplesHtml}` : ""}
                 ${lesson.note ? `<div class="teacher-note"><strong>مفتاح الأستاذ:</strong> ${escapeHtml(lesson.note)}</div>` : ""}
                 <div class="lesson-actions">
-                  <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${lesson.id}">${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}</button>
-                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${lesson.axisId}">اختبر نفسك في هذا المحور</button>
+                  <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${escapeHtml(lid)}">${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}</button>
+                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${escapeHtml(lesson.axisId)}">اختبر نفسك في هذا المحور</button>
                   <button type="button" class="btn btn-gold go-ai-btn" data-lesson-title="${escapeHtml(lesson.title)}">اسأل المساعد الذكيّ</button>
                 </div>
               </div>
@@ -1562,7 +1617,7 @@
         lessonsListEl.querySelectorAll(".lesson-header").forEach((btn) => {
           btn.addEventListener("click", () => {
             const card = btn.closest(".lesson-card");
-            const id = Number(card.dataset.lessonId);
+            const id = String(card.dataset.lessonId);
             const nowOpen = !card.classList.contains("open");
             card.classList.toggle("open", nowOpen);
             btn.setAttribute("aria-expanded", String(nowOpen));
@@ -1572,7 +1627,7 @@
 
         lessonsListEl.querySelectorAll(".toggle-done-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const id = Number(btn.dataset.lessonDone);
+            const id = String(btn.dataset.lessonDone);
             const set = loadCompletedSet(course.id);
             if (set.has(id)) set.delete(id); else set.add(id);
             saveCompletedSet(course.id, set);
@@ -1587,7 +1642,7 @@
         });
 
         lessonsListEl.querySelectorAll(".go-axis-quiz-btn").forEach((btn) => {
-          btn.addEventListener("click", () => { initQuizFilter(Number(btn.dataset.axisFilter), "ordered", false); switchTab("quizzes"); });
+          btn.addEventListener("click", () => { initQuizFilter(String(btn.dataset.axisFilter), "ordered", false); switchTab("quizzes"); });
         });
 
         lessonsListEl.querySelectorAll(".go-ai-btn").forEach((btn) => {
@@ -1621,17 +1676,14 @@
         }
       }
 
-      /* =====================================================================
-         3. الاختبارات التفاعلية
-         ===================================================================== */
       function initQuizFilter(filterVal, mode = "ordered", shuffle = false) {
         const course = state.activeCourse;
         if (!course) return;
         const allQ = course.quizzes || [];
-        state.quizFilter = filterVal; state.quizMode = mode; state.quizShuffle = shuffle;
+        state.quizFilter = String(filterVal); state.quizMode = mode; state.quizShuffle = shuffle;
         let list = mode === "random10"
           ? shuffleArray(allQ).slice(0, Math.min(10, allQ.length))
-          : (filterVal === "all" ? [...allQ] : allQ.filter((q) => q.axisId === filterVal));
+          : (state.quizFilter === "all" ? [...allQ] : allQ.filter((q) => String(q.axisId) === state.quizFilter));
         if (mode !== "random10" && shuffle) list = shuffleArray(list);
         state.quizQuestions = list; state.quizIndex = 0; state.quizScore = 0; state.quizAnswered = false; state.quizWrongLog = [];
       }
@@ -1646,12 +1698,12 @@
         if (state.quizQuestions.length === 0 && allQ.length > 0) initQuizFilter("all", "ordered", false);
 
         const axisCounts = {};
-        allQ.forEach((q) => { axisCounts[q.axisId] = (axisCounts[q.axisId] || 0) + 1; });
+        allQ.forEach((q) => { const k = String(q.axisId); axisCounts[k] = (axisCounts[k] || 0) + 1; });
 
         const chipsHtml = [
           `<button type="button" class="chip ${state.quizMode === "ordered" && state.quizFilter === "all" ? "active" : ""}" data-qfilter="all" data-qmode="ordered">اختبار شامل (${allQ.length})</button>`,
           `<button type="button" class="chip ${state.quizMode === "random10" ? "active" : ""}" data-qfilter="all" data-qmode="random10">⚡ تحدٍّ عشوائي سريع (10)</button>`,
-          ...(course.axes || []).filter((a) => axisCounts[a.id]).map((a) => `<button type="button" class="chip ${state.quizMode === "ordered" && state.quizFilter === a.id ? "active" : ""}" data-qfilter="${a.id}" data-qmode="ordered">محور ${a.id} (${axisCounts[a.id]})</button>`)
+          ...(course.axes || []).filter((a) => axisCounts[String(a.id)]).map((a, idx) => `<button type="button" class="chip ${state.quizMode === "ordered" && String(state.quizFilter) === String(a.id) ? "active" : ""}" data-qfilter="${escapeHtml(a.id)}" data-qmode="ordered">محور ${idx + 1} (${axisCounts[String(a.id)]})</button>`)
         ].join("");
 
         const filterKey = state.quizMode === "random10" ? "random10" : String(state.quizFilter);
@@ -1674,7 +1726,7 @@
 
         mount.querySelectorAll("[data-qfilter]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            initQuizFilter(btn.dataset.qfilter === "all" ? "all" : Number(btn.dataset.qfilter), btn.dataset.qmode, false);
+            initQuizFilter(btn.dataset.qfilter, btn.dataset.qmode, false);
             renderQuizzesView();
           });
         });
@@ -1731,8 +1783,9 @@
         }
 
         const q = state.quizQuestions[state.quizIndex];
-        const lesson = (course.lessons || []).find((l) => l.id === q.lessonId);
-        const lessonLabel = lesson ? `المحور ${q.axisId} • الدرس ${lesson.id}: ${lesson.title}` : `المحور ${q.axisId}`;
+        const lesson = (course.lessons || []).find((l) => String(l.id) === String(q.lessonId));
+        const axisObj = (course.axes || []).find((a) => String(a.id) === String(q.axisId));
+        const lessonLabel = lesson ? `${axisObj ? axisObj.title : ""} • ${lesson.title}` : (axisObj ? axisObj.title : "");
 
         progText.textContent = `السؤال ${state.quizIndex + 1} من ${total}`;
         scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
@@ -1789,9 +1842,6 @@
         document.getElementById("restartQuizSmallBtn").addEventListener("click", () => { initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle); renderQuizzesView(); });
       }
 
-      /* =====================================================================
-         4. المساعد الذكيّ
-         ===================================================================== */
       const chatBox = document.getElementById("chatBox");
       const chatForm = document.getElementById("chatForm");
       const chatInput = document.getElementById("chatInput");
@@ -1886,9 +1936,6 @@
         }
       });
 
-      /* =====================================================================
-         التشغيل الأوليّ
-         ===================================================================== */
       document.title = CATALOG.platformName;
       document.getElementById("siteTitle").textContent = CATALOG.platformName;
       document.getElementById("footerTitle").textContent = CATALOG.platformName;
@@ -1897,6 +1944,7 @@
 
       renderPortal();
       renderAiContext();
+      syncServerCourses();
 
       const params = readHash();
       if (params.course) openCourse(params.course, params.tab || "lessons");
