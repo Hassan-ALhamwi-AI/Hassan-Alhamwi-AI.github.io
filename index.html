@@ -965,13 +965,36 @@
         return list;
       }
 
-      function findCourseMeta(courseId) {
+      function findOriginalCourse(courseId) {
         for (const stage of CATALOG.stages || []) {
-          for (const course of collectLaunchableCourses(stage)) {
-            if (course.id === courseId) return { stage, course };
+          for (const course of stage.courses || []) {
+            if (Array.isArray(course.branches) && course.branches.length) {
+              for (const branch of course.branches) {
+                if (branch.id === courseId) return { stage, course: branch };
+              }
+            } else if (course.id === courseId) {
+              return { stage, course };
+            }
+          }
+          for (const year of stage.years || []) {
+            for (const sem of year.semesters || []) {
+              for (const course of sem.courses || []) {
+                if (Array.isArray(course.branches) && course.branches.length) {
+                  for (const branch of course.branches) {
+                    if (branch.id === courseId) return { stage, course: branch };
+                  }
+                } else if (course.id === courseId) {
+                  return { stage, course };
+                }
+              }
+            }
           }
         }
         return null;
+      }
+
+      function findCourseMeta(courseId) {
+        return findOriginalCourse(courseId);
       }
 
       function getFirstLiveCourse() {
@@ -1028,11 +1051,14 @@
               ? "مجانيّ للجميع"
               : (sc.access_mode === "free_activated" ? "مجانيّ للمشتركين" : (Number(sc.price) > 0 ? `${sc.price} ${currency}` : "باشتراك"));
 
-            const existing = findCourseMeta(cid);
+            const existing = findOriginalCourse(cid);
             if (existing && existing.course) {
               existing.course.status = "live";
               if (title && title !== cid) existing.course.title = title;
-              if (summary && !existing.course.summary) existing.course.summary = summary;
+              if (summary) existing.course.summary = summary;
+              if (!Array.isArray(existing.course.badges) || !existing.course.badges.length || (existing.course.badges.length === 1 && existing.course.badges[0] === "قريبًا")) {
+                existing.course.badges = ["متاح الآن", priceBadge];
+              }
             } else {
               newDynamicCourses.push({
                 id: cid,
