@@ -17,10 +17,17 @@
   let lastLoggedCourse = "";
   let pricingData = {
     currencyLabel: "ل.س",
+    currencyUsdLabel: "$",
     aiPrice: 0,
+    aiPriceUsd: 0,
     aiDailyLimit: 20,
+    multWeek: 0.35,
+    multMonth: 1,
+    mult6Months: 5,
+    multYear: 9,
     shamcashImage: "",
     shamcashNote: "",
+    bankAccountInfo: "",
     courses: [],
     bundles: [],
   };
@@ -28,6 +35,7 @@
   const COURSE_ARABIC_TITLES = {
     "irab-level1": "النحو - المستوى الأول",
     "irab-level2": "النحو - المستوى الثاني",
+    "irab-level3": "التطبيق الإعرابيّ المتقدّم (المستوى الثالث)",
   };
 
   const FREE_SYRIA_FLAG_SVG =
@@ -53,6 +61,7 @@
         { iso: "jo", code: "+962",  name: "الأردن" },
         { iso: "ae", code: "+971",  name: "الإمارات" },
         { iso: "bh", code: "+973",  name: "البحرين" },
+        { iso: "tn", code: "+216",  name: "تونس" },
         { iso: "dz", code: "+213",  name: "الجزائر" },
         { iso: "km", code: "+269",  name: "جزر القمر" },
         { iso: "dj", code: "+253",  name: "جيبوتي" },
@@ -158,7 +167,6 @@
         { iso: "si", code: "+386",  name: "سلوفينيا" },
         { iso: "sg", code: "+65",   name: "سنغافورة" },
         { iso: "sn", code: "+221",  name: "السنغال" },
-        { iso: "sz2", code: "+268", name: "سوازيلاند" },
         { iso: "sr", code: "+597",  name: "سورينام" },
         { iso: "se", code: "+46",   name: "السويد" },
         { iso: "ch", code: "+41",   name: "سويسرا" },
@@ -224,6 +232,7 @@
         { iso: "ht", code: "+509",  name: "هايتي" },
         { iso: "hu", code: "+36",   name: "المجر" },
         { iso: "nl", code: "+31",   name: "هولندا" },
+        { iso: "gb", code: "+44",   name: "المملكة المتّحدة" },
         { iso: "us", code: "+1",    name: "الولايات المتّحدة" },
         { iso: "jp", code: "+81",   name: "اليابان" },
         { iso: "gr", code: "+30",   name: "اليونان" }
@@ -284,8 +293,12 @@
     return String(iso).slice(0, 10);
   }
 
+  function fmtNum(n) {
+    return (Math.round((Number(n) || 0) * 100) / 100).toString();
+  }
+
   function renderCountryFlagHtml(iso) {
-    const cleanIso = String(iso || "").toLowerCase().trim().replace(/2$/, "");
+    const cleanIso = String(iso || "").toLowerCase().trim();
     if (cleanIso === "sy") return FREE_SYRIA_FLAG_SVG;
     if (!cleanIso) return "";
     return (
@@ -294,6 +307,20 @@
       'width="28" height="19" alt="' + escapeHtml(cleanIso.toUpperCase()) + '" ' +
       'style="width:28px;height:19px;object-fit:cover;border-radius:3px;border:1px solid #DFD0BD;display:block;flex-shrink:0;" />'
     );
+  }
+
+  function isSyriaSelected() {
+    const sel = document.getElementById("haSubCountry");
+    return !sel || sel.value === "+963";
+  }
+
+  function getSelectedDurationMultiplier() {
+    const sel = document.getElementById("haSubDuration");
+    const days = sel ? Number(sel.value) : 30;
+    if (days === 7) return Number(pricingData.multWeek || 0.35);
+    if (days === 180) return Number(pricingData.mult6Months || 5);
+    if (days === 365) return Number(pricingData.multYear || 9);
+    return Number(pricingData.multMonth || 1);
   }
 
   // =====================================================================
@@ -563,7 +590,7 @@
       border-radius: 10px;
       background: #FBF7F0;
       padding: 8px;
-      max-height: 210px;
+      max-height: 230px;
       overflow-y: auto;
       display: grid;
       gap: 6px;
@@ -581,8 +608,9 @@
       cursor: pointer;
     }
     .ha-sub-item.disabled { opacity: 0.65; cursor: not-allowed; background: #F7F3ED; }
-    .ha-sub-item-left { display: flex; align-items: center; gap: 7px; font-weight: 700; color: #2A191D; }
+    .ha-sub-item-left { display: flex; align-items: center; gap: 7px; font-weight: 700; color: #2A191D; flex-wrap: wrap; }
     .ha-price-tag { font-size: 0.78rem; font-weight: 800; color: #6B1D2F; background: #F7EBEE; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .ha-free-tag { font-size: 0.76rem; font-weight: 800; color: #165E3B; background: #E7F5ED; border: 1px solid #89C8A6; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
     .ha-soon-tag { font-size: 0.76rem; font-weight: 700; color: #7D5813; background: #F9F2E2; border: 1px solid #DFC38A; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
     .ha-total-bar {
       display: flex;
@@ -597,8 +625,8 @@
       font-weight: 800;
       color: #4A1220;
     }
-    .ha-qr-box { text-align: center; margin: 8px 0; padding: 8px; border: 1px dashed #DFC38A; border-radius: 10px; background: #FFFBF4; }
-    .ha-qr-box img { max-width: 150px; border-radius: 8px; border: 1px solid #DFD0BD; }
+    .ha-qr-box { text-align: center; margin: 8px 0; padding: 10px; border: 1px dashed #DFC38A; border-radius: 10px; background: #FFFBF4; font-size: 0.85rem; color: #4A1220; white-space: pre-line; }
+    .ha-qr-box img { max-width: 150px; border-radius: 8px; border: 1px solid #DFD0BD; margin-bottom: 6px; }
     .ha-gate-btn {
       width: 100%;
       appearance: none;
@@ -709,7 +737,7 @@
         <div id="haVisMsg" class="ha-gate-msg"></div>
       </div>
 
-      <!-- 3. طلب اشتراك مع التسعيرة والباقات -->
+      <!-- 3. طلب اشتراك مع التسعيرة والمدّة والباقات -->
       <div class="ha-gate-pane" id="haPane-subscribe">
         <form id="haGateSubForm">
           <div class="ha-field">
@@ -717,7 +745,7 @@
             <input id="haSubName" class="ha-gate-input" required placeholder="مثال: حسَّان محمود الحموي" />
           </div>
           <div class="ha-field">
-            <label for="haSubPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
+            <label for="haSubPhone">الدولة ورقم الهاتف (تُحدّد العملة تلقائيًّا)</label>
             <div class="ha-phone-row">
               <span class="ha-country-flag" id="haSubFlag">${FREE_SYRIA_FLAG_SVG}</span>
               <select id="haSubCountry" class="ha-select">${countryOptsHtml}</select>
@@ -730,6 +758,16 @@
           </div>
 
           <div class="ha-field">
+            <label for="haSubDuration">مدّة الاشتراك المطلوبة</label>
+            <select id="haSubDuration" class="ha-select">
+              <option value="7">أسبوع (7 أيّام)</option>
+              <option value="30" selected>شهر (30 يومًا)</option>
+              <option value="180">ستّة أشهر (180 يومًا)</option>
+              <option value="365">سنة كاملة (365 يومًا)</option>
+            </select>
+          </div>
+
+          <div class="ha-field">
             <label>الباقات والموادّ المتاحة (اختر ما تريد الاشتراك به):</label>
             <div id="haPricingList" class="ha-box-list">
               <div style="text-align:center;color:#5F474C;font-size:0.84rem;">جارٍ تحميل الموادّ والتسعيرة...</div>
@@ -737,14 +775,14 @@
           </div>
 
           <div class="ha-total-bar">
-            <span>المجموع التقريبيّ:</span>
+            <span>المجموع النهائيّ:</span>
             <span id="haTotalPrice">0 ل.س</span>
           </div>
 
-          <div id="haShamcashBox" class="ha-qr-box" style="display:none;"></div>
+          <div id="haPaymentBox" class="ha-qr-box" style="display:none;"></div>
 
           <div class="ha-field">
-            <label for="haSubRef">رقم عمليّة شام كاش (اختياريّ)</label>
+            <label for="haSubRef" id="haSubRefLabel">رقم عمليّة شام كاش (اختياريّ)</label>
             <input id="haSubRef" class="ha-gate-input" placeholder="أو أرسل صورة الوصل على واتساب الاشتراكات" />
           </div>
           <button id="haSubBtn" class="ha-gate-btn" type="submit">تثبيت طلب الاشتراك</button>
@@ -773,16 +811,6 @@
     document.body.style.overflow = "";
   }
 
-  function updateTotalPrice() {
-    const cur = pricingData.currencyLabel || "ل.س";
-    let total = 0;
-    document.querySelectorAll("#haPricingList input:checked").forEach((inp) => {
-      total += Number(inp.dataset.price || 0);
-    });
-    const el = document.getElementById("haTotalPrice");
-    if (el) el.textContent = `${total} ${cur}`;
-  }
-
   function getArabicCourseTitle(c) {
     const cid = String(c.course_id || "").trim();
     const srvTitle = String(c.title || "").trim();
@@ -790,28 +818,83 @@
     return COURSE_ARABIC_TITLES[cid] || cid;
   }
 
-  async function loadPricingForGate() {
-    const listEl = document.getElementById("haPricingList");
-    const qrBox = document.getElementById("haShamcashBox");
-    try {
-      const res = await origFetch(`${WORKER_BASE}/api/pricing?t=${Date.now()}`, { cache: "no-store" });
-      const data = await res.json();
-      if (data && data.ok) pricingData = data;
-    } catch (_) {}
+  function updatePaymentBox() {
+    const payBox = document.getElementById("haPaymentBox");
+    const refLbl = document.getElementById("haSubRefLabel");
+    if (!payBox) return;
 
-    const cur = pricingData.currencyLabel || "ل.س";
+    if (isSyriaSelected()) {
+      if (refLbl) refLbl.textContent = "رقم عمليّة شام كاش (اختياريّ)";
+      if (pricingData.shamcashImage || pricingData.shamcashNote) {
+        payBox.style.display = "block";
+        payBox.innerHTML =
+          (pricingData.shamcashImage ? `<img src="${escapeHtml(pricingData.shamcashImage)}" alt="شام كاش" /><br>` : "") +
+          (pricingData.shamcashNote ? `<small style="color:#4A1220;font-weight:700;">${escapeHtml(pricingData.shamcashNote)}</small>` : "");
+      } else {
+        payBox.style.display = "none";
+      }
+    } else {
+      if (refLbl) refLbl.textContent = "رقم الحوالة البنكيّة / الإيصال (اختياريّ)";
+      if (pricingData.bankAccountInfo) {
+        payBox.style.display = "block";
+        payBox.innerHTML = `<div style="font-weight:800;color:#6B1D2F;margin-bottom:4px;">🏦 بيانات التحويل البنكيّ (خارج سوريا)</div><div style="text-align:right;">${escapeHtml(pricingData.bankAccountInfo)}</div>`;
+      } else {
+        payBox.style.display = "none";
+      }
+    }
+  }
+
+  function updateTotalPrice() {
+    const isSy = isSyriaSelected();
+    const cur = isSy ? "ل.س" : "$";
+    const mult = getSelectedDurationMultiplier();
+    let total = 0;
+
+    document.querySelectorAll("#haPricingList input[type='checkbox']").forEach((inp) => {
+      const type = inp.dataset.type;
+      let itemPrice = 0;
+      if (type === "ai") {
+        const qSel = document.getElementById("haAiQuestionsSelect");
+        const qCount = qSel ? Number(qSel.value || 20) : 20;
+        const base10 = isSy ? Number(pricingData.aiPrice || 0) : Number(pricingData.aiPriceUsd || 0);
+        itemPrice = base10 * (qCount / 10) * mult;
+        const tag = document.getElementById("haAiPriceTag");
+        if (tag) tag.textContent = `${fmtNum(itemPrice)} ${cur}`;
+      } else if (type === "course" || type === "bundle") {
+        const isFree = inp.dataset.free === "1";
+        const base = isSy ? Number(inp.dataset.syp || 0) : Number(inp.dataset.usd || 0);
+        itemPrice = isFree ? 0 : base * mult;
+        const tag = inp.closest("label") && inp.closest("label").querySelector(".ha-dyn-price");
+        if (tag && !isFree) tag.textContent = `${fmtNum(itemPrice)} ${cur}`;
+      }
+      if (inp.checked) total += itemPrice;
+    });
+
+    const el = document.getElementById("haTotalPrice");
+    if (el) el.textContent = `${fmtNum(total)} ${cur}`;
+  }
+
+  function renderPricingList() {
+    const listEl = document.getElementById("haPricingList");
+    if (!listEl) return;
+
+    const isSy = isSyriaSelected();
+    const cur = isSy ? "ل.س" : "$";
+    const mult = getSelectedDurationMultiplier();
     let html = "";
 
     if (pricingData.bundles && pricingData.bundles.length) {
       html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;">🎁 الباقات المتاحة حاليًّا</div>`;
       pricingData.bundles.forEach((b) => {
+        const isFreeVis = Number(b.free_for_visitors) === 1;
+        const p = isSy ? Number(b.price || 0) * mult : Number(b.price_usd || 0) * mult;
         html += `
           <label class="ha-sub-item">
             <span class="ha-sub-item-left">
-              <input type="checkbox" data-type="bundle" data-id="${escapeHtml(b.id)}" data-courses="${escapeHtml(b.course_ids)}" data-price="${Number(b.price || 0)}" />
+              <input type="checkbox" data-type="bundle" data-id="${escapeHtml(b.id)}" data-courses="${escapeHtml(b.course_ids)}" data-syp="${Number(b.price || 0)}" data-usd="${Number(b.price_usd || 0)}" data-free="${isFreeVis ? "1" : "0"}" />
               <span>${escapeHtml(b.title)}</span>
             </span>
-            <span class="ha-price-tag">${Number(b.price || 0)} ${escapeHtml(cur)}</span>
+            <span class="${isFreeVis ? "ha-free-tag" : "ha-price-tag ha-dyn-price"}">${isFreeVis ? "مجانيّة للزوّار" : `${fmtNum(p)} ${escapeHtml(cur)}`}</span>
           </label>`;
       });
     }
@@ -820,26 +903,34 @@
       html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">📘 المقرّرات المتاحة الآن</div>`;
       pricingData.courses.forEach((c) => {
         const label = getArabicCourseTitle(c);
-        const priceTxt = c.access_mode === "paid" ? `${Number(c.price || 0)} ${cur}` : "مجانيّ";
+        const isFree = c.access_mode !== "paid";
+        const p = isSy ? Number(c.price || 0) * mult : Number(c.price_usd || 0) * mult;
         html += `
           <label class="ha-sub-item">
             <span class="ha-sub-item-left">
-              <input type="checkbox" data-type="course" data-id="${escapeHtml(c.course_id)}" data-price="${c.access_mode === "paid" ? Number(c.price || 0) : 0}" />
+              <input type="checkbox" data-type="course" data-id="${escapeHtml(c.course_id)}" data-syp="${Number(c.price || 0)}" data-usd="${Number(c.price_usd || 0)}" data-free="${isFree ? "1" : "0"}" />
               <span>${escapeHtml(label)}</span>
             </span>
-            <span class="ha-price-tag">${escapeHtml(priceTxt)}</span>
+            <span class="${isFree ? "ha-free-tag" : "ha-price-tag ha-dyn-price"}">${isFree ? "مجانيّ" : `${fmtNum(p)} ${escapeHtml(cur)}`}</span>
           </label>`;
       });
     }
 
+    const qOpts = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+      .map((n) => `<option value="${n}"${n === Number(pricingData.aiDailyLimit || 20) ? " selected" : ""}>${n} سؤالًا/يوميًّا</option>`)
+      .join("");
+    const aiBase = isSy ? Number(pricingData.aiPrice || 0) : Number(pricingData.aiPriceUsd || 0);
+    const aiInit = aiBase * (Number(pricingData.aiDailyLimit || 20) / 10) * mult;
+
     html += `
-      <div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">🤖 المساعد الذكيّ</div>
+      <div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">🤖 اشتراك المساعد الذكيّ (مخصّص)</div>
       <label class="ha-sub-item">
         <span class="ha-sub-item-left">
-          <input type="checkbox" id="haIncludeAiCb" data-type="ai" data-price="${Number(pricingData.aiPrice || 0)}" />
-          <span>اشتراك المساعد الذكيّ (${Number(pricingData.aiDailyLimit || 20)} سؤالًا/يوميًّا)</span>
+          <input type="checkbox" id="haIncludeAiCb" data-type="ai" />
+          <span>المساعد الذكيّ</span>
+          <select id="haAiQuestionsSelect" class="ha-select" style="width:auto;padding:3px 7px;font-size:0.78rem;">${qOpts}</select>
         </span>
-        <span class="ha-price-tag">${Number(pricingData.aiPrice || 0)} ${escapeHtml(cur)}</span>
+        <span class="ha-price-tag" id="haAiPriceTag">${fmtNum(aiInit)} ${escapeHtml(cur)}</span>
       </label>`;
 
     html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🏫 باقة السنة الكاملة (المراحل المدرسيّة الـ 15)</div>`;
@@ -867,14 +958,22 @@
 
     listEl.innerHTML = html;
     listEl.querySelectorAll("input[type='checkbox']").forEach((cb) => cb.addEventListener("change", updateTotalPrice));
-    updateTotalPrice();
-
-    if (pricingData.shamcashImage || pricingData.shamcashNote) {
-      qrBox.style.display = "block";
-      qrBox.innerHTML =
-        (pricingData.shamcashImage ? `<img src="${escapeHtml(pricingData.shamcashImage)}" alt="شام كاش" /><br>` : "") +
-        (pricingData.shamcashNote ? `<small style="color:#4A1220;font-weight:700;">${escapeHtml(pricingData.shamcashNote)}</small>` : "");
+    const qSel = document.getElementById("haAiQuestionsSelect");
+    if (qSel) {
+      qSel.addEventListener("click", (e) => e.stopPropagation());
+      qSel.addEventListener("change", updateTotalPrice);
     }
+    updateTotalPrice();
+    updatePaymentBox();
+  }
+
+  async function loadPricingForGate() {
+    try {
+      const res = await origFetch(`${WORKER_BASE}/api/pricing?t=${Date.now()}`, { cache: "no-store" });
+      const data = await res.json();
+      if (data && data.ok) pricingData = Object.assign(pricingData, data);
+    } catch (_) {}
+    renderPricingList();
   }
 
   function renderStudentBar(session) {
@@ -954,7 +1053,7 @@
     }
   }
 
-  function bindCountryFlagToggle(selectId, flagId) {
+  function bindCountryFlagToggle(selectId, flagId, onChangeExtra) {
     const sel = document.getElementById(selectId);
     const flg = document.getElementById(flagId);
     if (!sel || !flg) return;
@@ -962,6 +1061,7 @@
       const opt = sel.options[sel.selectedIndex];
       const iso = opt ? opt.getAttribute("data-iso") : "sy";
       flg.innerHTML = renderCountryFlagHtml(iso);
+      if (onChangeExtra) onChangeExtra();
     };
     sel.addEventListener("change", sync);
     sync();
@@ -971,7 +1071,14 @@
     document.body.appendChild(gate);
     document.body.style.overflow = "hidden";
     bindCountryFlagToggle("haVisCountry", "haVisFlag");
-    bindCountryFlagToggle("haSubCountry", "haSubFlag");
+    bindCountryFlagToggle("haSubCountry", "haSubFlag", () => {
+      updateTotalPrice();
+      updatePaymentBox();
+    });
+
+    const durSel = document.getElementById("haSubDuration");
+    if (durSel) durSel.addEventListener("change", updateTotalPrice);
+
     loadPricingForGate();
 
     gate.querySelectorAll(".ha-gate-tab").forEach((tabBtn) => {
@@ -1024,23 +1131,39 @@
       const btn = document.getElementById("haSubBtn");
       const msg = document.getElementById("haSubMsg");
       const phone = document.getElementById("haSubCountry").value + document.getElementById("haSubPhone").value.trim().replace(/^0+/, "");
+      const isSy = isSyriaSelected();
+      const currency = isSy ? "ل.س" : "$";
+      const durationDays = Number((document.getElementById("haSubDuration") || {}).value || 30);
+      const mult = getSelectedDurationMultiplier();
 
       const pickedCourses = [];
       let pickedBundleId = "";
       let totalPrice = 0;
       let includeAi = false;
+      let aiDailyLimit = 0;
 
       document.querySelectorAll("#haPricingList input:checked").forEach((inp) => {
-        totalPrice += Number(inp.dataset.price || 0);
-        if (inp.dataset.type === "ai") includeAi = true;
-        else if (inp.dataset.type === "bundle") {
+        if (inp.dataset.type === "ai") {
+          includeAi = true;
+          const qSel = document.getElementById("haAiQuestionsSelect");
+          aiDailyLimit = qSel ? Number(qSel.value || 20) : 20;
+          const base10 = isSy ? Number(pricingData.aiPrice || 0) : Number(pricingData.aiPriceUsd || 0);
+          totalPrice += base10 * (aiDailyLimit / 10) * mult;
+        } else if (inp.dataset.type === "bundle") {
           pickedBundleId = inp.dataset.id;
+          if (inp.dataset.free !== "1") {
+            totalPrice += (isSy ? Number(inp.dataset.syp || 0) : Number(inp.dataset.usd || 0)) * mult;
+          }
           String(inp.dataset.courses || "").split(",").forEach((c) => { if (c.trim()) pickedCourses.push(c.trim()); });
         } else if (inp.dataset.type === "course") {
+          if (inp.dataset.free !== "1") {
+            totalPrice += (isSy ? Number(inp.dataset.syp || 0) : Number(inp.dataset.usd || 0)) * mult;
+          }
           pickedCourses.push(inp.dataset.id);
         }
       });
 
+      totalPrice = Math.round(totalPrice * 100) / 100;
       const uniqueCourses = Array.from(new Set(pickedCourses)).join(",");
       if (!uniqueCourses && !includeAi) {
         msg.className = "ha-gate-msg";
@@ -1064,7 +1187,10 @@
             bundleId: pickedBundleId,
             courseIds: uniqueCourses || "none",
             totalPrice,
+            currency,
+            durationDays,
             includeAi,
+            aiDailyLimit,
             shamcashRef: document.getElementById("haSubRef").value.trim(),
           }),
         });
