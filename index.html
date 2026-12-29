@@ -36,15 +36,8 @@
       --shadow-sm: 0 3px 10px rgba(74, 18, 32, 0.06);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
 
     body {
       font-family: "Tajawal", Tahoma, Arial, sans-serif;
@@ -69,10 +62,7 @@
       text-align: center;
     }
 
-    .header-inner {
-      max-width: 1020px;
-      margin: 0 auto;
-    }
+    .header-inner { max-width: 1020px; margin: 0 auto; }
 
     .teacher-avatar {
       width: 96px;
@@ -117,6 +107,42 @@
       line-height: 1.8;
     }
 
+    .header-quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .header-action-btn {
+      appearance: none;
+      border: 1px solid var(--gold-light);
+      background: rgba(255, 253, 249, 0.14);
+      color: #FFFDF9;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .header-action-btn:hover {
+      background: rgba(184, 134, 45, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .header-action-btn.wa-sub {
+      background: rgba(22, 94, 59, 0.78);
+      border-color: #89C8A6;
+    }
+
     .active-course-bar {
       display: none;
       flex-wrap: wrap;
@@ -126,9 +152,7 @@
       margin-top: 14px;
     }
 
-    .active-course-bar.visible {
-      display: flex;
-    }
+    .active-course-bar.visible { display: flex; }
 
     .active-module-pill {
       display: inline-flex;
@@ -156,9 +180,7 @@
       transition: background 0.2s;
     }
 
-    .header-back-btn:hover {
-      background: rgba(184, 134, 45, 0.35);
-    }
+    .header-back-btn:hover { background: rgba(184, 134, 45, 0.35); }
 
     /* شريط التبويبات */
     .nav-wrap {
@@ -194,10 +216,7 @@
       white-space: nowrap;
     }
 
-    .tab-btn:hover {
-      background: rgba(107, 29, 47, 0.07);
-      color: var(--burgundy);
-    }
+    .tab-btn:hover { background: rgba(107, 29, 47, 0.07); color: var(--burgundy); }
 
     .tab-btn.active {
       background: var(--burgundy);
@@ -215,14 +234,8 @@
       flex: 1;
     }
 
-    .tab-panel {
-      display: none;
-      animation: fadeIn 0.22s ease;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
+    .tab-panel { display: none; animation: fadeIn 0.22s ease; }
+    .tab-panel.active { display: block; }
 
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
@@ -270,17 +283,8 @@
       white-space: nowrap;
     }
 
-    .level-tag.live {
-      background: var(--ok-bg);
-      color: var(--ok-ink);
-      border-color: var(--ok-border);
-    }
-
-    .level-tag.elective {
-      background: var(--burgundy-soft);
-      color: var(--burgundy-dark);
-      border-color: #D9B0BA;
-    }
+    .level-tag.live { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .level-tag.elective { background: var(--burgundy-soft); color: var(--burgundy-dark); border-color: #D9B0BA; }
 
     /* الأزرار */
     .btn {
@@ -295,46 +299,25 @@
       border-radius: 10px;
       cursor: pointer;
       transition: all 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
 
-    .btn:hover:not(:disabled) {
-      border-color: var(--gold);
-      background: #E4D5C0;
-    }
+    .btn:hover:not(:disabled) { border-color: var(--gold); background: #E4D5C0; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+    .btn-primary { background: var(--burgundy); color: #FFFDF9; border-color: var(--burgundy-dark); }
+    .btn-primary:hover:not(:disabled) { background: var(--burgundy-light); border-color: var(--gold); }
 
-    .btn-primary {
-      background: var(--burgundy);
-      color: #FFFDF9;
-      border-color: var(--burgundy-dark);
-    }
+    .btn-gold { background: var(--gold-soft); color: #6B490A; border-color: var(--gold); }
+    .btn-gold:hover:not(:disabled) { background: #F1E3C3; }
 
-    .btn-primary:hover:not(:disabled) {
-      background: var(--burgundy-light);
-      border-color: var(--gold);
-    }
+    .btn-ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
 
-    .btn-gold {
-      background: var(--gold-soft);
-      color: #6B490A;
-      border-color: var(--gold);
-    }
-
-    .btn-gold:hover:not(:disabled) {
-      background: #F1E3C3;
-    }
-
-    .btn-ok {
-      background: var(--ok-bg);
-      color: var(--ok-ink);
-      border-color: var(--ok-border);
-    }
-
-    /* بوابة المنصة الشاملة (المراحل) */
+    /* بوابة المنصة الشاملة */
     .hero-course-card {
       background: linear-gradient(135deg, #FFFDF9 0%, #FBF3E5 100%);
       border: 2px solid var(--gold);
@@ -353,19 +336,9 @@
       line-height: 1.5;
     }
 
-    .hero-course-card p {
-      color: var(--muted);
-      font-size: 0.96rem;
-      margin-bottom: 12px;
-      line-height: 1.85;
-    }
+    .hero-course-card p { color: var(--muted); font-size: 0.96rem; margin-bottom: 12px; line-height: 1.85; }
 
-    .badges-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
+    .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 
     .meta-badge {
       background: var(--burgundy-soft);
@@ -377,16 +350,9 @@
       border-radius: 999px;
     }
 
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
-    .stage-block {
-      margin-bottom: 26px;
-    }
+    .stage-block { margin-bottom: 26px; }
 
     .stage-header {
       display: flex;
@@ -397,9 +363,7 @@
       border-bottom: 2px solid var(--border);
     }
 
-    .stage-icon {
-      font-size: 1.45rem;
-    }
+    .stage-icon { font-size: 1.45rem; }
 
     .stage-header h3 {
       font-family: "Amiri", "Tajawal", serif;
@@ -409,10 +373,37 @@
       line-height: 1.4;
     }
 
-    .stage-desc {
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-bottom: 12px;
+    .stage-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 12px; }
+
+    /* شبكة الصفوف المدرسيّة الـ 15 */
+    .school-grades-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .grade-tab-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--burgundy-dark);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .grade-tab-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
+
+    .grade-tab-btn.active {
+      background: var(--burgundy);
+      color: #FFFDF9;
+      border-color: var(--gold);
+      box-shadow: 0 3px 10px rgba(107, 29, 47, 0.22);
     }
 
     .courses-grid {
@@ -434,49 +425,15 @@
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
 
-    .course-card.live {
-      border-top-color: var(--burgundy);
-      cursor: pointer;
-    }
-
-    .course-card.live:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow);
-      border-color: var(--gold);
-    }
-
-    .course-card.soon {
-      opacity: 0.92;
-      background: #FCF9F4;
-    }
-
-    .course-card.elective {
-      border-top-color: var(--burgundy-light);
-      background: linear-gradient(180deg, #FFFDF9 0%, #FBF5EC 100%);
-      opacity: 1;
-    }
-
-    .course-card h4 {
-      font-size: 1.04rem;
-      color: var(--burgundy-dark);
-      font-weight: 800;
-      line-height: 1.5;
-    }
-
-    .course-card p {
-      font-size: 0.89rem;
-      color: var(--muted);
-      line-height: 1.75;
-      flex: 1;
-    }
+    .course-card.live { border-top-color: var(--burgundy); cursor: pointer; }
+    .course-card.live:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--gold); }
+    .course-card.soon { opacity: 0.92; background: #FCF9F4; }
+    .course-card.elective { border-top-color: var(--burgundy-light); background: linear-gradient(180deg, #FFFDF9 0%, #FBF5EC 100%); opacity: 1; }
+    .course-card h4 { font-size: 1.04rem; color: var(--burgundy-dark); font-weight: 800; line-height: 1.5; }
+    .course-card p { font-size: 0.89rem; color: var(--muted); line-height: 1.75; flex: 1; }
 
     /* تبويبات السنوات والفصول للمرحلة الجامعية */
-    .uni-years-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
-    }
+    .uni-years-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
 
     .uni-year-btn {
       appearance: none;
@@ -495,10 +452,7 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .uni-year-btn:hover {
-      border-color: var(--gold);
-      background: var(--gold-soft);
-    }
+    .uni-year-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
 
     .uni-year-btn.active {
       background: linear-gradient(135deg, var(--burgundy-dark) 0%, var(--burgundy) 100%);
@@ -507,18 +461,8 @@
       box-shadow: 0 4px 12px rgba(107, 29, 47, 0.24);
     }
 
-    .uni-year-title {
-      font-family: "Amiri", "Tajawal", serif;
-      font-size: 1.12rem;
-      font-weight: 700;
-      line-height: 1.4;
-    }
-
-    .uni-year-sub {
-      font-size: 0.78rem;
-      font-weight: 500;
-      opacity: 0.85;
-    }
+    .uni-year-title { font-family: "Amiri", "Tajawal", serif; font-size: 1.12rem; font-weight: 700; line-height: 1.4; }
+    .uni-year-sub { font-size: 0.78rem; font-weight: 500; opacity: 0.85; }
 
     .uni-semester-block {
       background: rgba(255, 253, 249, 0.65);
@@ -549,14 +493,7 @@
       gap: 8px;
     }
 
-    .uni-semester-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--gold);
-      display: inline-block;
-      flex-shrink: 0;
-    }
+    .uni-semester-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); display: inline-block; flex-shrink: 0; }
 
     .uni-semester-count {
       font-size: 0.8rem;
@@ -568,14 +505,7 @@
       border-radius: 999px;
     }
 
-    /* الفروع الاختيارية داخل بطاقة اللغة الأجنبية / القديمة */
-    .elective-branches {
-      display: grid;
-      gap: 7px;
-      margin-top: 4px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-    }
+    .elective-branches { display: grid; gap: 7px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--border); }
 
     .elective-branch-item {
       width: 100%;
@@ -596,23 +526,9 @@
       transition: all 0.18s ease;
     }
 
-    .elective-branch-item.live {
-      border-color: var(--ok-border);
-      background: var(--ok-bg);
-      color: var(--ok-ink);
-      cursor: pointer;
-    }
-
-    .elective-branch-item.live:hover {
-      background: #D6EEDF;
-      border-color: var(--ok-ink);
-    }
-
-    .elective-branch-item.soon {
-      background: #FAF6F0;
-      color: var(--muted);
-      cursor: default;
-    }
+    .elective-branch-item.live { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-ink); cursor: pointer; }
+    .elective-branch-item.live:hover { background: #D6EEDF; border-color: var(--ok-ink); }
+    .elective-branch-item.soon { background: #FAF6F0; color: var(--muted); cursor: default; }
 
     .elective-branch-status {
       font-size: 0.76rem;
@@ -625,54 +541,18 @@
       white-space: nowrap;
     }
 
-    .elective-branch-item.live .elective-branch-status {
-      background: #FFFFFF;
-      color: var(--ok-ink);
-      border-color: var(--ok-border);
-    }
+    .elective-branch-item.live .elective-branch-status { background: #FFFFFF; color: var(--ok-ink); border-color: var(--ok-border); }
 
     /* شريط التقدّم */
-    .progress-wrap {
-      margin: 10px 0 4px;
-    }
-
-    .progress-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--burgundy-dark);
-      margin-bottom: 5px;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      background: var(--beige-surface);
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--gold), var(--burgundy));
-      transition: width 0.3s ease;
-    }
+    .progress-wrap { margin: 10px 0 4px; }
+    .progress-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--burgundy-dark); margin-bottom: 5px; }
+    .progress-track { width: 100%; height: 10px; background: var(--beige-surface); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--burgundy)); transition: width 0.3s ease; }
 
     /* البحث وشريط التصفية */
-    .search-box {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 12px;
-    }
+    .search-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 
-    .search-input,
-    .axis-select {
+    .search-input, .axis-select {
       padding: 11px 14px;
       border: 1.5px solid var(--border);
       border-radius: 12px;
@@ -684,50 +564,14 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .search-input {
-      flex: 1;
-      min-width: 220px;
-    }
+    .search-input { flex: 1; min-width: 220px; }
+    .axis-select { min-width: 200px; max-width: 100%; font-weight: 500; cursor: pointer; }
+    .search-input:focus, .axis-select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.16); }
 
-    .axis-select {
-      min-width: 200px;
-      max-width: 100%;
-      font-weight: 500;
-      cursor: pointer;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.89rem; color: var(--muted); }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .jump-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
-    .search-input:focus,
-    .axis-select:focus {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.16);
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.89rem;
-      color: var(--muted);
-    }
-
-    .toolbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .jump-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
-    }
-
-    /* عنوان المحور داخل قائمة الدروس */
     .axis-group-header {
       background: linear-gradient(90deg, transparent, var(--burgundy-soft));
       border-right: 4px solid var(--gold);
@@ -736,20 +580,10 @@
       margin: 20px 0 12px;
     }
 
-    .axis-group-header h3 {
-      font-family: "Amiri", "Tajawal", serif;
-      font-size: 1.28rem;
-      color: var(--burgundy-dark);
-      font-weight: 700;
-      line-height: 1.5;
-    }
+    .axis-group-header h3 { font-family: "Amiri", "Tajawal", serif; font-size: 1.28rem; color: var(--burgundy-dark); font-weight: 700; line-height: 1.5; }
+    .axis-group-header p { font-size: 0.87rem; color: var(--muted); }
 
-    .axis-group-header p {
-      font-size: 0.87rem;
-      color: var(--muted);
-    }
-
-    /* بطاقات الدروس القابلة للطي */
+    /* بطاقات الدروس */
     .lesson-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -760,9 +594,7 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .lesson-card.done {
-      border-right-color: var(--ok-ink);
-    }
+    .lesson-card.done { border-right-color: var(--ok-ink); }
 
     .lesson-header {
       width: 100%;
@@ -780,16 +612,8 @@
       transition: background 0.18s ease;
     }
 
-    .lesson-header:hover {
-      background: var(--burgundy-soft);
-    }
-
-    .lesson-head-main {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
+    .lesson-header:hover { background: var(--burgundy-soft); }
+    .lesson-head-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
     .lesson-num {
       min-width: 36px;
@@ -807,523 +631,155 @@
       border: 1px solid var(--gold);
     }
 
-    .lesson-card.done .lesson-num {
-      background: var(--ok-ink);
-      border-color: var(--ok-border);
-    }
+    .lesson-card.done .lesson-num { background: var(--ok-ink); border-color: var(--ok-border); }
+    .lesson-title { font-size: 1.08rem; font-weight: 800; color: var(--burgundy-dark); line-height: 1.5; }
+    .lesson-summary { font-size: 0.86rem; color: var(--muted); margin-top: 2px; line-height: 1.65; }
+    .lesson-chevron { font-size: 1.1rem; color: var(--gold); font-weight: 800; transition: transform 0.2s ease; flex-shrink: 0; }
+    .lesson-card.open .lesson-chevron { transform: rotate(180deg); }
+    .lesson-body { display: none; padding: 6px 18px 18px; border-top: 1px solid var(--beige-surface); }
+    .lesson-card.open .lesson-body { display: block; }
 
-    .lesson-title {
-      font-size: 1.08rem;
-      font-weight: 800;
-      color: var(--burgundy-dark);
-      line-height: 1.5;
-    }
+    .sub-heading { font-size: 0.96rem; font-weight: 800; color: var(--burgundy); margin: 14px 0 8px; }
+    .rules-list { list-style: none; display: grid; gap: 8px; }
+    .rules-list li { position: relative; padding-right: 18px; font-size: 0.96rem; line-height: 1.9; }
+    .rules-list li::before { content: "◆"; position: absolute; right: 0; top: 0; color: var(--gold); font-size: 0.72rem; }
 
-    .lesson-summary {
-      font-size: 0.86rem;
-      color: var(--muted);
-      margin-top: 2px;
-      line-height: 1.65;
-    }
+    .table-wrap { width: 100%; overflow-x: auto; margin: 10px 0; border: 1px solid #E5D6BE; border-radius: 10px; background: #FFFBF4; }
+    .table-caption { font-size: 0.88rem; font-weight: 700; color: var(--burgundy); padding: 7px 12px; background: var(--burgundy-soft); border-bottom: 1px solid #E5D6BE; }
+    .data-table, .irab-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .data-table th, .data-table td, .irab-table th, .irab-table td { padding: 8px 10px; border-bottom: 1px solid #EADECF; text-align: right; vertical-align: top; line-height: 1.85; }
+    .data-table th, .irab-table th { color: var(--burgundy-dark); font-weight: 800; background: rgba(107, 29, 47, 0.055); white-space: nowrap; }
+    .data-table tr:last-child td, .irab-table tr:last-child td { border-bottom: none; }
 
-    .lesson-chevron {
-      font-size: 1.1rem;
-      color: var(--gold);
-      font-weight: 800;
-      transition: transform 0.2s ease;
-      flex-shrink: 0;
-    }
+    .example-box { background: #FBF6EE; border: 1px solid #E5D6BE; border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
+    .example-sentence { font-family: "Amiri", "Tajawal", serif; font-size: 1.28rem; font-weight: 700; color: var(--burgundy-dark); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--gold-light); line-height: 1.95; }
+    .irab-word { font-family: "Amiri", "Tajawal", serif; font-size: 1.12rem; font-weight: 700; color: var(--burgundy-dark); width: 24%; }
+    .teacher-note { margin-top: 14px; padding: 10px 14px; background: var(--gold-soft); border-right: 4px solid var(--gold); border-radius: 8px; font-size: 0.93rem; color: #4D350A; line-height: 1.85; }
+    .lesson-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
 
-    .lesson-card.open .lesson-chevron {
-      transform: rotate(180deg);
-    }
+    .app-card { background: #FBF7F0; border: 1px solid #E5D6BE; border-right: 4px solid var(--gold); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+    .app-meta { font-size: 0.8rem; font-weight: 700; color: var(--gold-dark); margin-bottom: 2px; }
+    .app-title { font-size: 1.02rem; font-weight: 800; color: var(--burgundy-dark); margin-bottom: 6px; }
+    .app-prompt { font-family: "Amiri", "Tajawal", serif; font-size: 1.16rem; color: var(--burgundy); background: #FFFFFF; border: 1px dashed var(--gold-light); padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; line-height: 1.95; }
 
-    .lesson-body {
-      display: none;
-      padding: 6px 18px 18px;
-      border-top: 1px solid var(--beige-surface);
-    }
-
-    .lesson-card.open .lesson-body {
-      display: block;
-    }
-
-    .sub-heading {
-      font-size: 0.96rem;
-      font-weight: 800;
-      color: var(--burgundy);
-      margin: 14px 0 8px;
-    }
-
-    .rules-list {
-      list-style: none;
-      display: grid;
-      gap: 8px;
-    }
-
-    .rules-list li {
-      position: relative;
-      padding-right: 18px;
-      font-size: 0.96rem;
-      line-height: 1.9;
-    }
-
-    .rules-list li::before {
-      content: "◆";
-      position: absolute;
-      right: 0;
-      top: 0;
-      color: var(--gold);
-      font-size: 0.72rem;
-    }
-
-    /* الجداول المتجاوبة */
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      margin: 10px 0;
-      border: 1px solid #E5D6BE;
-      border-radius: 10px;
-      background: #FFFBF4;
-    }
-
-    .table-caption {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--burgundy);
-      padding: 7px 12px;
-      background: var(--burgundy-soft);
-      border-bottom: 1px solid #E5D6BE;
-    }
-
-    .data-table,
-    .irab-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.92rem;
-    }
-
-    .data-table th,
-    .data-table td,
-    .irab-table th,
-    .irab-table td {
-      padding: 8px 10px;
-      border-bottom: 1px solid #EADECF;
-      text-align: right;
-      vertical-align: top;
-      line-height: 1.85;
-    }
-
-    .data-table th,
-    .irab-table th {
-      color: var(--burgundy-dark);
-      font-weight: 800;
-      background: rgba(107, 29, 47, 0.055);
-      white-space: nowrap;
-    }
-
-    .data-table tr:last-child td,
-    .irab-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .example-box {
-      background: #FBF6EE;
-      border: 1px solid #E5D6BE;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-top: 10px;
-    }
-
-    .example-sentence {
-      font-family: "Amiri", "Tajawal", serif;
-      font-size: 1.28rem;
-      font-weight: 700;
-      color: var(--burgundy-dark);
-      margin-bottom: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px dashed var(--gold-light);
-      line-height: 1.95;
-    }
-
-    .irab-word {
-      font-family: "Amiri", "Tajawal", serif;
-      font-size: 1.12rem;
-      font-weight: 700;
-      color: var(--burgundy-dark);
-      width: 24%;
-    }
-
-    .teacher-note {
-      margin-top: 14px;
-      padding: 10px 14px;
-      background: var(--gold-soft);
-      border-right: 4px solid var(--gold);
-      border-radius: 8px;
-      font-size: 0.93rem;
-      color: #4D350A;
-      line-height: 1.85;
-    }
-
-    .lesson-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border);
-    }
-
-    /* التطبيقات المحلولة */
-    .app-card {
-      background: #FBF7F0;
-      border: 1px solid #E5D6BE;
-      border-right: 4px solid var(--gold);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-    }
-
-    .app-meta {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--gold-dark);
-      margin-bottom: 2px;
-    }
-
-    .app-title {
-      font-size: 1.02rem;
-      font-weight: 800;
-      color: var(--burgundy-dark);
-      margin-bottom: 6px;
-    }
-
-    .app-prompt {
-      font-family: "Amiri", "Tajawal", serif;
-      font-size: 1.16rem;
-      color: var(--burgundy);
-      background: #FFFFFF;
-      border: 1px dashed var(--gold-light);
-      padding: 8px 12px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      line-height: 1.95;
-    }
-
-    /* الأسئلة السريعة */
-    .faq-item {
-      border-bottom: 1px solid var(--beige-surface);
-      padding: 12px 0;
-    }
-
-    .faq-item:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .faq-q {
-      font-weight: 800;
-      color: var(--burgundy);
-      margin-bottom: 4px;
-      font-size: 0.99rem;
-    }
-
-    .faq-a {
-      color: var(--ink);
-      font-size: 0.95rem;
-      line-height: 1.9;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 26px 16px;
-      background: var(--card-bg);
-      border: 1px dashed var(--gold);
-      border-radius: var(--radius);
-      color: var(--muted);
-    }
+    .faq-item { border-bottom: 1px solid var(--beige-surface); padding: 12px 0; }
+    .faq-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .faq-q { font-weight: 800; color: var(--burgundy); margin-bottom: 4px; font-size: 0.99rem; }
+    .faq-a { color: var(--ink); font-size: 0.95rem; line-height: 1.9; }
+    .empty-state { text-align: center; padding: 26px 16px; background: var(--card-bg); border: 1px dashed var(--gold); border-radius: var(--radius); color: var(--muted); }
 
     /* الاختبارات */
-    .filter-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-bottom: 12px;
-    }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .chip { appearance: none; border: 1px solid var(--border); background: #FFFFFF; color: var(--muted); font-family: inherit; font-size: 0.84rem; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; transition: all 0.18s ease; }
+    .chip:hover { border-color: var(--gold); color: var(--burgundy); }
+    .chip.active { background: var(--burgundy); color: #FFFDF9; border-color: var(--gold); }
 
-    .chip {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: #FFFFFF;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 700;
-      padding: 6px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
+    .quiz-stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 8px; font-size: 0.93rem; font-weight: 700; color: var(--burgundy-dark); }
+    .quiz-question-card { background: var(--card-bg); border: 1px solid var(--border); border-top: 4px solid var(--gold); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .quiz-q-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
+    .quiz-q-text { font-family: "Amiri", "Tajawal", serif; font-size: 1.36rem; font-weight: 700; color: var(--ink); line-height: 1.95; margin-bottom: 16px; }
+    .quiz-options { display: grid; gap: 10px; }
 
-    .chip:hover {
-      border-color: var(--gold);
-      color: var(--burgundy);
-    }
+    .option-btn { appearance: none; width: 100%; text-align: right; border: 1.5px solid var(--border); background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 0.99rem; font-weight: 500; padding: 12px 15px; border-radius: 12px; cursor: pointer; transition: all 0.18s ease; line-height: 1.75; }
+    .option-btn:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); }
+    .option-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); font-weight: 700; }
+    .option-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); font-weight: 700; }
+    .option-btn:disabled { cursor: default; }
 
-    .chip.active {
-      background: var(--burgundy);
-      color: #FFFDF9;
-      border-color: var(--gold);
-    }
+    .feedback-box { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; line-height: 1.85; }
+    .feedback-box.ok { display: block; background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-ink); }
+    .feedback-box.err { display: block; background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-ink); }
 
-    .quiz-stats {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 10px 0 8px;
-      font-size: 0.93rem;
-      font-weight: 700;
-      color: var(--burgundy-dark);
-    }
+    .quiz-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; }
+    .result-box { text-align: center; padding: 26px 18px; background: var(--card-bg); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; }
+    .result-score { font-size: 2.3rem; font-weight: 800; color: var(--burgundy); margin: 8px 0; }
+    .review-item { background: #FFF8F9; border: 1px solid var(--err-border); border-right: 4px solid var(--err-ink); border-radius: 10px; padding: 12px 14px; margin-top: 10px; text-align: right; font-size: 0.93rem; line-height: 1.8; }
 
-    .quiz-question-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-top: 4px solid var(--gold);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
+    /* المساعد الذكي */
+    .ai-notice { background: var(--gold-soft); border: 1px solid var(--gold-light); border-right: 4px solid var(--gold); color: #543B0B; border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; margin-bottom: 12px; line-height: 1.8; }
+    .chat-box { background: #FBF7F1; border: 1px solid var(--border); border-radius: 12px; padding: 14px; min-height: 290px; max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+    .msg { max-width: 88%; padding: 11px 14px; border-radius: 14px; font-size: 0.96rem; line-height: 1.9; word-wrap: break-word; }
+    .msg code { background: rgba(107, 29, 47, 0.08); padding: 1px 6px; border-radius: 6px; font-family: inherit; font-weight: 700; color: var(--burgundy-dark); }
+    .msg.user { align-self: flex-start; background: var(--burgundy); color: #FFFDF9; border-bottom-right-radius: 4px; }
+    .msg.model { align-self: flex-end; background: #FFFFFF; color: var(--ink); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.error { align-self: center; max-width: 100%; background: var(--err-bg); color: var(--err-ink); border: 1px solid var(--err-border); font-size: 0.92rem; }
+    .chat-input-row { display: flex; gap: 8px; align-items: flex-end; }
+    .chat-input { flex: 1; resize: vertical; min-height: 48px; max-height: 130px; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 0.98rem; color: var(--ink); background: #FFFFFF; outline: none; line-height: 1.65; }
+    .chat-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.16); }
+    .loading-card { text-align: center; padding: 36px 18px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--burgundy); font-weight: 700; }
 
-    .quiz-q-meta {
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-      font-weight: 700;
-    }
-
-    .quiz-q-text {
-      font-family: "Amiri", "Tajawal", serif;
-      font-size: 1.36rem;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1.95;
-      margin-bottom: 16px;
-    }
-
-    .quiz-options {
-      display: grid;
-      gap: 10px;
-    }
-
-    .option-btn {
-      appearance: none;
-      width: 100%;
-      text-align: right;
-      border: 1.5px solid var(--border);
-      background: #FFFFFF;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 0.99rem;
-      font-weight: 500;
-      padding: 12px 15px;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      line-height: 1.75;
-    }
-
-    .option-btn:hover:not(:disabled) {
-      border-color: var(--gold);
-      background: var(--gold-soft);
-    }
-
-    .option-btn.correct {
-      background: var(--ok-bg);
-      border-color: var(--ok-border);
-      color: var(--ok-ink);
-      font-weight: 700;
-    }
-
-    .option-btn.wrong {
-      background: var(--err-bg);
-      border-color: var(--err-border);
-      color: var(--err-ink);
-      font-weight: 700;
-    }
-
-    .option-btn:disabled {
-      cursor: default;
-    }
-
-    .feedback-box {
+    /* النوافذ المنبثقة (الزائر والاشتراك) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(42, 25, 29, 0.58);
       display: none;
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      line-height: 1.85;
-    }
-
-    .feedback-box.ok {
-      display: block;
-      background: var(--ok-bg);
-      border: 1px solid var(--ok-border);
-      color: var(--ok-ink);
-    }
-
-    .feedback-box.err {
-      display: block;
-      background: var(--err-bg);
-      border: 1px solid var(--err-border);
-      color: var(--err-ink);
-    }
-
-    .quiz-footer {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      margin-top: 16px;
-      gap: 10px;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
     }
-
-    .result-box {
-      text-align: center;
-      padding: 26px 18px;
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
       background: var(--card-bg);
       border: 2px solid var(--gold);
       border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-
-    .result-score {
-      font-size: 2.3rem;
-      font-weight: 800;
-      color: var(--burgundy);
-      margin: 8px 0;
-    }
-
-    .review-item {
-      background: #FFF8F9;
-      border: 1px solid var(--err-border);
-      border-right: 4px solid var(--err-ink);
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-top: 10px;
-      text-align: right;
-      font-size: 0.93rem;
-      line-height: 1.8;
-    }
-
-    /* المساعد الذكي */
-    .ai-notice {
-      background: var(--gold-soft);
-      border: 1px solid var(--gold-light);
-      border-right: 4px solid var(--gold);
-      color: #543B0B;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      margin-bottom: 12px;
-      line-height: 1.8;
-    }
-
-    .chat-box {
-      background: #FBF7F1;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      min-height: 290px;
-      max-height: 460px;
+      padding: 20px;
+      width: 100%;
+      max-width: 470px;
+      max-height: 92vh;
       overflow-y: auto;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    }
+    .modal-head {
       display: flex;
-      flex-direction: column;
-      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
       margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
-
-    .msg {
-      max-width: 88%;
-      padding: 11px 14px;
-      border-radius: 14px;
-      font-size: 0.96rem;
-      line-height: 1.9;
-      word-wrap: break-word;
-    }
-
-    .msg code {
-      background: rgba(107, 29, 47, 0.08);
-      padding: 1px 6px;
-      border-radius: 6px;
-      font-family: inherit;
-      font-weight: 700;
-      color: var(--burgundy-dark);
-    }
-
-    .msg.user {
-      align-self: flex-start;
-      background: var(--burgundy);
-      color: #FFFDF9;
-      border-bottom-right-radius: 4px;
-    }
-
-    .msg.model {
-      align-self: flex-end;
-      background: #FFFFFF;
-      color: var(--ink);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
-    }
-
-    .msg.error {
-      align-self: center;
-      max-width: 100%;
-      background: var(--err-bg);
-      color: var(--err-ink);
-      border: 1px solid var(--err-border);
-      font-size: 0.92rem;
-    }
-
-    .chat-input-row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-    }
-
-    .chat-input {
-      flex: 1;
-      resize: vertical;
-      min-height: 48px;
-      max-height: 130px;
-      padding: 11px 14px;
+    .modal-head h3 { font-family: "Amiri", "Tajawal", serif; font-size: 1.3rem; color: var(--burgundy); }
+    .modal-close { background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); }
+    .form-group { margin-bottom: 11px; }
+    .form-group label { display: block; font-size: 0.86rem; font-weight: 700; color: var(--burgundy-dark); margin-bottom: 4px; }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
       border: 1.5px solid var(--border);
-      border-radius: 12px;
+      border-radius: 10px;
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.94rem;
+      background: #fff;
       color: var(--ink);
-      background: #FFFFFF;
-      outline: none;
-      line-height: 1.65;
     }
+    .phone-row { display: flex; gap: 6px; direction: ltr; }
+    .country-select { width: 138px; flex-shrink: 0; }
+    .modal-status { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 700; display: none; }
+    .modal-status.ok { display: block; background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-border); }
+    .modal-status.err { display: block; background: var(--err-bg); color: var(--err-ink); border: 1px solid var(--err-border); }
 
-    .chat-input:focus {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.16);
+    /* زرّ التواصل المباشر العائم مع الأستاذ */
+    .wa-float {
+      position: fixed;
+      left: 16px;
+      bottom: 18px;
+      z-index: 80;
+      background: #165E3B;
+      color: #FFFDF9;
+      border: 2px solid var(--gold-light);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.18s ease, background 0.18s ease;
     }
-
-    .loading-card {
-      text-align: center;
-      padding: 36px 18px;
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--burgundy);
-      font-weight: 700;
-    }
+    .wa-float:hover { background: #1E7A4D; transform: translateY(-2px); }
 
     /* التذييل */
     .site-footer {
@@ -1336,50 +792,22 @@
       line-height: 1.9;
     }
 
-    .site-footer strong {
-      color: #FFFFFF;
-    }
+    .site-footer strong { color: #FFFFFF; }
 
     @media (max-width: 640px) {
-      .nav-tabs {
-        gap: 4px;
-        padding: 6px;
-      }
-      .tab-btn {
-        font-size: 0.84rem;
-        padding: 9px 4px;
-      }
-      .card {
-        padding: 14px;
-      }
-      .hero-course-card {
-        padding: 16px;
-      }
-      .uni-years-tabs {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .uni-semester-block {
-        padding: 12px;
-      }
-      .lesson-header {
-        padding: 12px;
-      }
-      .lesson-body {
-        padding: 6px 12px 15px;
-      }
-      .irab-word {
-        width: 28%;
-      }
-      .msg {
-        max-width: 94%;
-      }
-      .chat-input-row {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .axis-select {
-        width: 100%;
-      }
+      .nav-tabs { gap: 4px; padding: 6px; }
+      .tab-btn { font-size: 0.84rem; padding: 9px 4px; }
+      .card { padding: 14px; }
+      .hero-course-card { padding: 16px; }
+      .uni-years-tabs { grid-template-columns: repeat(2, 1fr); }
+      .uni-semester-block { padding: 12px; }
+      .lesson-header { padding: 12px; }
+      .lesson-body { padding: 6px 12px 15px; }
+      .irab-word { width: 28%; }
+      .msg { max-width: 94%; }
+      .chat-input-row { flex-direction: column; align-items: stretch; }
+      .axis-select { width: 100%; }
+      .wa-float { left: 12px; bottom: 12px; padding: 9px 13px; font-size: 0.82rem; }
     }
   </style>
 </head>
@@ -1388,9 +816,15 @@
   <header class="site-header">
     <div class="header-inner">
       <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="teacher-avatar" />
-      <div class="site-badge" id="pricingBadge">متاحة مجانًا مبدئيًا، وبرسوم رمزية ميسّرة لاحقًا.</div>
+      <div class="site-badge" id="pricingBadge">متاحة مجانًا مبدئيًّا، وبرسوم رمزية ميسّرة لاحقًا.</div>
       <h1 class="site-title" id="siteTitle" title="العودة إلى بوابة المراحل">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</h1>
       <p class="site-subtitle" id="siteSubtitle">مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.</p>
+
+      <div class="header-quick-actions">
+        <button type="button" class="header-action-btn" id="openVisitorModalBtn">✉️ احصل على كود زائر عبر البريد</button>
+        <button type="button" class="header-action-btn wa-sub" id="openSubscribeModalBtn">💳 طلب اشتراك وإرسال الوصل</button>
+      </div>
+
       <div class="active-course-bar" id="activeCourseBar">
         <button type="button" class="header-back-btn" id="backToPortalBtn">→ بوابة المراحل</button>
         <div class="active-module-pill" id="activeCoursePill">📘 المقرّر النشط</div>
@@ -1412,6 +846,7 @@
     <!-- 1. بوابة المنصة الشاملة (المراحل والمقرّرات) -->
     <section id="tab-stages" class="tab-panel active">
       <div id="portalHero"></div>
+      <div id="schoolStagesHost"></div>
       <div id="stagesGrid"></div>
     </section>
 
@@ -1450,9 +885,83 @@
 
   </main>
 
+  <!-- نافذة تسجيل زائر جديد (إرسال كود VIS-XXXX تلقائيًّا بالبريد) -->
+  <div id="visitorModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>احصل على كود زائر مجانيّ</h3>
+        <button type="button" class="modal-close" data-close-modal="visitorModal">&times;</button>
+      </div>
+      <form id="visitorForm">
+        <div class="form-group">
+          <label for="visName">الاسم الثلاثيّ</label>
+          <input id="visName" class="form-control" required placeholder="مثال: أحمد محمّد العلي" />
+        </div>
+        <div class="form-group">
+          <label for="visPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
+          <div class="phone-row">
+            <select id="visCountry" class="form-control country-select"></select>
+            <input id="visPhone" class="form-control" type="tel" required placeholder="9XXXXXXXX" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="visEmail">البريد الإلكترونيّ (سيصلك الكود عليه فورًا)</label>
+          <input id="visEmail" class="form-control" type="email" required placeholder="example@gmail.com" dir="ltr" />
+        </div>
+        <button type="submit" id="visSubmitBtn" class="btn btn-primary" style="width:100%;">إرسال كود الزائر إلى بريدي</button>
+        <div id="visStatus" class="modal-status"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة طلب اشتراك مدفوع وإرسال الوصل -->
+  <div id="subscribeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>طلب اشتراك وتفعيل الكود</h3>
+        <button type="button" class="modal-close" data-close-modal="subscribeModal">&times;</button>
+      </div>
+      <form id="subscribeForm">
+        <div class="form-group">
+          <label for="subName">اسم الطالب الثلاثيّ</label>
+          <input id="subName" class="form-control" required placeholder="مثال: أحمد محمّد العلي" />
+        </div>
+        <div class="form-group">
+          <label for="subPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
+          <div class="phone-row">
+            <select id="subCountry" class="form-control country-select"></select>
+            <input id="subPhone" class="form-control" type="tel" required placeholder="9XXXXXXXX" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="subEmail">البريد الإلكترونيّ (ليصلك كود التفعيل تلقائيًّا)</label>
+          <input id="subEmail" class="form-control" type="email" required placeholder="example@gmail.com" dir="ltr" />
+        </div>
+        <div class="form-group">
+          <label for="subCourses">الصفّ أو المقرّرات المطلوبة</label>
+          <input id="subCourses" class="form-control" required placeholder="مثال: البكالوريا العلميّ أو irab-level1" />
+        </div>
+        <div class="form-group">
+          <label for="subRef">رقم عمليّة شام كاش (إن وُجد)</label>
+          <input id="subRef" class="form-control" placeholder="اختياريّ — أو أرسل صورة الوصل على واتساب" />
+        </div>
+        <button type="submit" id="subSubmitBtn" class="btn btn-primary" style="width:100%;">تثبيت طلب الاشتراك</button>
+        <a href="https://wa.me/963953801873" target="_blank" rel="noopener" class="btn btn-ok" style="width:100%; margin-top:8px;">
+          📲 إرسال وصل الدفع عبر واتساب الاشتراكات (+963953801873)
+        </a>
+        <div id="subStatus" class="modal-status"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- زرّ التواصل المباشر العائم مع الأستاذ حسّان -->
+  <a href="https://wa.me/963994083796" target="_blank" rel="noopener" class="wa-float" title="تواصل مباشر مع الأستاذ حسّان الحموي">
+    💬 تواصل مع الأستاذ
+  </a>
+
   <footer class="site-footer">
     <strong id="footerTitle">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</strong><br />
-    الدروس والتطبيقات والاختبارات والبحث متاحة مجانًا مبدئيًا وبلا حدّ للاستخدام • تُضاف المقرّرات والمراحل تباعًا.
+    الدروس والتطبيقات والاختبارات والبحث متاحة مجانًا مبدئيًّا وبلا حدّ للاستخدام • تُضاف المقرّرات والمراحل تباعًا.
   </footer>
 
   <!-- فهرس المنصة الشامل وبوابة الحماية -->
@@ -1466,18 +975,56 @@
       window.PLATFORM_COURSES = window.PLATFORM_COURSES || {};
 
       const PLATFORM_SUBTITLE = "مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.";
+      const WHATSAPP_SUBS_NUM = "963953801873";
+
+      const COUNTRY_CODES = [
+        { code: "+963", label: "🇸🇾 سوريا (+963)" },
+        { code: "+961", label: "🇱🇧 لبنان (+961)" },
+        { code: "+962", label: "🇯🇴 الأردن (+962)" },
+        { code: "+966", label: "🇸🇦 السعوديّة (+966)" },
+        { code: "+971", label: "🇦🇪 الإمارات (+971)" },
+        { code: "+965", label: "🇰🇼 الكويت (+965)" },
+        { code: "+974", label: "🇶🇦 قطر (+974)" },
+        { code: "+964", label: "🇮🇶 العراق (+964)" },
+        { code: "+20",  label: "🇪🇬 مصر (+20)" },
+        { code: "+90",  label: "🇹🇷 تركيا (+90)" },
+        { code: "+49",  label: "🇩🇪 ألمانيا (+49)" },
+        { code: "+46",  label: "🇸🇪 السويد (+46)" },
+        { code: "+31",  label: "🇳🇱 هولندا (+31)" },
+        { code: "+1",   label: "🇺🇸 أمريكا/كندا (+1)" }
+      ];
+
+      // الصفوف الدراسيّة الـ 15 (كلّ صفّ على حدة، الموادّ الداخلة في الامتحان فقط، فرنسيّة فقط، دون الوطنيّة)
+      const SCHOOL_CURRICULUM = [
+        { id: "g1",   name: "الصفّ الأوّل",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+        { id: "g2",   name: "الصفّ الثاني",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+        { id: "g3",   name: "الصفّ الثالث",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+        { id: "g4",   name: "الصفّ الرابع",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+        { id: "g5",   name: "الصفّ الخامس",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g6",   name: "الصفّ السادس",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g7",   name: "الصفّ السابع",         subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء والكيمياء", "علم الأحياء والأرض", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التاريخ", "الجغرافيا", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g8",   name: "الصفّ الثامن",         subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء والكيمياء", "علم الأحياء والأرض", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التاريخ", "الجغرافيا", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g9",   name: "الصفّ التاسع",         subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء والكيمياء", "علم الأحياء والأرض", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التاريخ", "الجغرافيا", "التربية الدينيّة"] },
+        { id: "g10s", name: "الصفّ العاشر (العلميّ)", subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء", "الكيمياء", "علم الأحياء", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g10l", name: "الصفّ العاشر (الأدبيّ)", subjects: ["اللغة العربيّة", "التاريخ", "الجغرافيا", "الفلسفة والعلوم الإنسانيّة", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g11s", name: "الحادي عشر (العلميّ)",  subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء", "الكيمياء", "علم الأحياء", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g11l", name: "الحادي عشر (الأدبيّ)",  subjects: ["اللغة العربيّة", "التاريخ", "الجغرافيا", "الفلسفة والعلوم الإنسانيّة", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+        { id: "g12s", name: "البكالوريا (العلميّ)",  subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء", "الكيمياء", "علم الأحياء", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة"] },
+        { id: "g12l", name: "البكالوريا (الأدبيّ)",  subjects: ["اللغة العربيّة", "التاريخ", "الجغرافيا", "الفلسفة والعلوم الإنسانيّة", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة"] }
+      ];
 
       const FALLBACK_CATALOG = {
         platformName: "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
         platformTagline: PLATFORM_SUBTITLE,
         workerUrl: "https://long-dream-8fc1.hassan23121998.workers.dev/",
         officialUrl: "https://hassan-alhamwi-ai.github.io/",
-        pricingNote: "متاحة مجانًا مبدئيًا، وبرسوم رمزية ميسّرة لاحقًا.",
+        pricingNote: "متاحة مجانًا مبدئيًّا، وبرسوم رمزية ميسّرة لاحقًا.",
         stages: []
       };
 
       const CATALOG = window.PLATFORM_CATALOG || FALLBACK_CATALOG;
       const WORKER_URL = CATALOG.workerUrl;
+      const WORKER_BASE = String(WORKER_URL || "").replace(/\/+$/, "");
       const OFFICIAL_URL = CATALOG.officialUrl;
 
       const DEFAULT_AI_PROMPT = [
@@ -1496,12 +1043,13 @@
       ];
 
       /* =====================================================================
-         حالة التطبيق والتخزين المحلّيّ (تقدّم الطالب)
+         حالة التطبيق والتخزين المحلّيّ
          ===================================================================== */
       const state = {
         activeTab: "stages",
         activeCourseId: null,
         activeCourse: null,
+        selectedSchoolGrade: "g12s",
         selectedStageYears: {},
         loadingCourse: false,
         loadError: null,
@@ -1510,7 +1058,7 @@
         openLessons: new Set([1]),
         openApps: new Set([0]),
         quizFilter: "all",
-        quizMode: "ordered", // "ordered" | "random10"
+        quizMode: "ordered",
         quizShuffle: false,
         quizQuestions: [],
         quizIndex: 0,
@@ -1524,69 +1072,132 @@
 
       const loadingPromises = {};
 
-      function getStorageKey(prefix, courseId) {
-        return `ha_platform_${prefix}_${courseId}`;
-      }
-
+      function getStorageKey(prefix, courseId) { return `ha_platform_${prefix}_${courseId}`; }
       function loadCompletedSet(courseId) {
         try {
           const raw = localStorage.getItem(getStorageKey("done", courseId));
           const arr = raw ? JSON.parse(raw) : [];
           return new Set(Array.isArray(arr) ? arr : []);
-        } catch (_) {
-          return new Set();
-        }
+        } catch (_) { return new Set(); }
       }
-
       function saveCompletedSet(courseId, setObj) {
-        try {
-          localStorage.setItem(getStorageKey("done", courseId), JSON.stringify([...setObj]));
-        } catch (_) {}
+        try { localStorage.setItem(getStorageKey("done", courseId), JSON.stringify([...setObj])); } catch (_) {}
       }
-
       function loadBestScore(courseId, filterKey) {
         try {
           const raw = localStorage.getItem(getStorageKey("best", `${courseId}_${filterKey}`));
           return raw ? JSON.parse(raw) : null;
-        } catch (_) {
-          return null;
-        }
+        } catch (_) { return null; }
       }
-
       function saveBestScore(courseId, filterKey, score, total) {
         try {
           const prev = loadBestScore(courseId, filterKey);
           const pct = total > 0 ? Math.round((score / total) * 100) : 0;
           if (!prev || pct > prev.pct || (pct === prev.pct && total > prev.total)) {
-            localStorage.setItem(
-              getStorageKey("best", `${courseId}_${filterKey}`),
-              JSON.stringify({ score, total, pct })
-            );
+            localStorage.setItem(getStorageKey("best", `${courseId}_${filterKey}`), JSON.stringify({ score, total, pct }));
           }
         } catch (_) {}
       }
+
+      /* =====================================================================
+         تهيئة النوافذ المنبثقة (الزائر + الاشتراك + قائمة الدول)
+         ===================================================================== */
+      function fillCountrySelects() {
+        const opts = COUNTRY_CODES.map((c) => `<option value="${c.code}">${c.label}</option>`).join("");
+        document.getElementById("visCountry").innerHTML = opts;
+        document.getElementById("subCountry").innerHTML = opts;
+      }
+
+      function openModal(id) { document.getElementById(id).classList.add("open"); }
+      function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+      document.getElementById("openVisitorModalBtn").addEventListener("click", () => openModal("visitorModal"));
+      document.getElementById("openSubscribeModalBtn").addEventListener("click", () => openModal("subscribeModal"));
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach((bg) => {
+        bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); });
+      });
+
+      document.getElementById("visitorForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("visSubmitBtn");
+        const st = document.getElementById("visStatus");
+        const fullPhone = document.getElementById("visCountry").value + document.getElementById("visPhone").value.trim().replace(/^0+/, "");
+        btn.disabled = true;
+        btn.textContent = "جارٍ الإرسال...";
+        st.className = "modal-status";
+        try {
+          const res = await fetch(`${WORKER_BASE}/api/visitor/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              studentName: document.getElementById("visName").value.trim(),
+              phone: fullPhone,
+              email: document.getElementById("visEmail").value.trim()
+            })
+          });
+          const data = await res.json();
+          st.className = "modal-status " + (data.ok ? "ok" : "err");
+          st.textContent = data.ok ? data.message : (data.error || "تعذّر إرسال الكود.");
+        } catch (_) {
+          st.className = "modal-status err";
+          st.textContent = "تعذّر الاتصال بالخادم. تحقّق من الإنترنت.";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "إرسال كود الزائر إلى بريدي";
+        }
+      });
+
+      document.getElementById("subscribeForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("subSubmitBtn");
+        const st = document.getElementById("subStatus");
+        const fullPhone = document.getElementById("subCountry").value + document.getElementById("subPhone").value.trim().replace(/^0+/, "");
+        const name = document.getElementById("subName").value.trim();
+        const courses = document.getElementById("subCourses").value.trim();
+        btn.disabled = true;
+        btn.textContent = "جارٍ التثبيت...";
+        st.className = "modal-status";
+        try {
+          const res = await fetch(`${WORKER_BASE}/api/subscribe`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              studentName: name,
+              phone: fullPhone,
+              email: document.getElementById("subEmail").value.trim(),
+              courseIds: courses,
+              shamcashRef: document.getElementById("subRef").value.trim()
+            })
+          });
+          const data = await res.json();
+          st.className = "modal-status " + (data.ok ? "ok" : "err");
+          st.textContent = data.ok ? data.message : (data.error || "تعذّر تثبيت الطلب.");
+        } catch (_) {
+          st.className = "modal-status err";
+          st.textContent = "تعذّر الاتصال بالخادم.";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "تثبيت طلب الاشتراك";
+        }
+      });
 
       /* =====================================================================
          أدوات مساعدة آمنة
          ===================================================================== */
       function escapeHtml(str) {
         return String(str == null ? "" : str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       }
 
       function normalizeArabic(text) {
-        return String(text || "")
-          .toLowerCase()
+        return String(text || "").toLowerCase()
           .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-          .replace(/[أإآٱ]/g, "ا")
-          .replace(/ى/g, "ي")
-          .replace(/ة/g, "ه")
-          .replace(/\s+/g, " ")
-          .trim();
+          .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+          .replace(/\s+/g, " ").trim();
       }
 
       function formatSafeMarkdown(raw) {
@@ -1610,29 +1221,15 @@
         const list = [];
         const pushCourseOrBranches = (course, extraContext) => {
           if (Array.isArray(course.branches) && course.branches.length) {
-            course.branches.forEach((branch) => {
-              list.push({
-                ...branch,
-                parentTitle: course.title,
-                ...extraContext
-              });
-            });
+            course.branches.forEach((branch) => list.push({ ...branch, parentTitle: course.title, ...extraContext }));
           } else {
             list.push({ ...course, ...extraContext });
           }
         };
-
         (stage.courses || []).forEach((c) => pushCourseOrBranches(c, {}));
         (stage.years || []).forEach((year) => {
           (year.semesters || []).forEach((sem) => {
-            (sem.courses || []).forEach((c) => {
-              pushCourseOrBranches(c, {
-                yearId: year.id,
-                yearTitle: year.title,
-                semesterId: sem.id,
-                semesterTitle: sem.title
-              });
-            });
+            (sem.courses || []).forEach((c) => pushCourseOrBranches(c, { yearId: year.id, yearTitle: year.title, semesterId: sem.id, semesterTitle: sem.title }));
           });
         });
         return list;
@@ -1640,8 +1237,7 @@
 
       function findCourseMeta(courseId) {
         for (const stage of CATALOG.stages || []) {
-          const courses = collectLaunchableCourses(stage);
-          for (const course of courses) {
+          for (const course of collectLaunchableCourses(stage)) {
             if (course.id === courseId) return { stage, course };
           }
         }
@@ -1650,8 +1246,7 @@
 
       function getFirstLiveCourse() {
         for (const stage of CATALOG.stages || []) {
-          const courses = collectLaunchableCourses(stage);
-          for (const course of courses) {
+          for (const course of collectLaunchableCourses(stage)) {
             if (course.status === "live") return { stage, course };
           }
         }
@@ -1680,22 +1275,17 @@
       }
 
       /* =====================================================================
-         جلب المقرّر من قاعدة البيانات المحميّة (مع بديل احتياطي للملف المحلي)
+         جلب المقرّر من قاعدة البيانات المحميّة
          ===================================================================== */
       function loadCourseScript(courseMeta) {
         const { id, dataFile } = courseMeta;
-        if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) {
-          return Promise.resolve(window.PLATFORM_COURSES[id]);
-        }
+        if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) return Promise.resolve(window.PLATFORM_COURSES[id]);
         if (loadingPromises[id]) return loadingPromises[id];
 
-        const workerBase = String(WORKER_URL || "").replace(/\/+$/, "");
-
         loadingPromises[id] = (async () => {
-          // 1) الجلب من قاعدة البيانات المحميّة على الخادم أوّلًا
-          if (workerBase) {
+          if (WORKER_BASE) {
             try {
-              const res = await fetch(`${workerBase}/api/course?id=${encodeURIComponent(id)}`);
+              const res = await fetch(`${WORKER_BASE}/api/course?id=${encodeURIComponent(id)}`);
               if (res.ok) {
                 const courseObj = await res.json();
                 window.PLATFORM_COURSES[id] = courseObj;
@@ -1704,9 +1294,7 @@
               }
               if (res.status === 401 || res.status === 403) {
                 const errData = await res.json().catch(() => null);
-                const msg =
-                  (errData && (typeof errData.error === "string" ? errData.error : errData.error && errData.error.message)) ||
-                  "هذا المقرّر محميّ؛ يرجى الدخول بكود تفعيل فعّال.";
+                const msg = (errData && (typeof errData.error === "string" ? errData.error : errData.error && errData.error.message)) || "هذا المقرّر محميّ؛ يرجى الدخول بكود تفعيل فعّال.";
                 throw new Error(msg);
               }
             } catch (err) {
@@ -1717,10 +1305,9 @@
             }
           }
 
-          // 2) التحميل الاحتياطيّ من ملفّ dataFile إن وُجد
           if (!dataFile) {
             delete loadingPromises[id];
-            throw new Error("المقرّر غير متاح حاليًّا على الخادم.");
+            throw new Error("المقرّر غير متاح حاليًّا على الخادم.");
           }
 
           return await new Promise((resolve, reject) => {
@@ -1729,11 +1316,8 @@
             script.async = true;
             script.onload = () => {
               delete loadingPromises[id];
-              if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) {
-                resolve(window.PLATFORM_COURSES[id]);
-              } else {
-                reject(new Error(`تمّ تحميل الملف ${dataFile} لكن لم يُعثر على بيانات المقرّر بداخله.`));
-              }
+              if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) resolve(window.PLATFORM_COURSES[id]);
+              else reject(new Error(`تمّ تحميل الملف ${dataFile} لكن لم يُعثر على بيانات المقرّر بداخله.`));
             };
             script.onerror = () => {
               delete loadingPromises[id];
@@ -1791,25 +1375,15 @@
         }
       }
 
-      /* =====================================================================
-         التنقل بين التبويبات
-         ===================================================================== */
       function switchTab(tabName) {
         state.activeTab = tabName;
-        document.querySelectorAll(".tab-btn").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.tab === tabName);
-        });
-        document.querySelectorAll(".tab-panel").forEach((panel) => {
-          panel.classList.toggle("active", panel.id === `tab-${tabName}`);
-        });
+        document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
+        document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `tab-${tabName}`));
         updateHash();
 
         if ((tabName === "lessons" || tabName === "quizzes") && !state.activeCourse && !state.loadingCourse) {
           const first = getFirstLiveCourse();
-          if (first) {
-            openCourse(first.course.id, tabName);
-            return;
-          }
+          if (first) { openCourse(first.course.id, tabName); return; }
         }
         if (tabName === "lessons") renderLessonsView();
         if (tabName === "quizzes") renderQuizzesView();
@@ -1817,15 +1391,63 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-      });
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
       document.getElementById("backToPortalBtn").addEventListener("click", () => switchTab("stages"));
       document.getElementById("siteTitle").addEventListener("click", () => switchTab("stages"));
 
       /* =====================================================================
-         1. عرض بوابة المنصة الشاملة (المراحل والمقرّرات والسنوات الجامعيّة)
+         1. عرض الصفوف المدرسيّة الـ 15 وبوابة المراحل الشاملة
          ===================================================================== */
+      function renderSchoolStages() {
+        const host = document.getElementById("schoolStagesHost");
+        const activeGrade = SCHOOL_CURRICULUM.find((g) => g.id === state.selectedSchoolGrade) || SCHOOL_CURRICULUM[0];
+
+        host.innerHTML = `
+          <div class="stage-block">
+            <div class="stage-header">
+              <span class="stage-icon">🏫</span>
+              <h3>المراحل المدرسيّة (من الصفّ الأوّل إلى البكالوريا)</h3>
+            </div>
+            <p class="stage-desc">اختر صفّك الدراسيّ لاستعراض الموادّ الداخلة في الامتحان:</p>
+            <div class="school-grades-tabs">
+              ${SCHOOL_CURRICULUM.map((g) => `
+                <button type="button" class="grade-tab-btn ${g.id === activeGrade.id ? "active" : ""}" data-school-grade="${g.id}">
+                  ${escapeHtml(g.name)}
+                </button>
+              `).join("")}
+            </div>
+            <div class="uni-semester-block">
+              <div class="uni-semester-head">
+                <div class="uni-semester-title">
+                  <span class="uni-semester-dot"></span>
+                  <span>موادّ ${escapeHtml(activeGrade.name)}</span>
+                </div>
+                <span class="uni-semester-count">${activeGrade.subjects.length} موادّ</span>
+              </div>
+              <div class="courses-grid">
+                ${activeGrade.subjects.map((subj) => `
+                  <article class="course-card soon">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                      <span class="level-tag">قريبًا</span>
+                      <span class="meta-badge">${escapeHtml(activeGrade.name)}</span>
+                    </div>
+                    <h4>${escapeHtml(subj)}</h4>
+                    <p>شروحات ومكثّفات واختبارات تفاعليّة لمادّة ${escapeHtml(subj)}.</p>
+                  </article>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+
+        host.querySelectorAll("[data-school-grade]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedSchoolGrade = btn.dataset.schoolGrade;
+            renderSchoolStages();
+          });
+        });
+      }
+
       function renderCourseCard(course) {
         if (Array.isArray(course.branches) && course.branches.length) {
           const hasLiveBranch = course.branches.some((b) => b.status === "live");
@@ -1833,7 +1455,7 @@
             <article class="course-card elective">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <span class="level-tag elective">اختياري • فرعان</span>
-                ${hasLiveBranch ? `<span class="level-tag live">متاح جزئيًّا</span>` : `<span class="level-tag">قريبًا</span>`}
+                ${hasLiveBranch ? `<span class="level-tag live">متاح جزئيًّا</span>` : `<span class="level-tag">قريبًا</span>`}
               </div>
               <h4>${escapeHtml(course.title)}</h4>
               <p>${escapeHtml(course.summary || "")}</p>
@@ -1841,19 +1463,9 @@
                 ${course.branches.map((branch) => {
                   const isBranchLive = branch.status === "live";
                   if (isBranchLive) {
-                    return `
-                      <button type="button" class="elective-branch-item live" data-open-course="${escapeHtml(branch.id)}">
-                        <span>${escapeHtml(branch.title)}</span>
-                        <span class="elective-branch-status">افتح ←</span>
-                      </button>
-                    `;
+                    return `<button type="button" class="elective-branch-item live" data-open-course="${escapeHtml(branch.id)}"><span>${escapeHtml(branch.title)}</span><span class="elective-branch-status">افتح ←</span></button>`;
                   }
-                  return `
-                    <div class="elective-branch-item soon">
-                      <span>${escapeHtml(branch.title)}</span>
-                      <span class="elective-branch-status">قريبًا</span>
-                    </div>
-                  `;
+                  return `<div class="elective-branch-item soon"><span>${escapeHtml(branch.title)}</span><span class="elective-branch-status">قريبًا</span></div>`;
                 }).join("")}
               </div>
             </article>
@@ -1887,14 +1499,7 @@
                 const isSelected = year.id === activeYear.id;
                 const totalCourses = (year.semesters || []).reduce((sum, s) => sum + (s.courses || []).length, 0);
                 return `
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="${isSelected}"
-                    class="uni-year-btn ${isSelected ? "active" : ""}"
-                    data-stage-id="${escapeHtml(stage.id)}"
-                    data-year-id="${escapeHtml(year.id)}"
-                  >
+                  <button type="button" role="tab" aria-selected="${isSelected}" class="uni-year-btn ${isSelected ? "active" : ""}" data-stage-id="${escapeHtml(stage.id)}" data-year-id="${escapeHtml(year.id)}">
                     <span class="uni-year-title">${escapeHtml(year.title)}</span>
                     <span class="uni-year-sub">فصلان • ${totalCourses} مقرّرات</span>
                   </button>
@@ -1921,11 +1526,7 @@
           return yearTabsHtml + semestersHtml;
         }
 
-        return `
-          <div class="courses-grid">
-            ${(stage.courses || []).map((course) => renderCourseCard(course)).join("")}
-          </div>
-        `;
+        return `<div class="courses-grid">${(stage.courses || []).map((course) => renderCourseCard(course)).join("")}</div>`;
       }
 
       function renderPortal() {
@@ -1946,15 +1547,10 @@
               <span class="level-tag live">متاح الآن • المقرّر التأسيسيّ</span>
               <h2>${escapeHtml(c.title)}</h2>
               <p>${escapeHtml(c.summary)}</p>
-              <div class="badges-row">
-                ${(c.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}
-              </div>
+              <div class="badges-row">${(c.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}</div>
               ${doneCount > 0 ? `
                 <div class="progress-wrap">
-                  <div class="progress-meta">
-                    <span>تقدّمك المحفوظ في هذا المقرّر</span>
-                    <span>${doneCount} / ${totalLessons} درسًا (${pct}%)</span>
-                  </div>
+                  <div class="progress-meta"><span>تقدّمك المحفوظ في هذا المقرّر</span><span>${doneCount} / ${totalLessons} درسًا (${pct}%)</span></div>
                   <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
                 </div>
               ` : ""}
@@ -1974,6 +1570,8 @@
         } else {
           heroEl.innerHTML = "";
         }
+
+        renderSchoolStages();
 
         gridEl.innerHTML = (CATALOG.stages || []).map((stage) => `
           <div class="stage-block" data-stage-block="${escapeHtml(stage.id)}">
@@ -1998,10 +1596,7 @@
           el.addEventListener("click", () => openCourse(cid, "lessons"));
           if (el.tagName !== "BUTTON") {
             el.addEventListener("keydown", (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                openCourse(cid, "lessons");
-              }
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCourse(cid, "lessons"); }
             });
           }
         });
@@ -2013,25 +1608,14 @@
       function renderLessonsView() {
         const mount = document.getElementById("lessonsMount");
 
-        if (state.loadingCourse) {
-          mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل دروس المقرّر... لحظات فقط.</div>`;
-          return;
-        }
+        if (state.loadingCourse) { mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل دروس المقرّر... لحظات فقط.</div>`; return; }
         if (state.loadError) {
-          mount.innerHTML = `
-            <div class="empty-state">
-              <p style="margin-bottom:10px; color:var(--err-ink); font-weight:700;">${escapeHtml(state.loadError)}</p>
-              <button type="button" class="btn btn-primary" id="retryLoadCourseBtn">العودة إلى بوابة المراحل</button>
-            </div>
-          `;
+          mount.innerHTML = `<div class="empty-state"><p style="margin-bottom:10px; color:var(--err-ink); font-weight:700;">${escapeHtml(state.loadError)}</p><button type="button" class="btn btn-primary" id="retryLoadCourseBtn">العودة إلى بوابة المراحل</button></div>`;
           document.getElementById("retryLoadCourseBtn").addEventListener("click", () => switchTab("stages"));
           return;
         }
         const course = state.activeCourse;
-        if (!course) {
-          mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`;
-          return;
-        }
+        if (!course) { mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`; return; }
 
         const doneSet = loadCompletedSet(course.id);
         const totalLessons = course.lessons.length;
@@ -2044,26 +1628,18 @@
               <h2 class="section-title">${escapeHtml(course.title)}</h2>
               <span class="level-tag">${totalLessons} درسًا • ${(course.axes || []).length} محورًا</span>
             </div>
-
             <div class="progress-wrap" style="margin-bottom:14px;">
-              <div class="progress-meta">
-                <span>تقدّم المذاكرة</span>
-                <span id="courseProgressLabel">${doneCount} / ${totalLessons} درسًا (${donePct}%)</span>
-              </div>
+              <div class="progress-meta"><span>تقدّم المذاكرة</span><span id="courseProgressLabel">${doneCount} / ${totalLessons} درسًا (${donePct}%)</span></div>
               <div class="progress-track"><div id="courseProgressFill" class="progress-fill" style="width:${donePct}%"></div></div>
             </div>
-
             <div class="search-box">
-              <input type="search" id="searchInput" class="search-input" value="${escapeHtml(state.searchQuery)}" placeholder="ابحث عن قاعدة أو مثال أو مصطلح (مثال: رُبّ، أيّان، بدل اشتمال، نعت)..." />
+              <input type="search" id="searchInput" class="search-input" value="${escapeHtml(state.searchQuery)}" placeholder="ابحث عن قاعدة أو مثال أو مصطلح..." />
               <select id="axisSelect" class="axis-select" aria-label="تصفية حسب المحور">
                 <option value="all">جميع المحاور (${(course.axes || []).length})</option>
-                ${(course.axes || []).map((a) => `
-                  <option value="${a.id}" ${String(state.selectedAxis) === String(a.id) ? "selected" : ""}>${escapeHtml(a.title)}</option>
-                `).join("")}
+                ${(course.axes || []).map((a) => `<option value="${a.id}" ${String(state.selectedAxis) === String(a.id) ? "selected" : ""}>${escapeHtml(a.title)}</option>`).join("")}
               </select>
               <button type="button" id="clearSearchBtn" class="btn">مسح</button>
             </div>
-
             <div class="toolbar">
               <span id="searchCount"></span>
               <div class="toolbar-actions">
@@ -2071,66 +1647,38 @@
                 <button type="button" id="collapseAllBtn" class="btn">طيّ الكل</button>
               </div>
             </div>
-
             <div class="jump-links">
               <a href="#lessonsListAnchor" class="chip" style="text-decoration:none;">الدروس</a>
               <a href="#appsSectionAnchor" class="chip" style="text-decoration:none;">التطبيقات المحلولة (${(course.applications || []).length})</a>
               <a href="#faqSectionAnchor" class="chip" style="text-decoration:none;">الأسئلة السريعة (${(course.faqs || []).length})</a>
             </div>
           </div>
-
           <div id="lessonsListAnchor"></div>
           <div id="lessonsList"></div>
-
           <div id="appsSectionAnchor"></div>
           <div id="appsSection" class="card">
-            <div class="section-head">
-              <h2 class="section-title">التطبيقات المحلولة</h2>
-              <span class="level-tag">نماذج تدريبيّة كاملة</span>
-            </div>
+            <div class="section-head"><h2 class="section-title">التطبيقات المحلولة</h2><span class="level-tag">نماذج تدريبيّة كاملة</span></div>
             <div id="appsList"></div>
           </div>
-
           <div id="faqSectionAnchor"></div>
           <div id="faqSection" class="card">
-            <div class="section-head">
-              <h2 class="section-title">الأسئلة السريعة (س وج)</h2>
-              <span class="level-tag">إجابات فورية جاهزة</span>
-            </div>
+            <div class="section-head"><h2 class="section-title">الأسئلة السريعة (س وج)</h2><span class="level-tag">إجابات فورية جاهزة</span></div>
             <div id="faqList"></div>
           </div>
         `;
 
         const searchInput = document.getElementById("searchInput");
         const axisSelect = document.getElementById("axisSelect");
-
-        searchInput.addEventListener("input", () => {
-          state.searchQuery = searchInput.value;
-          renderFilteredCourseContent();
-        });
-        axisSelect.addEventListener("change", () => {
-          state.selectedAxis = axisSelect.value === "all" ? "all" : Number(axisSelect.value);
-          renderFilteredCourseContent();
-        });
+        searchInput.addEventListener("input", () => { state.searchQuery = searchInput.value; renderFilteredCourseContent(); });
+        axisSelect.addEventListener("change", () => { state.selectedAxis = axisSelect.value === "all" ? "all" : Number(axisSelect.value); renderFilteredCourseContent(); });
         document.getElementById("clearSearchBtn").addEventListener("click", () => {
-          state.searchQuery = "";
-          state.selectedAxis = "all";
-          searchInput.value = "";
-          axisSelect.value = "all";
-          renderFilteredCourseContent();
-          searchInput.focus();
+          state.searchQuery = ""; state.selectedAxis = "all"; searchInput.value = ""; axisSelect.value = "all"; renderFilteredCourseContent(); searchInput.focus();
         });
         document.getElementById("expandAllBtn").addEventListener("click", () => {
-          document.querySelectorAll("#lessonsList .lesson-card").forEach((c) => {
-            state.openLessons.add(Number(c.dataset.lessonId));
-          });
+          document.querySelectorAll("#lessonsList .lesson-card").forEach((c) => state.openLessons.add(Number(c.dataset.lessonId)));
           renderFilteredCourseContent();
         });
-        document.getElementById("collapseAllBtn").addEventListener("click", () => {
-          state.openLessons.clear();
-          renderFilteredCourseContent();
-        });
-
+        document.getElementById("collapseAllBtn").addEventListener("click", () => { state.openLessons.clear(); renderFilteredCourseContent(); });
         renderFilteredCourseContent();
       }
 
@@ -2163,38 +1711,21 @@
         });
 
         const filteredApps = (course.applications || []).filter((app) => {
-          if (axisFilter !== "all" && !normQ) return true;
           if (!normQ) return true;
           const hay = [app.axisLabel, app.title, app.prompt, ...(app.items || [])].join(" ");
           return normalizeArabic(hay).includes(normQ);
         });
 
-        const filteredFaqs = (course.faqs || []).filter((item) => {
-          if (!normQ) return true;
-          return normalizeArabic(item.q + " " + item.a).includes(normQ);
-        });
+        const filteredFaqs = (course.faqs || []).filter((item) => !normQ || normalizeArabic(item.q + " " + item.a).includes(normQ));
 
-        if (normQ || axisFilter !== "all") {
-          countEl.textContent = `الظاهر: ${filteredLessons.length} درس، ${filteredApps.length} تطبيق، ${filteredFaqs.length} سؤال سريع.`;
-        } else {
-          countEl.textContent = `عرض جميع الدروس (${(course.lessons || []).length}) والتطبيقات (${(course.applications || []).length}) والأسئلة السريعة (${(course.faqs || []).length}).`;
-        }
+        countEl.textContent = (normQ || axisFilter !== "all")
+          ? `الظاهر: ${filteredLessons.length} درس، ${filteredApps.length} تطبيق، ${filteredFaqs.length} سؤال سريع.`
+          : `عرض جميع الدروس (${(course.lessons || []).length}) والتطبيقات (${(course.applications || []).length}) والأسئلة السريعة (${(course.faqs || []).length}).`;
 
         if (filteredLessons.length === 0 && filteredApps.length === 0 && filteredFaqs.length === 0) {
-          lessonsListEl.innerHTML = `
-            <div class="empty-state">
-              <p style="margin-bottom: 12px;">لم نجد نتيجة مطابقة لـ <strong>«${escapeHtml(state.searchQuery)}»</strong> داخل هذا المقرّر.</p>
-              <button type="button" class="btn btn-primary" id="askAiFromSearchBtn">اسأل المساعد الذكيّ عن «${escapeHtml(state.searchQuery)}»</button>
-            </div>
-          `;
+          lessonsListEl.innerHTML = `<div class="empty-state"><p style="margin-bottom: 12px;">لم نجد نتيجة مطابقة لـ <strong>«${escapeHtml(state.searchQuery)}»</strong> داخل هذا المقرّر.</p><button type="button" class="btn btn-primary" id="askAiFromSearchBtn">اسأل المساعد الذكيّ عن «${escapeHtml(state.searchQuery)}»</button></div>`;
           const askBtn = document.getElementById("askAiFromSearchBtn");
-          if (askBtn) {
-            askBtn.addEventListener("click", () => {
-              switchTab("ai");
-              document.getElementById("chatInput").value = state.searchQuery;
-              document.getElementById("chatInput").focus();
-            });
-          }
+          if (askBtn) askBtn.addEventListener("click", () => { switchTab("ai"); document.getElementById("chatInput").value = state.searchQuery; document.getElementById("chatInput").focus(); });
           appsSectionEl.style.display = "none";
           faqSectionEl.style.display = "none";
           return;
@@ -2206,16 +1737,8 @@
           if (lesson.axisId !== lastAxisId) {
             lastAxisId = lesson.axisId;
             const ax = axisMap[lesson.axisId];
-            if (ax) {
-              html += `
-                <div class="axis-group-header">
-                  <h3>${escapeHtml(ax.title)}</h3>
-                  <p>${escapeHtml(ax.subtitle || "")}</p>
-                </div>
-              `;
-            }
+            if (ax) html += `<div class="axis-group-header"><h3>${escapeHtml(ax.title)}</h3><p>${escapeHtml(ax.subtitle || "")}</p></div>`;
           }
-
           const isOpen = normQ ? true : state.openLessons.has(lesson.id);
           const isDone = doneSet.has(lesson.id);
 
@@ -2223,14 +1746,8 @@
             <div class="table-wrap">
               ${tbl.caption ? `<div class="table-caption">${escapeHtml(tbl.caption)}</div>` : ""}
               <table class="data-table">
-                <thead>
-                  <tr>${(tbl.headers || []).map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>
-                </thead>
-                <tbody>
-                  ${(tbl.rows || []).map((row) => `
-                    <tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>
-                  `).join("")}
-                </tbody>
+                <thead><tr>${(tbl.headers || []).map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+                <tbody>${(tbl.rows || []).map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody>
               </table>
             </div>
           `).join("");
@@ -2240,20 +1757,8 @@
               <div class="example-sentence">${escapeHtml(ex.sentence)}</div>
               <div class="table-wrap" style="margin:0; border:none; background:transparent;">
                 <table class="irab-table">
-                  <thead>
-                    <tr>
-                      <th>الكلمة / التركيب</th>
-                      <th>التحليل والإعراب</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${(ex.rows || []).map(([w, p]) => `
-                      <tr>
-                        <td class="irab-word">${escapeHtml(w)}</td>
-                        <td>${escapeHtml(p)}</td>
-                      </tr>
-                    `).join("")}
-                  </tbody>
+                  <thead><tr><th>الكلمة / التركيب</th><th>التحليل والإعراب</th></tr></thead>
+                  <tbody>${(ex.rows || []).map(([w, p]) => `<tr><td class="irab-word">${escapeHtml(w)}</td><td>${escapeHtml(p)}</td></tr>`).join("")}</tbody>
                 </table>
               </div>
             </div>
@@ -2273,22 +1778,14 @@
               </button>
               <div class="lesson-body">
                 <div class="sub-heading">القواعد الأساسية</div>
-                <ul class="rules-list">
-                  ${(lesson.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
-                </ul>
+                <ul class="rules-list">${(lesson.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
                 ${tablesHtml ? `<div class="sub-heading">لوحة مقارنة وتنظيم</div>${tablesHtml}` : ""}
                 ${examplesHtml ? `<div class="sub-heading">أمثلة محلولة بالإعراب</div>${examplesHtml}` : ""}
                 ${lesson.note ? `<div class="teacher-note"><strong>مفتاح الأستاذ:</strong> ${escapeHtml(lesson.note)}</div>` : ""}
                 <div class="lesson-actions">
-                  <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${lesson.id}">
-                    ${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}
-                  </button>
-                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${lesson.axisId}">
-                    اختبر نفسك في هذا المحور
-                  </button>
-                  <button type="button" class="btn btn-gold go-ai-btn" data-lesson-title="${escapeHtml(lesson.title)}">
-                    اسأل المساعد الذكيّ
-                  </button>
+                  <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${lesson.id}">${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}</button>
+                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${lesson.axisId}">اختبر نفسك في هذا المحور</button>
+                  <button type="button" class="btn btn-gold go-ai-btn" data-lesson-title="${escapeHtml(lesson.title)}">اسأل المساعد الذكيّ</button>
                 </div>
               </div>
             </article>
@@ -2304,8 +1801,7 @@
             const nowOpen = !card.classList.contains("open");
             card.classList.toggle("open", nowOpen);
             btn.setAttribute("aria-expanded", String(nowOpen));
-            if (nowOpen) state.openLessons.add(id);
-            else state.openLessons.delete(id);
+            if (nowOpen) state.openLessons.add(id); else state.openLessons.delete(id);
           });
         });
 
@@ -2313,8 +1809,7 @@
           btn.addEventListener("click", () => {
             const id = Number(btn.dataset.lessonDone);
             const set = loadCompletedSet(course.id);
-            if (set.has(id)) set.delete(id);
-            else set.add(id);
+            if (set.has(id)) set.delete(id); else set.add(id);
             saveCompletedSet(course.id, set);
             const pct = course.lessons.length ? Math.round((set.size / course.lessons.length) * 100) : 0;
             const lbl = document.getElementById("courseProgressLabel");
@@ -2327,109 +1822,63 @@
         });
 
         lessonsListEl.querySelectorAll(".go-axis-quiz-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const axisId = Number(btn.dataset.axisFilter);
-            initQuizFilter(axisId, "ordered", false);
-            switchTab("quizzes");
-          });
+          btn.addEventListener("click", () => { initQuizFilter(Number(btn.dataset.axisFilter), "ordered", false); switchTab("quizzes"); });
         });
 
         lessonsListEl.querySelectorAll(".go-ai-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const title = btn.dataset.lessonTitle;
             switchTab("ai");
             const input = document.getElementById("chatInput");
-            input.value = `أريد تدريبًا إضافيًّا مبسّطًا مع الإعراب على درس: ${title}`;
+            input.value = `أريد تدريبًا إضافيًّا مبسّطًا مع الإعراب على درس: ${btn.dataset.lessonTitle}`;
             input.focus();
           });
         });
 
-        // التطبيقات المحلولة
-        if (filteredApps.length > 0 && axisFilter === "all") {
+        if ((filteredApps.length > 0 && axisFilter === "all") || (normQ && filteredApps.length > 0)) {
           appsSectionEl.style.display = "block";
           appsListEl.innerHTML = filteredApps.map((app) => `
             <div class="app-card">
               <div class="app-meta">${escapeHtml(app.axisLabel || "")}</div>
               <div class="app-title">${escapeHtml(app.title)}</div>
               <div class="app-prompt">${escapeHtml(app.prompt)}</div>
-              <ul class="rules-list">
-                ${(app.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join("")}
-              </ul>
+              <ul class="rules-list">${(app.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join("")}</ul>
             </div>
           `).join("");
         } else {
-          appsSectionEl.style.display = normQ && filteredApps.length > 0 ? "block" : "none";
-          if (normQ && filteredApps.length > 0) {
-            appsListEl.innerHTML = filteredApps.map((app) => `
-              <div class="app-card">
-                <div class="app-meta">${escapeHtml(app.axisLabel || "")}</div>
-                <div class="app-title">${escapeHtml(app.title)}</div>
-                <div class="app-prompt">${escapeHtml(app.prompt)}</div>
-                <ul class="rules-list">
-                  ${(app.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join("")}
-                </ul>
-              </div>
-            `).join("");
-          }
+          appsSectionEl.style.display = "none";
         }
 
-        // الأسئلة السريعة
         if (filteredFaqs.length > 0) {
           faqSectionEl.style.display = "block";
-          faqListEl.innerHTML = filteredFaqs.map((item) => `
-            <div class="faq-item">
-              <div class="faq-q">س: ${escapeHtml(item.q)}</div>
-              <div class="faq-a">ج: ${escapeHtml(item.a)}</div>
-            </div>
-          `).join("");
+          faqListEl.innerHTML = filteredFaqs.map((item) => `<div class="faq-item"><div class="faq-q">س: ${escapeHtml(item.q)}</div><div class="faq-a">ج: ${escapeHtml(item.a)}</div></div>`).join("");
         } else {
           faqSectionEl.style.display = "none";
         }
       }
 
       /* =====================================================================
-         3. الاختبارات التفاعلية (شامل / عشوائي 10 / حسب المحور + مراجعة الأخطاء)
+         3. الاختبارات التفاعلية
          ===================================================================== */
       function initQuizFilter(filterVal, mode = "ordered", shuffle = false) {
         const course = state.activeCourse;
         if (!course) return;
         const allQ = course.quizzes || [];
-
-        state.quizFilter = filterVal;
-        state.quizMode = mode;
-        state.quizShuffle = shuffle;
-
-        let list = [];
-        if (mode === "random10") {
-          list = shuffleArray(allQ).slice(0, Math.min(10, allQ.length));
-        } else {
-          list = filterVal === "all" ? [...allQ] : allQ.filter((q) => q.axisId === filterVal);
-          if (shuffle) list = shuffleArray(list);
-        }
-
-        state.quizQuestions = list;
-        state.quizIndex = 0;
-        state.quizScore = 0;
-        state.quizAnswered = false;
-        state.quizWrongLog = [];
+        state.quizFilter = filterVal; state.quizMode = mode; state.quizShuffle = shuffle;
+        let list = mode === "random10"
+          ? shuffleArray(allQ).slice(0, Math.min(10, allQ.length))
+          : (filterVal === "all" ? [...allQ] : allQ.filter((q) => q.axisId === filterVal));
+        if (mode !== "random10" && shuffle) list = shuffleArray(list);
+        state.quizQuestions = list; state.quizIndex = 0; state.quizScore = 0; state.quizAnswered = false; state.quizWrongLog = [];
       }
 
       function renderQuizzesView() {
         const mount = document.getElementById("quizzesMount");
-        if (state.loadingCourse) {
-          mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل بنك الاختبارات...</div>`;
-          return;
-        }
-        if (state.loadError || !state.activeCourse) {
-          mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`;
-          return;
-        }
+        if (state.loadingCourse) { mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل بنك الاختبارات...</div>`; return; }
+        if (state.loadError || !state.activeCourse) { mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`; return; }
 
         const course = state.activeCourse;
         const allQ = course.quizzes || [];
-        if (state.quizQuestions.length === 0 && allQ.length > 0) {
-          initQuizFilter("all", "ordered", false);
-        }
+        if (state.quizQuestions.length === 0 && allQ.length > 0) initQuizFilter("all", "ordered", false);
 
         const axisCounts = {};
         allQ.forEach((q) => { axisCounts[q.axisId] = (axisCounts[q.axisId] || 0) + 1; });
@@ -2437,9 +1886,7 @@
         const chipsHtml = [
           `<button type="button" class="chip ${state.quizMode === "ordered" && state.quizFilter === "all" ? "active" : ""}" data-qfilter="all" data-qmode="ordered">اختبار شامل (${allQ.length})</button>`,
           `<button type="button" class="chip ${state.quizMode === "random10" ? "active" : ""}" data-qfilter="all" data-qmode="random10">⚡ تحدٍّ عشوائي سريع (10)</button>`,
-          ...(course.axes || [])
-            .filter((a) => axisCounts[a.id])
-            .map((a) => `<button type="button" class="chip ${state.quizMode === "ordered" && state.quizFilter === a.id ? "active" : ""}" data-qfilter="${a.id}" data-qmode="ordered">محور ${a.id} (${axisCounts[a.id]})</button>`)
+          ...(course.axes || []).filter((a) => axisCounts[a.id]).map((a) => `<button type="button" class="chip ${state.quizMode === "ordered" && state.quizFilter === a.id ? "active" : ""}" data-qfilter="${a.id}" data-qmode="ordered">محور ${a.id} (${axisCounts[a.id]})</button>`)
         ].join("");
 
         const filterKey = state.quizMode === "random10" ? "random10" : String(state.quizFilter);
@@ -2448,44 +1895,25 @@
 
         mount.innerHTML = `
           <div class="card">
-            <div class="section-head">
-              <h2 class="section-title">الاختبارات التفاعلية — ${escapeHtml(course.shortTitle || course.title)}</h2>
-              <span class="level-tag">تصحيح وتوضيح فوري • بلا حدّ</span>
-            </div>
-
+            <div class="section-head"><h2 class="section-title">الاختبارات التفاعلية — ${escapeHtml(course.shortTitle || course.title)}</h2><span class="level-tag">تصحيح وتوضيح فوري • بلا حدّ</span></div>
             <div id="quizFilters" class="filter-chips">${chipsHtml}</div>
-
             <div class="toolbar">
               <span id="quizBestLabel">${best ? `أعلى نتيجة مسجّلة: ${best.score} / ${best.total} (${best.pct}%)` : "لا توجد نتيجة سابقة لهذا الاختبار."}</span>
               <button type="button" class="btn" id="shuffleQuizBtn">🔀 خلط الترتيب وإعادة</button>
             </div>
-
-            <div class="quiz-stats">
-              <span id="quizProgressText"></span>
-              <span id="quizScoreText"></span>
-            </div>
-            <div class="progress-track">
-              <div id="quizProgressFill" class="progress-fill"></div>
-            </div>
+            <div class="quiz-stats"><span id="quizProgressText"></span><span id="quizScoreText"></span></div>
+            <div class="progress-track"><div id="quizProgressFill" class="progress-fill"></div></div>
           </div>
-
           <div id="quizCardHost"></div>
         `;
 
         mount.querySelectorAll("[data-qfilter]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const mode = btn.dataset.qmode;
-            const val = btn.dataset.qfilter === "all" ? "all" : Number(btn.dataset.qfilter);
-            initQuizFilter(val, mode, false);
+            initQuizFilter(btn.dataset.qfilter === "all" ? "all" : Number(btn.dataset.qfilter), btn.dataset.qmode, false);
             renderQuizzesView();
           });
         });
-
-        document.getElementById("shuffleQuizBtn").addEventListener("click", () => {
-          initQuizFilter(state.quizFilter, state.quizMode, true);
-          renderQuizzesView();
-        });
-
+        document.getElementById("shuffleQuizBtn").addEventListener("click", () => { initQuizFilter(state.quizFilter, state.quizMode, true); renderQuizzesView(); });
         renderQuizCard(total);
       }
 
@@ -2496,10 +1924,7 @@
         const scoreText = document.getElementById("quizScoreText");
         const fill = document.getElementById("quizProgressFill");
 
-        if (total === 0) {
-          host.innerHTML = `<div class="empty-state">لا توجد أسئلة متاحة لهذا التصنيف.</div>`;
-          return;
-        }
+        if (total === 0) { host.innerHTML = `<div class="empty-state">لا توجد أسئلة متاحة لهذا التصنيف.</div>`; return; }
 
         if (state.quizIndex >= total) {
           const pct = Math.round((state.quizScore / total) * 100);
@@ -2513,25 +1938,11 @@
           scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
           fill.style.width = "100%";
 
-          const remark = pct >= 85
-            ? "أداء متميّز! إتقانك لهذا القسم عالٍ جدًّا."
-            : pct >= 60
-              ? "نتيجة جيّدة جدًّا! راجع الأخطاء أدناه وأعد المحاولة لتصل إلى الإتقان الكامل."
-              : "بداية موفّقة؛ يُنصح بمراجعة الدروس والشروحات ثمّ إعادة الاختبار.";
-
+          const remark = pct >= 85 ? "أداء متميّز! إتقانك لهذا القسم عالٍ جدًّا." : pct >= 60 ? "نتيجة جيّدة جدًّا! راجع الأخطاء أدناه وأعد المحاولة لتصل إلى الإتقان الكامل." : "بداية موفّقة؛ يُنصح بمراجعة الدروس والشروحات ثمّ إعادة الاختبار.";
           const wrongHtml = state.quizWrongLog.length ? `
             <div class="card">
-              <div class="section-head">
-                <h3 class="section-title" style="font-size:1.25rem;">مراجعة الأسئلة التي أخطأت فيها (${state.quizWrongLog.length})</h3>
-              </div>
-              ${state.quizWrongLog.map((w, idx) => `
-                <div class="review-item">
-                  <div><strong>${idx + 1}. ${escapeHtml(w.question)}</strong></div>
-                  <div style="color:var(--err-ink);">إجابتك: ${escapeHtml(w.chosenText)}</div>
-                  <div style="color:var(--ok-ink);">الصواب: <strong>${escapeHtml(w.correctText)}</strong></div>
-                  <div style="margin-top:4px; color:var(--ink);">${escapeHtml(w.explanation)}</div>
-                </div>
-              `).join("")}
+              <div class="section-head"><h3 class="section-title" style="font-size:1.25rem;">مراجعة الأسئلة التي أخطأت فيها (${state.quizWrongLog.length})</h3></div>
+              ${state.quizWrongLog.map((w, idx) => `<div class="review-item"><div><strong>${idx + 1}. ${escapeHtml(w.question)}</strong></div><div style="color:var(--err-ink);">إجابتك: ${escapeHtml(w.chosenText)}</div><div style="color:var(--ok-ink);">الصواب: <strong>${escapeHtml(w.correctText)}</strong></div><div style="margin-top:4px; color:var(--ink);">${escapeHtml(w.explanation)}</div></div>`).join("")}
             </div>
           ` : "";
 
@@ -2548,14 +1959,8 @@
             </div>
             ${wrongHtml}
           `;
-          document.getElementById("retryQuizBtn").addEventListener("click", () => {
-            initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle);
-            renderQuizzesView();
-          });
-          document.getElementById("randomSprintBtn").addEventListener("click", () => {
-            initQuizFilter("all", "random10", true);
-            renderQuizzesView();
-          });
+          document.getElementById("retryQuizBtn").addEventListener("click", () => { initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle); renderQuizzesView(); });
+          document.getElementById("randomSprintBtn").addEventListener("click", () => { initQuizFilter("all", "random10", true); renderQuizzesView(); });
           document.getElementById("backToLessonsBtn").addEventListener("click", () => switchTab("lessons"));
           return;
         }
@@ -2573,17 +1978,11 @@
           <div class="quiz-question-card">
             <div class="quiz-q-meta">${escapeHtml(lessonLabel)}</div>
             <div class="quiz-q-text">${escapeHtml(q.question)}</div>
-            <div class="quiz-options">
-              ${q.options.map((opt, i) => `
-                <button type="button" class="option-btn" data-index="${i}">${escapeHtml(opt)}</button>
-              `).join("")}
-            </div>
+            <div class="quiz-options">${q.options.map((opt, i) => `<button type="button" class="option-btn" data-index="${i}">${escapeHtml(opt)}</button>`).join("")}</div>
             <div id="quizFeedback" class="feedback-box"></div>
             <div class="quiz-footer">
               <button type="button" class="btn" id="restartQuizSmallBtn">إعادة من البداية</button>
-              <button type="button" class="btn btn-primary" id="nextQuestionBtn" style="display:none;">
-                ${state.quizIndex + 1 === total ? "عرض النتيجة النهائية" : "السؤال التالي ←"}
-              </button>
+              <button type="button" class="btn btn-primary" id="nextQuestionBtn" style="display:none;">${state.quizIndex + 1 === total ? "عرض النتيجة النهائية" : "السؤال التالي ←"}</button>
             </div>
           </div>
         `;
@@ -2610,12 +2009,7 @@
               feedbackEl.className = "feedback-box ok";
               feedbackEl.innerHTML = `<strong>إجابة صحيحة!</strong> ${escapeHtml(q.explanation)}`;
             } else {
-              state.quizWrongLog.push({
-                question: q.question,
-                chosenText: q.options[chosen],
-                correctText: q.options[q.correct],
-                explanation: q.explanation
-              });
+              state.quizWrongLog.push({ question: q.question, chosenText: q.options[chosen], correctText: q.options[q.correct], explanation: q.explanation });
               feedbackEl.className = "feedback-box err";
               feedbackEl.innerHTML = `<strong>إجابة غير دقيقة.</strong> الصواب: <strong>${escapeHtml(q.options[q.correct])}</strong>.<br />${escapeHtml(q.explanation)}`;
             }
@@ -2626,18 +2020,12 @@
           });
         });
 
-        nextBtn.addEventListener("click", () => {
-          state.quizIndex += 1;
-          renderQuizCard(total);
-        });
-        document.getElementById("restartQuizSmallBtn").addEventListener("click", () => {
-          initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle);
-          renderQuizzesView();
-        });
+        nextBtn.addEventListener("click", () => { state.quizIndex += 1; renderQuizCard(total); });
+        document.getElementById("restartQuizSmallBtn").addEventListener("click", () => { initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle); renderQuizzesView(); });
       }
 
       /* =====================================================================
-         4. المساعد الذكيّ (مخصّص تلقائيًّا حسب المقرّر النشط)
+         4. المساعد الذكيّ
          ===================================================================== */
       const chatBox = document.getElementById("chatBox");
       const chatForm = document.getElementById("chatForm");
@@ -2646,64 +2034,36 @@
 
       function renderAiContext() {
         const course = state.activeCourse;
-        const aiTitle = document.getElementById("aiTitle");
-        const quickWrap = document.getElementById("aiQuickPrompts");
-        aiTitle.textContent = course
-          ? `المساعد الذكيّ — ${course.shortTitle || course.title}`
-          : "المساعد الذكيّ في اللغة العربية";
-
+        document.getElementById("aiTitle").textContent = course ? `المساعد الذكيّ — ${course.shortTitle || course.title}` : "المساعد الذكيّ في اللغة العربية";
         const prompts = course && course.quickAiPrompts ? course.quickAiPrompts : DEFAULT_QUICK_PROMPTS;
+        const quickWrap = document.getElementById("aiQuickPrompts");
         quickWrap.innerHTML = prompts.map((p) => `<button type="button" class="chip">${escapeHtml(p)}</button>`).join("");
-        quickWrap.querySelectorAll(".chip").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            chatInput.value = btn.textContent;
-            chatInput.focus();
-          });
-        });
+        quickWrap.querySelectorAll(".chip").forEach((btn) => btn.addEventListener("click", () => { chatInput.value = btn.textContent; chatInput.focus(); }));
 
         if (chatBox.children.length === 0) {
-          chatBox.innerHTML = `
-            <div class="msg model">
-              أهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />
-              ${course
-                ? `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اكتب جملةً لأُعربها لك بالخطوات الخمس أو اسألني عمّا أشكل عليك.`
-                : `اكتب جملةً للإعراب أو سؤالك في اللغة العربية وسأجيبك بدقّة ووضوح.`}
-            </div>
-          `;
+          chatBox.innerHTML = `<div class="msg model">أهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${course ? `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اكتب جملةً لأُعربها لك بالخطوات الخمس أو اسألني عمّا أشكل عليك.` : `اكتب جملةً للإعراب أو سؤالك في اللغة العربية وسأجيبك بدقّة ووضوح.`}</div>`;
         }
       }
 
       function appendMessage(role, text) {
         const div = document.createElement("div");
         div.className = `msg ${role}`;
-        if (role === "user") div.textContent = text;
-        else if (role === "model") div.innerHTML = formatSafeMarkdown(text);
+        if (role === "model") div.innerHTML = formatSafeMarkdown(text);
         else div.textContent = text;
         chatBox.appendChild(div);
         chatBox.scrollTop = chatBox.scrollHeight;
         return div;
       }
 
-      document.getElementById("clearChatBtn").addEventListener("click", () => {
-        state.chatHistory = [];
-        chatBox.innerHTML = "";
-        renderAiContext();
-      });
-
-      chatInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          chatForm.requestSubmit();
-        }
-      });
+      document.getElementById("clearChatBtn").addEventListener("click", () => { state.chatHistory = []; chatBox.innerHTML = ""; renderAiContext(); });
+      chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatForm.requestSubmit(); } });
 
       chatForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (state.isSending) return;
         const now = Date.now();
         if (now < state.cooldownUntil) {
-          const secs = Math.ceil((state.cooldownUntil - now) / 1000);
-          appendMessage("error", `انتظر ${secs} ثانية قبل إرسال سؤال جديد لتخفيف الضغط على الخادم.`);
+          appendMessage("error", `انتظر ${Math.ceil((state.cooldownUntil - now) / 1000)} ثانية قبل إرسال سؤال جديد لتخفيف الضغط على الخادم.`);
           return;
         }
         const userText = chatInput.value.trim();
@@ -2718,19 +2078,13 @@
         const pendingEl = appendMessage("model", "جارٍ التحليل والإعراب...");
         const nextTurn = { role: "user", parts: [{ text: userText }] };
         const payloadHistory = [...state.chatHistory, nextTurn].slice(-10);
-        const sysPrompt = state.activeCourse && state.activeCourse.aiSystemPrompt
-          ? state.activeCourse.aiSystemPrompt
-          : DEFAULT_AI_PROMPT;
+        const sysPrompt = state.activeCourse && state.activeCourse.aiSystemPrompt ? state.activeCourse.aiSystemPrompt : DEFAULT_AI_PROMPT;
 
         try {
           const res = await fetch(WORKER_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: sysPrompt }] },
-              contents: payloadHistory,
-              generationConfig: { temperature: 0.25 }
-            })
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: payloadHistory, generationConfig: { temperature: 0.25 } })
           });
 
           let data = null;
@@ -2740,16 +2094,9 @@
             pendingEl.remove();
             const srvMsg = data?.error?.message || "";
             if (res.status === 403) {
-              appendMessage("error", srvMsg && !srvMsg.includes("النطاق")
-                ? srvMsg
-                : `المساعد الذكيّ يعمل فقط عبر رابط المنصة الرسميّ: ${OFFICIAL_URL} (رفض الطلب محليًّا يؤكّد عمل الحماية).`);
+              appendMessage("error", srvMsg && !srvMsg.includes("النطاق") ? srvMsg : `المساعد الذكيّ يعمل فقط عبر رابط المنصة الرسميّ: ${OFFICIAL_URL}`);
             } else if (res.status === 429) {
-              appendMessage("error", srvMsg || "تمّ بلوغ الحدّ المؤقّت للطلبات حاليًّا. يمكنك استخدام تبويبَي «الدروس» و«الاختبارات» بلا حدّ، ثمّ إعادة المحاولة بعد قليل.");
-            } else if (
-              res.status === 503 || res.status === 500 || res.status === 502 || res.status === 504 ||
-              /high demand|overloaded|try again later|temporarily unavailable/i.test(srvMsg)
-            ) {
-              appendMessage("error", "المساعد الذكيّ يشهد ضغط طلبات مؤقّتًا على الخادم الآن. انتظر ثوانيَ ثمّ أعد الإرسال، أو استخدم تبويبَي «الدروس» و«الاختبارات» المتاحَين بلا حدّ.");
+              appendMessage("error", srvMsg || "تمّ بلوغ الحدّ المؤقّت للطلبات حاليًّا. يمكنك استخدام تبويبَي «الدروس» و«الاختبارات» بلا حدّ.");
             } else {
               appendMessage("error", srvMsg || `تعذّر إتمام الطلب (رمز الحالة: ${res.status}).`);
             }
@@ -2758,16 +2105,12 @@
 
           const parts = data?.candidates?.[0]?.content?.parts || [];
           const replyText = parts.map((p) => p.text || "").join("").trim();
-          if (!replyText) {
-            pendingEl.remove();
-            appendMessage("error", "لم يصل ردّ واضح من المساعد حاليًّا؛ حاول إعادة صياغة السؤال.");
-            return;
-          }
+          if (!replyText) { pendingEl.remove(); appendMessage("error", "لم يصل ردّ واضح من المساعد حاليًّا؛ حاول إعادة صياغة السؤال."); return; }
 
           pendingEl.innerHTML = formatSafeMarkdown(replyText);
           state.chatHistory = [...payloadHistory, { role: "model", parts: [{ text: replyText }] }].slice(-10);
           state.cooldownUntil = Date.now() + 2500;
-        } catch (err) {
+        } catch (_) {
           pendingEl.remove();
           appendMessage("error", "تعذّر الاتصال بالوسيط. تحقّق من اتصال الإنترنت، وتأكّد أنّك تفتح المنصة من رابطها الرسميّ.");
         } finally {
@@ -2779,8 +2122,9 @@
       });
 
       /* =====================================================================
-         التشغيل الأوليّ ودعم الروابط المباشرة (#course=irab-level1&tab=quizzes)
+         التشغيل الأوليّ
          ===================================================================== */
+      fillCountrySelects();
       document.title = CATALOG.platformName;
       document.getElementById("siteTitle").textContent = CATALOG.platformName;
       document.getElementById("footerTitle").textContent = CATALOG.platformName;
@@ -2791,11 +2135,8 @@
       renderAiContext();
 
       const params = readHash();
-      if (params.course) {
-        openCourse(params.course, params.tab || "lessons");
-      } else if (params.tab && ["stages", "lessons", "quizzes", "ai"].includes(params.tab)) {
-        switchTab(params.tab);
-      }
+      if (params.course) openCourse(params.course, params.tab || "lessons");
+      else if (params.tab && ["stages", "lessons", "quizzes", "ai"].includes(params.tab)) switchTab(params.tab);
     })();
   </script>
 </body>
