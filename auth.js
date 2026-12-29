@@ -15,6 +15,15 @@
   const origFetch = window.fetch.bind(window);
   let activeSession = null;
   let lastLoggedCourse = "";
+  let pricingData = {
+    currencyLabel: "ل.س",
+    aiPrice: 0,
+    aiDailyLimit: 20,
+    shamcashImage: "",
+    shamcashNote: "",
+    courses: [],
+    bundles: [],
+  };
 
   const COUNTRY_CODES = [
     { code: "+963", label: "🇸🇾 سوريا (+963)" },
@@ -31,6 +40,21 @@
     { code: "+46",  label: "🇸🇪 السويد (+46)" },
     { code: "+31",  label: "🇳🇱 هولندا (+31)" },
     { code: "+1",   label: "🇺🇸 أمريكا/كندا (+1)" }
+  ];
+
+  const SCHOOL_GRADES_15 = [
+    "الصفّ الأوّل", "الصفّ الثاني", "الصفّ الثالث", "الصفّ الرابع", "الصفّ الخامس",
+    "الصفّ السادس", "الصفّ السابع", "الصفّ الثامن", "الصفّ التاسع",
+    "الصفّ العاشر (العلميّ)", "الصفّ العاشر (الأدبيّ)",
+    "الحادي عشر (العلميّ)", "الحادي عشر (الأدبيّ)",
+    "البكالوريا (العلميّ)", "البكالوريا (الأدبيّ)"
+  ];
+
+  const UNI_SEMESTERS = [
+    "السنة الأولى — الفصل الأوّل", "السنة الأولى — الفصل الثاني",
+    "السنة الثانية — الفصل الأوّل", "السنة الثانية — الفصل الثاني",
+    "السنة الثالثة — الفصل الأوّل", "السنة الثالثة — الفصل الثاني",
+    "السنة الرابعة — الفصل الأوّل", "السنة الرابعة — الفصل الثاني"
   ];
 
   function getSavedCode() {
@@ -64,6 +88,11 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "غير محدّد";
+    return String(iso).slice(0, 10);
   }
 
   // حقن ترويستَي الكود والجهاز تلقائيًّا مع الطلبات المحميّة فقط
@@ -102,7 +131,6 @@
     return res;
   };
 
-  // تسجيل فتح المقرّرات تلقائيًّا في سجلّ لوحة الإدارة
   function logCourseOpen(courseId) {
     if (!courseId || !activeSession || courseId === lastLoggedCourse) return;
     lastLoggedCourse = courseId;
@@ -124,9 +152,7 @@
     const raw = str.slice(idx + 1);
     for (const pair of raw.split("&")) {
       const [k, v] = pair.split("=");
-      if (decodeURIComponent(k || "") === "course") {
-        return decodeURIComponent(v || "");
-      }
+      if (decodeURIComponent(k || "") === "course") return decodeURIComponent(v || "");
     }
     return "";
   }
@@ -144,7 +170,6 @@
     if (cid) logCourseOpen(cid);
   });
 
-  // منع فتح مقرّر غير مشمول في اشتراك الطالب
   document.addEventListener(
     "click",
     function (e) {
@@ -165,7 +190,7 @@
     true
   );
 
-  // تنسيقات بوابة الدخول الخارجيّة وشريط الطالب
+  // تنسيقات البوابة الخارجيّة وشريط الطالب
   const style = document.createElement("style");
   style.textContent = `
     #haAuthGate {
@@ -187,25 +212,25 @@
     #haAuthGate.hidden { display: none; }
     .ha-gate-card {
       width: 100%;
-      max-width: 470px;
+      max-width: 520px;
       max-height: 95vh;
       overflow-y: auto;
       background: #FFFDF9;
       border: 2px solid #B8862D;
       border-top: 6px solid #6B1D2F;
       border-radius: 16px;
-      padding: 22px 20px;
+      padding: 20px 18px;
       box-shadow: 0 14px 36px rgba(74, 18, 32, 0.16);
       text-align: center;
     }
     .ha-gate-avatar {
-      width: 92px;
-      height: 92px;
+      width: 86px;
+      height: 86px;
       border-radius: 50%;
       object-fit: cover;
       border: 3px solid #B8862D;
       box-shadow: 0 6px 18px rgba(74, 18, 32, 0.16);
-      margin: 0 auto 10px;
+      margin: 0 auto 8px;
       display: block;
       background: #F6EFE6;
     }
@@ -216,22 +241,22 @@
       border: 1px solid #DFC38A;
       border-radius: 999px;
       padding: 3px 13px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .ha-gate-title {
       font-family: "Amiri", "Tajawal", serif;
       color: #4A1220;
-      font-size: 1.42rem;
-      margin-bottom: 6px;
+      font-size: 1.38rem;
+      margin-bottom: 4px;
       line-height: 1.45;
     }
     .ha-gate-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      margin: 12px 0 14px;
+      margin: 10px 0 14px;
       background: #EDE2D3;
       padding: 5px;
       border-radius: 12px;
@@ -248,7 +273,6 @@
       padding: 8px 4px;
       border-radius: 9px;
       cursor: pointer;
-      transition: all 0.18s;
     }
     .ha-gate-tab.active {
       background: #6B1D2F;
@@ -257,47 +281,66 @@
     }
     .ha-gate-pane { display: none; text-align: right; }
     .ha-gate-pane.active { display: block; }
-    .ha-gate-desc {
-      color: #5F474C;
-      font-size: 0.89rem;
-      margin-bottom: 12px;
-      line-height: 1.7;
-      text-align: center;
-    }
+    .ha-gate-desc { color: #5F474C; font-size: 0.86rem; margin-bottom: 10px; line-height: 1.65; text-align: center; }
     .ha-field { margin-bottom: 10px; }
-    .ha-field label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #4A1220;
-      margin-bottom: 4px;
-    }
+    .ha-field label { display: block; font-size: 0.82rem; font-weight: 700; color: #4A1220; margin-bottom: 4px; }
     .ha-gate-input, .ha-select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border: 1.5px solid #DFD0BD;
       border-radius: 10px;
       font-family: inherit;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       color: #2A191D;
       background: #FFFFFF;
       outline: none;
       box-sizing: border-box;
     }
-    .ha-gate-input.code-box {
-      font-size: 1.06rem;
-      font-weight: 700;
-      text-align: center;
-      direction: ltr;
-      letter-spacing: 1px;
-      margin-bottom: 10px;
-    }
-    .ha-gate-input:focus, .ha-select:focus {
-      border-color: #B8862D;
-      box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.18);
-    }
+    .ha-gate-input.code-box { font-size: 1.05rem; font-weight: 700; text-align: center; direction: ltr; letter-spacing: 1px; margin-bottom: 10px; }
+    .ha-gate-input:focus, .ha-select:focus { border-color: #B8862D; box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.18); }
     .ha-phone-row { display: flex; gap: 6px; direction: ltr; }
-    .ha-phone-row .ha-select { width: 136px; flex-shrink: 0; font-size: 0.84rem; padding: 9px 6px; }
+    .ha-phone-row .ha-select { width: 136px; flex-shrink: 0; font-size: 0.82rem; padding: 8px 6px; }
+    .ha-box-list {
+      border: 1px solid #DFD0BD;
+      border-radius: 10px;
+      background: #FBF7F0;
+      padding: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+    }
+    .ha-sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #E6D8C6;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .ha-sub-item.disabled { opacity: 0.65; cursor: not-allowed; background: #F7F3ED; }
+    .ha-sub-item-left { display: flex; align-items: center; gap: 7px; font-weight: 700; color: #2A191D; }
+    .ha-price-tag { font-size: 0.78rem; font-weight: 800; color: #6B1D2F; background: #F7EBEE; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .ha-soon-tag { font-size: 0.76rem; font-weight: 700; color: #7D5813; background: #F9F2E2; border: 1px solid #DFC38A; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .ha-total-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #F9F2E2;
+      border: 1px solid #DFC38A;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin: 10px 0;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #4A1220;
+    }
+    .ha-qr-box { text-align: center; margin: 8px 0; padding: 8px; border: 1px dashed #DFC38A; border-radius: 10px; background: #FFFBF4; }
+    .ha-qr-box img { max-width: 150px; border-radius: 8px; border: 1px solid #DFD0BD; }
     .ha-gate-btn {
       width: 100%;
       appearance: none;
@@ -305,7 +348,7 @@
       background: linear-gradient(135deg, #4A1220 0%, #6B1D2F 100%);
       color: #FFFDF9;
       font-family: inherit;
-      font-size: 0.96rem;
+      font-size: 0.94rem;
       font-weight: 700;
       padding: 10px 14px;
       border-radius: 10px;
@@ -318,41 +361,12 @@
       box-sizing: border-box;
     }
     .ha-gate-btn:disabled { opacity: 0.65; cursor: not-allowed; }
-    .ha-gate-btn.wa-green {
-      background: #165E3B;
-      border-color: #10472C;
-      margin-top: 8px;
-      font-size: 0.88rem;
-    }
-    .ha-gate-msg {
-      margin-top: 10px;
-      font-size: 0.87rem;
-      font-weight: 700;
-      min-height: 20px;
-      text-align: center;
-      color: #8E1F32;
-    }
+    .ha-gate-btn.wa-green { background: #165E3B; border-color: #10472C; margin-top: 8px; font-size: 0.86rem; }
+    .ha-gate-msg { margin-top: 9px; font-size: 0.85rem; font-weight: 700; min-height: 18px; text-align: center; color: #8E1F32; }
     .ha-gate-msg.info { color: #7D5813; }
     .ha-gate-msg.ok { color: #165E3B; }
-    .ha-gate-footer {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed #DFD0BD;
-      text-align: center;
-    }
-    .ha-direct-wa {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #165E3B;
-      background: #E7F5ED;
-      border: 1px solid #89C8A6;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      text-decoration: none;
-    }
+    .ha-gate-footer { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #DFD0BD; text-align: center; }
+    .ha-direct-wa { display: inline-flex; align-items: center; gap: 6px; color: #165E3B; background: #E7F5ED; border: 1px solid #89C8A6; padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; text-decoration: none; }
     .ha-student-bar {
       display: inline-flex;
       flex-wrap: wrap;
@@ -360,20 +374,20 @@
       justify-content: center;
       gap: 8px;
       margin-top: 10px;
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 10px;
-      background: rgba(255, 253, 249, 0.12);
-      border: 1px solid rgba(223, 195, 138, 0.45);
+      background: rgba(255, 253, 249, 0.14);
+      border: 1px solid rgba(223, 195, 138, 0.5);
       color: #FFF6E6;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
     .ha-logout-btn {
       appearance: none;
       border: 1px solid #DFC38A;
-      background: rgba(74, 18, 32, 0.6);
+      background: rgba(74, 18, 32, 0.65);
       color: #FFF6E6;
       font-family: inherit;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 8px;
@@ -385,7 +399,6 @@
 
   const countryOptsHtml = COUNTRY_CODES.map((c) => `<option value="${c.code}">${c.label}</option>`).join("");
 
-  // إنشاء عنصر بوابة الدخول الخارجيّة
   const gate = document.createElement("div");
   gate.id = "haAuthGate";
   gate.innerHTML = `
@@ -416,7 +429,7 @@
         <form id="haGateVisitorForm">
           <div class="ha-field">
             <label for="haVisName">الاسم الثلاثيّ</label>
-            <input id="haVisName" class="ha-gate-input" required placeholder="مثال: أحمد محمّد العلي" />
+            <input id="haVisName" class="ha-gate-input" required placeholder="مثال: حسَّان محمود الحموي" />
           </div>
           <div class="ha-field">
             <label for="haVisPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
@@ -434,13 +447,12 @@
         <div id="haVisMsg" class="ha-gate-msg"></div>
       </div>
 
-      <!-- 3. طلب اشتراك وإرسال الوصل -->
+      <!-- 3. طلب اشتراك مع التسعيرة والباقات -->
       <div class="ha-gate-pane" id="haPane-subscribe">
-        <p class="ha-gate-desc">ثبّت طلبك وأرسل وصل الدفع عبر واتساب الاشتراكات، ليصلك كود التفعيل تلقائيًّا إلى بريدك.</p>
         <form id="haGateSubForm">
           <div class="ha-field">
             <label for="haSubName">اسم الطالب الثلاثيّ</label>
-            <input id="haSubName" class="ha-gate-input" required placeholder="مثال: أحمد محمّد العلي" />
+            <input id="haSubName" class="ha-gate-input" required placeholder="مثال: حسَّان محمود الحموي" />
           </div>
           <div class="ha-field">
             <label for="haSubPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
@@ -450,16 +462,27 @@
             </div>
           </div>
           <div class="ha-field">
-            <label for="haSubEmail">البريد الإلكترونيّ (ليصلك الكود عليه)</label>
+            <label for="haSubEmail">البريد الإلكترونيّ (ليصلك كود التفعيل تلقائيًّا)</label>
             <input id="haSubEmail" class="ha-gate-input" type="email" required placeholder="example@gmail.com" dir="ltr" />
           </div>
+
           <div class="ha-field">
-            <label for="haSubCourses">الصفّ أو المقرّرات المطلوبة</label>
-            <input id="haSubCourses" class="ha-gate-input" required placeholder="مثال: البكالوريا العلميّ أو irab-level1" />
+            <label>الباقات والموادّ المتاحة (اختر ما تريد الاشتراك به):</label>
+            <div id="haPricingList" class="ha-box-list">
+              <div style="text-align:center;color:#5F474C;font-size:0.84rem;">جارٍ تحميل الموادّ والتسعيرة...</div>
+            </div>
           </div>
+
+          <div class="ha-total-bar">
+            <span>المجموع التقريبيّ:</span>
+            <span id="haTotalPrice">0 ل.س</span>
+          </div>
+
+          <div id="haShamcashBox" class="ha-qr-box" style="display:none;"></div>
+
           <div class="ha-field">
             <label for="haSubRef">رقم عمليّة شام كاش (اختياريّ)</label>
-            <input id="haSubRef" class="ha-gate-input" placeholder="أو أرسل صورة الوصل على واتساب" />
+            <input id="haSubRef" class="ha-gate-input" placeholder="أو أرسل صورة الوصل على واتساب الاشتراكات" />
           </div>
           <button id="haSubBtn" class="ha-gate-btn" type="submit">تثبيت طلب الاشتراك</button>
           <a href="https://wa.me/963953801873" target="_blank" rel="noopener" class="ha-gate-btn wa-green">
@@ -493,6 +516,107 @@
     document.body.style.overflow = "";
   }
 
+  function updateTotalPrice() {
+    const cur = pricingData.currencyLabel || "ل.س";
+    let total = 0;
+    document.querySelectorAll("#haPricingList input:checked").forEach((inp) => {
+      total += Number(inp.dataset.price || 0);
+    });
+    const el = document.getElementById("haTotalPrice");
+    if (el) el.textContent = `${total} ${cur}`;
+  }
+
+  async function loadPricingForGate() {
+    const listEl = document.getElementById("haPricingList");
+    const qrBox = document.getElementById("haShamcashBox");
+    try {
+      const res = await origFetch(`${WORKER_BASE}/api/pricing`);
+      const data = await res.json();
+      if (data && data.ok) pricingData = data;
+    } catch (_) {}
+
+    const cur = pricingData.currencyLabel || "ل.س";
+    let html = "";
+
+    // 1) الباقات المضافة من لوحة الإدارة
+    if (pricingData.bundles && pricingData.bundles.length) {
+      html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;">🎁 الباقات المتاحة حاليًّا</div>`;
+      pricingData.bundles.forEach((b) => {
+        html += `
+          <label class="ha-sub-item">
+            <span class="ha-sub-item-left">
+              <input type="checkbox" data-type="bundle" data-id="${escapeHtml(b.id)}" data-courses="${escapeHtml(b.course_ids)}" data-price="${Number(b.price || 0)}" />
+              <span>${escapeHtml(b.title)}</span>
+            </span>
+            <span class="ha-price-tag">${Number(b.price || 0)} ${escapeHtml(cur)}</span>
+          </label>`;
+      });
+    }
+
+    // 2) المقرّرات المتاحة حاليًّا من لوحة الإدارة
+    if (pricingData.courses && pricingData.courses.length) {
+      html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">📘 المقرّرات المتاحة الآن</div>`;
+      pricingData.courses.forEach((c) => {
+        const label = c.title || c.course_id;
+        const priceTxt = c.access_mode === "paid" ? `${Number(c.price || 0)} ${cur}` : "مجانيّ";
+        html += `
+          <label class="ha-sub-item">
+            <span class="ha-sub-item-left">
+              <input type="checkbox" data-type="course" data-id="${escapeHtml(c.course_id)}" data-price="${c.access_mode === "paid" ? Number(c.price || 0) : 0}" />
+              <span>${escapeHtml(label)}</span>
+            </span>
+            <span class="ha-price-tag">${escapeHtml(priceTxt)}</span>
+          </label>`;
+      });
+    }
+
+    // 3) اشتراك المساعد الذكيّ المستقلّ
+    html += `
+      <div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">🤖 المساعد الذكيّ</div>
+      <label class="ha-sub-item">
+        <span class="ha-sub-item-left">
+          <input type="checkbox" id="haIncludeAiCb" data-type="ai" data-price="${Number(pricingData.aiPrice || 0)}" />
+          <span>اشتراك المساعد الذكيّ (${Number(pricingData.aiDailyLimit || 20)} سؤالًا/يوميًّا)</span>
+        </span>
+        <span class="ha-price-tag">${Number(pricingData.aiPrice || 0)} ${escapeHtml(cur)}</span>
+      </label>`;
+
+    // 4) باقات السنة الكاملة (15 صفًّا) وباقات الفصل الكامل (المرحلة الجامعيّة) والمقرّر الموحّد
+    html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🏫 باقة السنة الكاملة (المراحل المدرسيّة الـ 15)</div>`;
+    SCHOOL_GRADES_15.forEach((g) => {
+      html += `
+        <div class="ha-sub-item disabled">
+          <span class="ha-sub-item-left"><input type="checkbox" disabled /><span>باقة السنة الكاملة — ${escapeHtml(g)}</span></span>
+          <span class="ha-soon-tag">قريبًا</span>
+        </div>`;
+    });
+
+    html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🎓 باقة الفصل الكامل (المرحلة الجامعيّة)</div>`;
+    UNI_SEMESTERS.forEach((s) => {
+      html += `
+        <div class="ha-sub-item disabled">
+          <span class="ha-sub-item-left"><input type="checkbox" disabled /><span>باقة الفصل الكامل — ${escapeHtml(s)}</span></span>
+          <span class="ha-soon-tag">قريبًا</span>
+        </div>`;
+    });
+
+    html += `
+      <div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🌍 مقرّر اللغة الأجنبيّة الموحّد — جامعة دمشق</div>
+      <div class="ha-sub-item disabled"><span class="ha-sub-item-left"><input type="checkbox" disabled /><span>اللغة الأجنبيّة الموحّدة — اللغة الإنكليزيّة</span></span><span class="ha-soon-tag">قريبًا</span></div>
+      <div class="ha-sub-item disabled"><span class="ha-sub-item-left"><input type="checkbox" disabled /><span>اللغة الأجنبيّة الموحّدة — اللغة الفرنسيّة</span></span><span class="ha-soon-tag">قريبًا</span></div>`;
+
+    listEl.innerHTML = html;
+    listEl.querySelectorAll("input[type='checkbox']").forEach((cb) => cb.addEventListener("change", updateTotalPrice));
+    updateTotalPrice();
+
+    if (pricingData.shamcashImage || pricingData.shamcashNote) {
+      qrBox.style.display = "block";
+      qrBox.innerHTML =
+        (pricingData.shamcashImage ? `<img src="${escapeHtml(pricingData.shamcashImage)}" alt="شام كاش" /><br>` : "") +
+        (pricingData.shamcashNote ? `<small style="color:#4A1220;font-weight:700;">${escapeHtml(pricingData.shamcashNote)}</small>` : "");
+    }
+  }
+
   function renderStudentBar(session) {
     const headerInner = document.querySelector(".header-inner");
     if (!headerInner) return;
@@ -503,10 +627,16 @@
       bar.className = "ha-student-bar";
       headerInner.appendChild(bar);
     }
+    const startTxt = session.isGuest ? "زائر" : fmtDate(session.createdAt);
+    const endTxt = session.isGuest ? "تصفّح" : (session.expiresAt ? fmtDate(session.expiresAt) : "مفتوح");
     bar.innerHTML = `
       <span>👤 ${escapeHtml(session.studentName)}</span>
       <span>•</span>
-      <span>المتبقي للمساعد الذكي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
+      <span>📅 الاشتراك: <strong>${escapeHtml(startTxt)}</strong></span>
+      <span>•</span>
+      <span>⏳ الانتهاء: <strong>${escapeHtml(endTxt)}</strong></span>
+      <span>•</span>
+      <span>🤖 المتبقّي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
       <button type="button" class="ha-logout-btn" id="haLogoutBtn">تسجيل خروج</button>
     `;
     document.getElementById("haLogoutBtn").addEventListener("click", function () {
@@ -525,10 +655,7 @@
     const btn = document.getElementById("haGateSubmit");
     const msgEl = document.getElementById("haGateMsg");
     const clean = String(code || "").trim().toUpperCase();
-    if (!clean) {
-      showGate("يرجى كتابة كود التفعيل أوّلًا.");
-      return;
-    }
+    if (!clean) { showGate("يرجى كتابة كود التفعيل أوّلًا."); return; }
 
     if (btn) { btn.disabled = true; btn.textContent = "جارٍ التحقّق..."; }
     if (msgEl) {
@@ -569,8 +696,8 @@
   function initGate() {
     document.body.appendChild(gate);
     document.body.style.overflow = "hidden";
+    loadPricingForGate();
 
-    // التبديل بين تبويبات البوابة الخارجيّة
     gate.querySelectorAll(".ha-gate-tab").forEach((tabBtn) => {
       tabBtn.addEventListener("click", function () {
         const target = tabBtn.dataset.pane;
@@ -579,13 +706,11 @@
       });
     });
 
-    // 1. نموذج الدخول بالكود
     document.getElementById("haGateForm").addEventListener("submit", function (e) {
       e.preventDefault();
       verifyCode(document.getElementById("haCodeInput").value, false);
     });
 
-    // 2. نموذج طلب كود زائر بالبريد
     document.getElementById("haGateVisitorForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const btn = document.getElementById("haVisBtn");
@@ -617,12 +742,35 @@
       }
     });
 
-    // 3. نموذج طلب الاشتراك المدفوع
     document.getElementById("haGateSubForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const btn = document.getElementById("haSubBtn");
       const msg = document.getElementById("haSubMsg");
       const phone = document.getElementById("haSubCountry").value + document.getElementById("haSubPhone").value.trim().replace(/^0+/, "");
+
+      const pickedCourses = [];
+      let pickedBundleId = "";
+      let totalPrice = 0;
+      let includeAi = false;
+
+      document.querySelectorAll("#haPricingList input:checked").forEach((inp) => {
+        totalPrice += Number(inp.dataset.price || 0);
+        if (inp.dataset.type === "ai") includeAi = true;
+        else if (inp.dataset.type === "bundle") {
+          pickedBundleId = inp.dataset.id;
+          String(inp.dataset.courses || "").split(",").forEach((c) => { if (c.trim()) pickedCourses.push(c.trim()); });
+        } else if (inp.dataset.type === "course") {
+          pickedCourses.push(inp.dataset.id);
+        }
+      });
+
+      const uniqueCourses = Array.from(new Set(pickedCourses)).join(",");
+      if (!uniqueCourses && !includeAi) {
+        msg.className = "ha-gate-msg";
+        msg.textContent = "يرجى تحديد مقرّر واحد أو باقة أو اشتراك المساعد الذكيّ أوّلًا.";
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = "جارٍ التثبيت...";
       msg.className = "ha-gate-msg info";
@@ -635,7 +783,10 @@
             studentName: document.getElementById("haSubName").value.trim(),
             phone,
             email: document.getElementById("haSubEmail").value.trim(),
-            courseIds: document.getElementById("haSubCourses").value.trim(),
+            bundleId: pickedBundleId,
+            courseIds: uniqueCourses || "none",
+            totalPrice,
+            includeAi,
             shamcashRef: document.getElementById("haSubRef").value.trim(),
           }),
         });
