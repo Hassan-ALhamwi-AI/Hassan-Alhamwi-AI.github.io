@@ -42,204 +42,204 @@
 
   const COUNTRY_CODES = [
     // سوريا والدول العربيّة
-    { code: "+963", label: "سوريا (+963)" },
-    { code: "+970", label: "🇵🇸 فلسطين (+970)" },
-    { code: "+961", label: "🇱🇧 لبنان (+961)" },
-    { code: "+962", label: "🇯🇴 الأردن (+962)" },
-    { code: "+964", label: "🇮🇶 العراق (+964)" },
-    { code: "+966", label: "🇸🇦 السعوديّة (+966)" },
-    { code: "+971", label: "🇦🇪 الإمارات (+971)" },
-    { code: "+965", label: "🇰🇼 الكويت (+965)" },
-    { code: "+974", label: "🇶🇦 قطر (+974)" },
-    { code: "+973", label: "🇧🇭 البحرين (+973)" },
-    { code: "+968", label: "🇴🇲 عُمان (+968)" },
-    { code: "+967", label: "🇾🇪 اليمن (+967)" },
-    { code: "+20",  label: "🇪🇬 مصر (+20)" },
-    { code: "+249", label: "🇸🇩 السودان (+249)" },
-    { code: "+218", label: "🇱🇾 ليبيا (+218)" },
-    { code: "+216", label: "🇹🇳 تونس (+216)" },
-    { code: "+213", label: "🇩🇿 الجزائر (+213)" },
-    { code: "+212", label: "🇲🇦 المغرب (+212)" },
-    { code: "+222", label: "🇲🇷 موريتانيا (+222)" },
-    { code: "+252", label: "🇸🇴 الصومال (+252)" },
-    { code: "+253", label: "🇩🇯 جيبوتي (+253)" },
-    { code: "+269", label: "🇰🇲 جزر القمر (+269)" },
+    { iso: "sy", code: "+963", label: "سوريا (+963)" },
+    { iso: "ps", code: "+970", label: "فلسطين (+970)" },
+    { iso: "lb", code: "+961", label: "لبنان (+961)" },
+    { iso: "jo", code: "+962", label: "الأردن (+962)" },
+    { iso: "iq", code: "+964", label: "العراق (+964)" },
+    { iso: "sa", code: "+966", label: "السعوديّة (+966)" },
+    { iso: "ae", code: "+971", label: "الإمارات (+971)" },
+    { iso: "kw", code: "+965", label: "الكويت (+965)" },
+    { iso: "qa", code: "+974", label: "قطر (+974)" },
+    { iso: "bh", code: "+973", label: "البحرين (+973)" },
+    { iso: "om", code: "+968", label: "عُمان (+968)" },
+    { iso: "ye", code: "+967", label: "اليمن (+967)" },
+    { iso: "eg", code: "+20",  label: "مصر (+20)" },
+    { iso: "sd", code: "+249", label: "السودان (+249)" },
+    { iso: "ly", code: "+218", label: "ليبيا (+218)" },
+    { iso: "tn", code: "+216", label: "تونس (+216)" },
+    { iso: "dz", code: "+213", label: "الجزائر (+213)" },
+    { iso: "ma", code: "+212", label: "المغرب (+212)" },
+    { iso: "mr", code: "+222", label: "موريتانيا (+222)" },
+    { iso: "so", code: "+252", label: "الصومال (+252)" },
+    { iso: "dj", code: "+253", label: "جيبوتي (+253)" },
+    { iso: "km", code: "+269", label: "جزر القمر (+269)" },
 
     // سائر دول العالم
-    { code: "+93",  label: "🇦🇫 أفغانستان (+93)" },
-    { code: "+355", label: "🇦🇱 ألبانيا (+355)" },
-    { code: "+49",  label: "🇩🇪 ألمانيا (+49)" },
-    { code: "+376", label: "🇦🇩 أندورا (+376)" },
-    { code: "+244", label: "🇦🇴 أنغولا (+244)" },
-    { code: "+1268",label: "🇦🇬 أنتيغوا وبربودا (+1268)" },
-    { code: "+54",  label: "🇦🇷 الأرجنتين (+54)" },
-    { code: "+374", label: "🇦🇲 أرمينيا (+374)" },
-    { code: "+61",  label: "🇦🇺 أستراليا (+61)" },
-    { code: "+43",  label: "🇦🇹 النمسا (+43)" },
-    { code: "+994", label: "🇦🇿 أذربيجان (+994)" },
-    { code: "+1242",label: "🇧🇸 البهاما (+1242)" },
-    { code: "+880", label: "🇧🇩 بنغلاديش (+880)" },
-    { code: "+1246",label: "🇧🇧 بربادوس (+1246)" },
-    { code: "+375", label: "🇧🇾 بيلاروسيا (+375)" },
-    { code: "+32",  label: "🇧🇪 بلجيكا (+32)" },
-    { code: "+501", label: "🇧🇿 بليز (+501)" },
-    { code: "+229", label: "🇧🇯 بنين (+229)" },
-    { code: "+975", label: "🇧🇹 بوتان (+975)" },
-    { code: "+591", label: "🇧🇴 بوليفيا (+591)" },
-    { code: "+387", label: "🇧🇦 البوسنة والهرسك (+387)" },
-    { code: "+267", label: "🇧🇼 بوتسوانا (+267)" },
-    { code: "+55",  label: "🇧🇷 البرازيل (+55)" },
-    { code: "+673", label: "🇧🇳 بروناي (+673)" },
-    { code: "+359", label: "🇧🇬 بلغاريا (+359)" },
-    { code: "+226", label: "🇧🇫 بوركينا فاسو (+226)" },
-    { code: "+257", label: "🇧🇮 بوروندي (+257)" },
-    { code: "+855", label: "🇰🇭 كمبوديا (+855)" },
-    { code: "+237", label: "🇨🇲 الكاميرون (+237)" },
-    { code: "+1",   label: "🇨🇦 كندا (+1)" },
-    { code: "+238", label: "🇨🇻 الرأس الأخضر (+238)" },
-    { code: "+236", label: "🇨🇫 أفريقيا الوسطى (+236)" },
-    { code: "+235", label: "🇹🇩 تشاد (+235)" },
-    { code: "+56",  label: "🇨🇱 تشيلي (+56)" },
-    { code: "+86",  label: "🇨🇳 الصين (+86)" },
-    { code: "+57",  label: "🇨🇴 كولومبيا (+57)" },
-    { code: "+242", label: "🇨🇬 الكونغو (+242)" },
-    { code: "+243", label: "🇨🇩 الكونغو الديمقراطيّة (+243)" },
-    { code: "+506", label: "🇨🇷 كوستاريكا (+506)" },
-    { code: "+385", label: "🇭🇷 كرواتيا (+385)" },
-    { code: "+53",  label: "🇨🇺 كوبا (+53)" },
-    { code: "+357", label: "🇨🇾 قبرص (+357)" },
-    { code: "+420", label: "🇨🇿 التشيك (+420)" },
-    { code: "+45",  label: "🇩🇰 الدنمارك (+45)" },
-    { code: "+1767",label: "🇩🇲 دومينيكا (+1767)" },
-    { code: "+1809",label: "🇩🇴 الدومينيكان (+1809)" },
-    { code: "+593", label: "🇪🇨 الإكوادور (+593)" },
-    { code: "+503", label: "🇸🇻 السلفادور (+503)" },
-    { code: "+240", label: "🇬🇶 غينيا الاستوائيّة (+240)" },
-    { code: "+291", label: "🇪🇷 إريتريا (+291)" },
-    { code: "+372", label: "🇪🇪 إستونيا (+372)" },
-    { code: "+268", label: "🇸🇿 إسواتيني (+268)" },
-    { code: "+251", label: "🇪🇹 إثيوبيا (+251)" },
-    { code: "+679", label: "🇫🇯 فيجي (+679)" },
-    { code: "+358", label: "🇫🇮 فنلندا (+358)" },
-    { code: "+33",  label: "🇫🇷 فرنسا (+33)" },
-    { code: "+241", label: "🇬🇦 الغابون (+241)" },
-    { code: "+220", label: "🇬🇲 غامبيا (+220)" },
-    { code: "+995", label: "🇬🇪 جورجيا (+995)" },
-    { code: "+233", label: "🇬🇭 غانا (+233)" },
-    { code: "+30",  label: "🇬🇷 اليونان (+30)" },
-    { code: "+1473",label: "🇬🇩 غرينادا (+1473)" },
-    { code: "+502", label: "🇬🇹 غواتيمالا (+502)" },
-    { code: "+224", label: "🇬🇳 غينيا (+224)" },
-    { code: "+245", label: "🇬🇼 غينيا بيساو (+245)" },
-    { code: "+592", label: "🇬🇾 غيانا (+592)" },
-    { code: "+509", label: "🇭🇹 هايتي (+509)" },
-    { code: "+504", label: "🇭🇳 هندوراس (+504)" },
-    { code: "+36",  label: "🇭🇺 المجر (+36)" },
-    { code: "+354", label: "🇮🇸 آيسلندا (+354)" },
-    { code: "+91",  label: "🇮🇳 الهند (+91)" },
-    { code: "+62",  label: "🇮🇩 إندونيسيا (+62)" },
-    { code: "+98",  label: "🇮🇷 إيران (+98)" },
-    { code: "+353", label: "🇮🇪 أيرلندا (+353)" },
-    { code: "+39",  label: "🇮🇹 إيطاليا (+39)" },
-    { code: "+225", label: "🇨🇮 ساحل العاج (+225)" },
-    { code: "+1876",label: "🇯🇲 جامايكا (+1876)" },
-    { code: "+81",  label: "🇯🇵 اليابان (+81)" },
-    { code: "+7",   label: "🇰🇿 كازاخستان (+7)" },
-    { code: "+254", label: "🇰🇪 كينيا (+254)" },
-    { code: "+686", label: "🇰🇮 كيريباتي (+686)" },
-    { code: "+850", label: "🇰🇵 كوريا الشماليّة (+850)" },
-    { code: "+82",  label: "🇰🇷 كوريا الجنوبيّة (+82)" },
-    { code: "+383", label: "🇽🇰 كوسوفو (+383)" },
-    { code: "+996", label: "🇰🇬 قيرغيزستان (+996)" },
-    { code: "+856", label: "🇱🇦 لاوس (+856)" },
-    { code: "+371", label: "🇱🇻 لاتفيا (+371)" },
-    { code: "+266", label: "🇱🇸 ليسوتو (+266)" },
-    { code: "+231", label: "🇱🇷 ليبيريا (+231)" },
-    { code: "+423", label: "🇱🇮 ليختنشتاين (+423)" },
-    { code: "+370", label: "🇱🇹 ليتوانيا (+370)" },
-    { code: "+352", label: "🇱🇺 لوكسمبورغ (+352)" },
-    { code: "+261", label: "🇲🇬 مدغشقر (+261)" },
-    { code: "+265", label: "🇲🇼 مالاوي (+265)" },
-    { code: "+60",  label: "🇲🇾 ماليزيا (+60)" },
-    { code: "+960", label: "🇲🇻 المالديف (+960)" },
-    { code: "+223", label: "🇲🇱 مالي (+223)" },
-    { code: "+356", label: "🇲🇹 مالطا (+356)" },
-    { code: "+692", label: "🇲🇭 جزر مارشال (+692)" },
-    { code: "+230", label: "🇲🇺 موريشيوس (+230)" },
-    { code: "+52",  label: "🇲🇽 المكسيك (+52)" },
-    { code: "+691", label: "🇫🇲 ميكرونيزيا (+691)" },
-    { code: "+373", label: "🇲🇩 مولدوفا (+373)" },
-    { code: "+377", label: "🇲🇨 موناكو (+377)" },
-    { code: "+976", label: "🇲🇳 منغوليا (+976)" },
-    { code: "+382", label: "🇲🇪 الجبل الأسود (+382)" },
-    { code: "+258", label: "🇲🇿 موزمبيق (+258)" },
-    { code: "+95",  label: "🇲🇲 ميانمار (+95)" },
-    { code: "+264", label: "🇳🇦 ناميبيا (+264)" },
-    { code: "+674", label: "🇳🇷 ناورو (+674)" },
-    { code: "+977", label: "🇳🇵 نيبال (+977)" },
-    { code: "+31",  label: "🇳🇱 هولندا (+31)" },
-    { code: "+64",  label: "🇳🇿 نيوزيلندا (+64)" },
-    { code: "+505", label: "🇳🇮 نيكاراغوا (+505)" },
-    { code: "+227", label: "🇳🇪 النيجر (+227)" },
-    { code: "+234", label: "🇳🇬 نيجيريا (+234)" },
-    { code: "+389", label: "🇲🇰 مقدونيا الشماليّة (+389)" },
-    { code: "+47",  label: "🇳🇴 النرويج (+47)" },
-    { code: "+92",  label: "🇵🇰 باكستان (+92)" },
-    { code: "+680", label: "🇵🇼 بالاو (+680)" },
-    { code: "+507", label: "🇵🇦 بنما (+507)" },
-    { code: "+675", label: "🇵🇬 بابوا غينيا الجديدة (+675)" },
-    { code: "+595", label: "🇵🇾 باراغواي (+595)" },
-    { code: "+51",  label: "🇵🇪 بيرو (+51)" },
-    { code: "+63",  label: "🇵🇭 الفلبين (+63)" },
-    { code: "+48",  label: "🇵🇱 بولندا (+48)" },
-    { code: "+351", label: "🇵🇹 البرتغال (+351)" },
-    { code: "+40",  label: "🇷🇴 رومانيا (+40)" },
-    { code: "+7",   label: "🇷🇺 روسيا (+7)" },
-    { code: "+250", label: "🇷🇼 رواندا (+250)" },
-    { code: "+1869",label: "🇰🇳 سانت كيتس ونيفيس (+1869)" },
-    { code: "+1758",label: "🇱🇨 سانت لوسيا (+1758)" },
-    { code: "+1784",label: "🇻🇨 سانت فنسنت (+1784)" },
-    { code: "+685", label: "🇼🇸 ساموا (+685)" },
-    { code: "+378", label: "🇸🇲 سان مارينو (+378)" },
-    { code: "+239", label: "🇸🇹 ساو تومي وبرينسيبي (+239)" },
-    { code: "+221", label: "🇸🇳 السنغال (+221)" },
-    { code: "+381", label: "🇷🇸 صربيا (+381)" },
-    { code: "+248", label: "🇸🇨 سيشل (+248)" },
-    { code: "+232", label: "🇸🇱 سيراليون (+232)" },
-    { code: "+65",  label: "🇸🇬 سنغافورة (+65)" },
-    { code: "+421", label: "🇸🇰 سلوفاكيا (+421)" },
-    { code: "+386", label: "🇸🇮 سلوفينيا (+386)" },
-    { code: "+677", label: "🇸🇧 جزر سليمان (+677)" },
-    { code: "+27",  label: "🇿🇦 جنوب أفريقيا (+27)" },
-    { code: "+211", label: "🇸🇸 جنوب السودان (+211)" },
-    { code: "+34",  label: "🇪🇸 إسبانيا (+34)" },
-    { code: "+94",  label: "🇱🇰 سريلانكا (+94)" },
-    { code: "+597", label: "🇸🇷 سورينام (+597)" },
-    { code: "+46",  label: "🇸🇪 السويد (+46)" },
-    { code: "+41",  label: "🇨🇭 سويسرا (+41)" },
-    { code: "+886", label: "🇹🇼 تايوان (+886)" },
-    { code: "+992", label: "🇹🇯 طاجيكستان (+992)" },
-    { code: "+255", label: "🇹🇿 تنزانيا (+255)" },
-    { code: "+66",  label: "🇹🇭 تايلاند (+66)" },
-    { code: "+670", label: "🇹🇱 تيمور الشرقيّة (+670)" },
-    { code: "+228", label: "🇹🇬 توغو (+228)" },
-    { code: "+676", label: "🇹🇴 تونغا (+676)" },
-    { code: "+1868",label: "🇹🇹 ترينيداد وتوباغو (+1868)" },
-    { code: "+90",  label: "🇹🇷 تركيا (+90)" },
-    { code: "+993", label: "🇹🇲 تركمانستان (+993)" },
-    { code: "+688", label: "🇹🇻 توفالو (+688)" },
-    { code: "+256", label: "🇺🇬 أوغندا (+256)" },
-    { code: "+380", label: "🇺🇦 أوكرانيا (+380)" },
-    { code: "+44",  label: "🇬🇧 المملكة المتّحدة (+44)" },
-    { code: "+1",   label: "🇺🇸 الولايات المتّحدة (+1)" },
-    { code: "+598", label: "🇺🇾 أوروغواي (+598)" },
-    { code: "+998", label: "🇺🇿 أوزبكستان (+998)" },
-    { code: "+678", label: "🇻🇺 فانواتو (+678)" },
-    { code: "+379", label: "🇻🇦 الفاتيكان (+379)" },
-    { code: "+58",  label: "🇻🇪 فنزويلا (+58)" },
-    { code: "+84",  label: "🇻🇳 فيتنام (+84)" },
-    { code: "+260", label: "🇿🇲 زامبيا (+260)" },
-    { code: "+263", label: "🇿🇼 زيمبابوي (+263)" }
+    { iso: "af", code: "+93",   label: "أفغانستان (+93)" },
+    { iso: "al", code: "+355",  label: "ألبانيا (+355)" },
+    { iso: "de", code: "+49",   label: "ألمانيا (+49)" },
+    { iso: "ad", code: "+376",  label: "أندورا (+376)" },
+    { iso: "ao", code: "+244",  label: "أنغولا (+244)" },
+    { iso: "ag", code: "+1268", label: "أنتيغوا وبربودا (+1268)" },
+    { iso: "ar", code: "+54",   label: "الأرجنتين (+54)" },
+    { iso: "am", code: "+374",  label: "أرمينيا (+374)" },
+    { iso: "au", code: "+61",   label: "أستراليا (+61)" },
+    { iso: "at", code: "+43",   label: "النمسا (+43)" },
+    { iso: "az", code: "+994",  label: "أذربيجان (+994)" },
+    { iso: "bs", code: "+1242", label: "البهاما (+1242)" },
+    { iso: "bd", code: "+880",  label: "بنغلاديش (+880)" },
+    { iso: "bb", code: "+1246", label: "بربادوس (+1246)" },
+    { iso: "by", code: "+375",  label: "بيلاروسيا (+375)" },
+    { iso: "be", code: "+32",   label: "بلجيكا (+32)" },
+    { iso: "bz", code: "+501",  label: "بليز (+501)" },
+    { iso: "bj", code: "+229",  label: "بنين (+229)" },
+    { iso: "bt", code: "+975",  label: "بوتان (+975)" },
+    { iso: "bo", code: "+591",  label: "بوليفيا (+591)" },
+    { iso: "ba", code: "+387",  label: "البوسنة والهرسك (+387)" },
+    { iso: "bw", code: "+267",  label: "بوتسوانا (+267)" },
+    { iso: "br", code: "+55",   label: "البرازيل (+55)" },
+    { iso: "bn", code: "+673",  label: "بروناي (+673)" },
+    { iso: "bg", code: "+359",  label: "بلغاريا (+359)" },
+    { iso: "bf", code: "+226",  label: "بوركينا فاسو (+226)" },
+    { iso: "bi", code: "+257",  label: "بوروندي (+257)" },
+    { iso: "kh", code: "+855",  label: "كمبوديا (+855)" },
+    { iso: "cm", code: "+237",  label: "الكاميرون (+237)" },
+    { iso: "ca", code: "+1",    label: "كندا (+1)" },
+    { iso: "cv", code: "+238",  label: "الرأس الأخضر (+238)" },
+    { iso: "cf", code: "+236",  label: "أفريقيا الوسطى (+236)" },
+    { iso: "td", code: "+235",  label: "تشاد (+235)" },
+    { iso: "cl", code: "+56",   label: "تشيلي (+56)" },
+    { iso: "cn", code: "+86",   label: "الصين (+86)" },
+    { iso: "co", code: "+57",   label: "كولومبيا (+57)" },
+    { iso: "cg", code: "+242",  label: "الكونغو (+242)" },
+    { iso: "cd", code: "+243",  label: "الكونغو الديمقراطيّة (+243)" },
+    { iso: "cr", code: "+506",  label: "كوستاريكا (+506)" },
+    { iso: "hr", code: "+385",  label: "كرواتيا (+385)" },
+    { iso: "cu", code: "+53",   label: "كوبا (+53)" },
+    { iso: "cy", code: "+357",  label: "قبرص (+357)" },
+    { iso: "cz", code: "+420",  label: "التشيك (+420)" },
+    { iso: "dk", code: "+45",   label: "الدنمارك (+45)" },
+    { iso: "dm", code: "+1767", label: "دومينيكا (+1767)" },
+    { iso: "do", code: "+1809", label: "الدومينيكان (+1809)" },
+    { iso: "ec", code: "+593",  label: "الإكوادور (+593)" },
+    { iso: "sv", code: "+503",  label: "السلفادور (+503)" },
+    { iso: "gq", code: "+240",  label: "غينيا الاستوائيّة (+240)" },
+    { iso: "er", code: "+291",  label: "إريتريا (+291)" },
+    { iso: "ee", code: "+372",  label: "إستونيا (+372)" },
+    { iso: "sz", code: "+268",  label: "إسواتيني (+268)" },
+    { iso: "et", code: "+251",  label: "إثيوبيا (+251)" },
+    { iso: "fj", code: "+679",  label: "فيجي (+679)" },
+    { iso: "fi", code: "+358",  label: "فنلندا (+358)" },
+    { iso: "fr", code: "+33",   label: "فرنسا (+33)" },
+    { iso: "ga", code: "+241",  label: "الغابون (+241)" },
+    { iso: "gm", code: "+220",  label: "غامبيا (+220)" },
+    { iso: "ge", code: "+995",  label: "جورجيا (+995)" },
+    { iso: "gh", code: "+233",  label: "غانا (+233)" },
+    { iso: "gr", code: "+30",   label: "اليونان (+30)" },
+    { iso: "gd", code: "+1473", label: "غرينادا (+1473)" },
+    { iso: "gt", code: "+502",  label: "غواتيمالا (+502)" },
+    { iso: "gn", code: "+224",  label: "غينيا (+224)" },
+    { iso: "gw", code: "+245",  label: "غينيا بيساو (+245)" },
+    { iso: "gy", code: "+592",  label: "غيانا (+592)" },
+    { iso: "ht", code: "+509",  label: "هايتي (+509)" },
+    { iso: "hn", code: "+504",  label: "هندوراس (+504)" },
+    { iso: "hu", code: "+36",   label: "المجر (+36)" },
+    { iso: "is", code: "+354",  label: "آيسلندا (+354)" },
+    { iso: "in", code: "+91",   label: "الهند (+91)" },
+    { iso: "id", code: "+62",   label: "إندونيسيا (+62)" },
+    { iso: "ir", code: "+98",   label: "إيران (+98)" },
+    { iso: "ie", code: "+353",  label: "أيرلندا (+353)" },
+    { iso: "it", code: "+39",   label: "إيطاليا (+39)" },
+    { iso: "ci", code: "+225",  label: "ساحل العاج (+225)" },
+    { iso: "jm", code: "+1876", label: "جامايكا (+1876)" },
+    { iso: "jp", code: "+81",   label: "اليابان (+81)" },
+    { iso: "kz", code: "+7",    label: "كازاخستان (+7)" },
+    { iso: "ke", code: "+254",  label: "كينيا (+254)" },
+    { iso: "ki", code: "+686",  label: "كيريباتي (+686)" },
+    { iso: "kp", code: "+850",  label: "كوريا الشماليّة (+850)" },
+    { iso: "kr", code: "+82",   label: "كوريا الجنوبيّة (+82)" },
+    { iso: "xk", code: "+383",  label: "كوسوفو (+383)" },
+    { iso: "kg", code: "+996",  label: "قيرغيزستان (+996)" },
+    { iso: "la", code: "+856",  label: "لاوس (+856)" },
+    { iso: "lv", code: "+371",  label: "لاتفيا (+371)" },
+    { iso: "ls", code: "+266",  label: "ليسوتو (+266)" },
+    { iso: "lr", code: "+231",  label: "ليبيريا (+231)" },
+    { iso: "li", code: "+423",  label: "ليختنشتاين (+423)" },
+    { iso: "lt", code: "+370",  label: "ليتوانيا (+370)" },
+    { iso: "lu", code: "+352",  label: "لوكسمبورغ (+352)" },
+    { iso: "mg", code: "+261",  label: "مدغشقر (+261)" },
+    { iso: "mw", code: "+265",  label: "مالاوي (+265)" },
+    { iso: "my", code: "+60",   label: "ماليزيا (+60)" },
+    { iso: "mv", code: "+960",  label: "المالديف (+960)" },
+    { iso: "ml", code: "+223",  label: "مالي (+223)" },
+    { iso: "mt", code: "+356",  label: "مالطا (+356)" },
+    { iso: "mh", code: "+692",  label: "جزر مارشال (+692)" },
+    { iso: "mu", code: "+230",  label: "موريشيوس (+230)" },
+    { iso: "mx", code: "+52",   label: "المكسيك (+52)" },
+    { iso: "fm", code: "+691",  label: "ميكرونيزيا (+691)" },
+    { iso: "md", code: "+373",  label: "مولدوفا (+373)" },
+    { iso: "mc", code: "+377",  label: "موناكو (+377)" },
+    { iso: "mn", code: "+976",  label: "منغوليا (+976)" },
+    { iso: "me", code: "+382",  label: "الجبل الأسود (+382)" },
+    { iso: "mz", code: "+258",  label: "موزمبيق (+258)" },
+    { iso: "mm", code: "+95",   label: "ميانمار (+95)" },
+    { iso: "na", code: "+264",  label: "ناميبيا (+264)" },
+    { iso: "nr", code: "+674",  label: "ناورو (+674)" },
+    { iso: "np", code: "+977",  label: "نيبال (+977)" },
+    { iso: "nl", code: "+31",   label: "هولندا (+31)" },
+    { iso: "nz", code: "+64",   label: "نيوزيلندا (+64)" },
+    { iso: "ni", code: "+505",  label: "نيكاراغوا (+505)" },
+    { iso: "ne", code: "+227",  label: "النيجر (+227)" },
+    { iso: "ng", code: "+234",  label: "نيجيريا (+234)" },
+    { iso: "mk", code: "+389",  label: "مقدونيا الشماليّة (+389)" },
+    { iso: "no", code: "+47",   label: "النرويج (+47)" },
+    { iso: "pk", code: "+92",   label: "باكستان (+92)" },
+    { iso: "pw", code: "+680",  label: "بالاو (+680)" },
+    { iso: "pa", code: "+507",  label: "بنما (+507)" },
+    { iso: "pg", code: "+675",  label: "بابوا غينيا الجديدة (+675)" },
+    { iso: "py", code: "+595",  label: "باراغواي (+595)" },
+    { iso: "pe", code: "+51",   label: "بيرو (+51)" },
+    { iso: "ph", code: "+63",   label: "الفلبين (+63)" },
+    { iso: "pl", code: "+48",   label: "بولندا (+48)" },
+    { iso: "pt", code: "+351",  label: "البرتغال (+351)" },
+    { iso: "ro", code: "+40",   label: "رومانيا (+40)" },
+    { iso: "ru", code: "+7",    label: "روسيا (+7)" },
+    { iso: "rw", code: "+250",  label: "رواندا (+250)" },
+    { iso: "kn", code: "+1869", label: "سانت كيتس ونيفيس (+1869)" },
+    { iso: "lc", code: "+1758", label: "سانت لوسيا (+1758)" },
+    { iso: "vc", code: "+1784", label: "سانت فنسنت (+1784)" },
+    { iso: "ws", code: "+685",  label: "ساموا (+685)" },
+    { iso: "sm", code: "+378",  label: "سان مارينو (+378)" },
+    { iso: "st", code: "+239",  label: "ساو تومي وبرينسيبي (+239)" },
+    { iso: "sn", code: "+221",  label: "السنغال (+221)" },
+    { iso: "rs", code: "+381",  label: "صربيا (+381)" },
+    { iso: "sc", code: "+248",  label: "سيشل (+248)" },
+    { iso: "sl", code: "+232",  label: "سيراليون (+232)" },
+    { iso: "sg", code: "+65",   label: "سنغافورة (+65)" },
+    { iso: "sk", code: "+421",  label: "سلوفاكيا (+421)" },
+    { iso: "si", code: "+386",  label: "سلوفينيا (+386)" },
+    { iso: "sb", code: "+677",  label: "جزر سليمان (+677)" },
+    { iso: "za", code: "+27",   label: "جنوب أفريقيا (+27)" },
+    { iso: "ss", code: "+211",  label: "جنوب السودان (+211)" },
+    { iso: "es", code: "+34",   label: "إسبانيا (+34)" },
+    { iso: "lk", code: "+94",   label: "سريلانكا (+94)" },
+    { iso: "sr", code: "+597",  label: "سورينام (+597)" },
+    { iso: "se", code: "+46",   label: "السويد (+46)" },
+    { iso: "ch", code: "+41",   label: "سويسرا (+41)" },
+    { iso: "tw", code: "+886",  label: "تايوان (+886)" },
+    { iso: "tj", code: "+992",  label: "طاجيكستان (+992)" },
+    { iso: "tz", code: "+255",  label: "تنزانيا (+255)" },
+    { iso: "th", code: "+66",   label: "تايلاند (+66)" },
+    { iso: "tl", code: "+670",  label: "تيمور الشرقيّة (+670)" },
+    { iso: "tg", code: "+228",  label: "توغو (+228)" },
+    { iso: "to", code: "+676",  label: "تونغا (+676)" },
+    { iso: "tt", code: "+1868", label: "ترينيداد وتوباغو (+1868)" },
+    { iso: "tr", code: "+90",   label: "تركيا (+90)" },
+    { iso: "tm", code: "+993",  label: "تركمانستان (+993)" },
+    { iso: "tv", code: "+688",  label: "توفالو (+688)" },
+    { iso: "ug", code: "+256",  label: "أوغندا (+256)" },
+    { iso: "ua", code: "+380",  label: "أوكرانيا (+380)" },
+    { iso: "gb", code: "+44",   label: "المملكة المتّحدة (+44)" },
+    { iso: "us", code: "+1",    label: "الولايات المتّحدة (+1)" },
+    { iso: "uy", code: "+598",  label: "أوروغواي (+598)" },
+    { iso: "uz", code: "+998",  label: "أوزبكستان (+998)" },
+    { iso: "vu", code: "+678",  label: "فانواتو (+678)" },
+    { iso: "va", code: "+379",  label: "الفاتيكان (+379)" },
+    { iso: "ve", code: "+58",   label: "فنزويلا (+58)" },
+    { iso: "vn", code: "+84",   label: "فيتنام (+84)" },
+    { iso: "zm", code: "+260",  label: "زامبيا (+260)" },
+    { iso: "zw", code: "+263",  label: "زيمبابوي (+263)" }
   ];
 
   const SCHOOL_GRADES_15 = [
@@ -293,6 +293,18 @@
   function fmtDate(iso) {
     if (!iso) return "غير محدّد";
     return String(iso).slice(0, 10);
+  }
+
+  function renderCountryFlagHtml(iso) {
+    const cleanIso = String(iso || "").toLowerCase().trim();
+    if (cleanIso === "sy") return FREE_SYRIA_FLAG_SVG;
+    if (!cleanIso) return "";
+    return (
+      '<img src="https://flagcdn.com/w40/' + encodeURIComponent(cleanIso) + '.png" ' +
+      'srcset="https://flagcdn.com/w80/' + encodeURIComponent(cleanIso) + '.png 2x" ' +
+      'width="28" height="19" alt="' + escapeHtml(cleanIso.toUpperCase()) + '" ' +
+      'style="width:28px;height:19px;object-fit:cover;border-radius:3px;border:1px solid #DFD0BD;display:block;flex-shrink:0;" />'
+    );
   }
 
   // =====================================================================
@@ -556,7 +568,7 @@
     .ha-gate-input:focus, .ha-select:focus { border-color: #B8862D; box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.18); }
     .ha-phone-row { display: flex; align-items: center; gap: 6px; direction: ltr; }
     .ha-phone-row .ha-select { width: 148px; flex-shrink: 0; font-size: 0.82rem; padding: 8px 6px; }
-    .ha-sy-flag { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ha-country-flag { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 19px; }
     .ha-box-list {
       border: 1px solid #DFD0BD;
       border-radius: 10px;
@@ -652,7 +664,9 @@
   `;
   document.head.appendChild(style);
 
-  const countryOptsHtml = COUNTRY_CODES.map((c) => `<option value="${c.code}">${c.label}</option>`).join("");
+  const countryOptsHtml = COUNTRY_CODES.map(
+    (c) => `<option value="${c.code}" data-iso="${c.iso}">${c.label}</option>`
+  ).join("");
 
   const gate = document.createElement("div");
   gate.id = "haAuthGate";
@@ -689,7 +703,7 @@
           <div class="ha-field">
             <label for="haVisPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
             <div class="ha-phone-row">
-              <span class="ha-sy-flag" id="haVisSyFlag">${FREE_SYRIA_FLAG_SVG}</span>
+              <span class="ha-country-flag" id="haVisFlag">${FREE_SYRIA_FLAG_SVG}</span>
               <select id="haVisCountry" class="ha-select">${countryOptsHtml}</select>
               <input id="haVisPhone" class="ha-gate-input" type="tel" required placeholder="9XXXXXXXX" />
             </div>
@@ -713,7 +727,7 @@
           <div class="ha-field">
             <label for="haSubPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
             <div class="ha-phone-row">
-              <span class="ha-sy-flag" id="haSubSyFlag">${FREE_SYRIA_FLAG_SVG}</span>
+              <span class="ha-country-flag" id="haSubFlag">${FREE_SYRIA_FLAG_SVG}</span>
               <select id="haSubCountry" class="ha-select">${countryOptsHtml}</select>
               <input id="haSubPhone" class="ha-gate-input" type="tel" required placeholder="9XXXXXXXX" />
             </div>
@@ -948,11 +962,15 @@
     }
   }
 
-  function bindSyriaFlagToggle(selectId, flagId) {
+  function bindCountryFlagToggle(selectId, flagId) {
     const sel = document.getElementById(selectId);
     const flg = document.getElementById(flagId);
     if (!sel || !flg) return;
-    const sync = () => { flg.style.display = sel.value === "+963" ? "inline-flex" : "none"; };
+    const sync = () => {
+      const opt = sel.options[sel.selectedIndex];
+      const iso = opt ? opt.getAttribute("data-iso") : "sy";
+      flg.innerHTML = renderCountryFlagHtml(iso);
+    };
     sel.addEventListener("change", sync);
     sync();
   }
@@ -960,8 +978,8 @@
   function initGate() {
     document.body.appendChild(gate);
     document.body.style.overflow = "hidden";
-    bindSyriaFlagToggle("haVisCountry", "haVisSyFlag");
-    bindSyriaFlagToggle("haSubCountry", "haSubSyFlag");
+    bindCountryFlagToggle("haVisCountry", "haVisFlag");
+    bindCountryFlagToggle("haSubCountry", "haSubFlag");
     loadPricingForGate();
 
     gate.querySelectorAll(".ha-gate-tab").forEach((tabBtn) => {
