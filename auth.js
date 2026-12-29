@@ -1,5 +1,5 @@
 /*
- * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول (auth.js)
+ * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول + حماية النسخ والعلامة المائيّة (auth.js)
  * منصّة الأستاذ حسّان الحموي التعليميّة الذكيّة
  */
 (function () {
@@ -95,6 +95,72 @@
     return String(iso).slice(0, 10);
   }
 
+  // =====================================================================
+  // طبقة الحماية 1: منع التحديد والنسخ والزرّ الأيمن واختصارات الطباعة
+  // =====================================================================
+  function isEditableTarget(el) {
+    if (!el) return false;
+    const tag = (el.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable;
+  }
+
+  document.addEventListener("contextmenu", function (e) {
+    if (!isEditableTarget(e.target)) e.preventDefault();
+  });
+  document.addEventListener("copy", function (e) {
+    if (!isEditableTarget(e.target)) e.preventDefault();
+  });
+  document.addEventListener("cut", function (e) {
+    if (!isEditableTarget(e.target)) e.preventDefault();
+  });
+  document.addEventListener("dragstart", function (e) {
+    e.preventDefault();
+  });
+  document.addEventListener("keydown", function (e) {
+    const k = String(e.key || "").toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && ["p", "s", "u"].includes(k)) {
+      e.preventDefault();
+      return;
+    }
+    if (ctrl && ["c", "x", "a"].includes(k) && !isEditableTarget(e.target)) {
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "F12" || (ctrl && e.shiftKey && ["i", "j", "c"].includes(k))) {
+      e.preventDefault();
+    }
+  });
+
+  // =====================================================================
+  // طبقة الحماية 2: العلامة المائيّة الديناميكيّة باسم الطالب وكوده
+  // =====================================================================
+  function renderWatermark(session) {
+    removeWatermark();
+    if (!session) return;
+    const label = `${session.studentName || ""} • ${session.code || ""}`.trim();
+    if (!label) return;
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="190">
+      <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+        transform="rotate(-26 160 95)"
+        fill="#6B1D2F" fill-opacity="0.075"
+        font-family="Tajawal, Tahoma, Arial, sans-serif" font-size="16" font-weight="700">
+        ${escapeHtml(label)}
+      </text>
+    </svg>`;
+
+    const wm = document.createElement("div");
+    wm.id = "haWatermarkLayer";
+    wm.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+    document.body.appendChild(wm);
+  }
+
+  function removeWatermark() {
+    const old = document.getElementById("haWatermarkLayer");
+    if (old) old.remove();
+  }
+
   // حقن ترويستَي الكود والجهاز تلقائيًّا مع الطلبات المحميّة فقط
   window.fetch = async function (input, init) {
     const urlStr = typeof input === "string" ? input : (input && input.url) || "";
@@ -124,6 +190,7 @@
         if (msg && !String(msg).includes("النطاق")) {
           clearCode();
           activeSession = null;
+          removeWatermark();
           showGate(String(msg));
         }
       } catch (_) {}
@@ -190,9 +257,31 @@
     true
   );
 
-  // تنسيقات البوابة الخارجيّة وشريط الطالب
+  // تنسيقات الحماية والبوابة الخارجيّة وشريط الطالب
   const style = document.createElement("style");
   style.textContent = `
+    body {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+    @media print {
+      body { display: none !important; }
+    }
+    #haWatermarkLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      pointer-events: none;
+      background-repeat: repeat;
+    }
     #haAuthGate {
       position: fixed;
       inset: 0;
@@ -365,8 +454,6 @@
     .ha-gate-msg { margin-top: 9px; font-size: 0.85rem; font-weight: 700; min-height: 18px; text-align: center; color: #8E1F32; }
     .ha-gate-msg.info { color: #7D5813; }
     .ha-gate-msg.ok { color: #165E3B; }
-    .ha-gate-footer { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #DFD0BD; text-align: center; }
-    .ha-direct-wa { display: inline-flex; align-items: center; gap: 6px; color: #165E3B; background: #E7F5ED; border: 1px solid #89C8A6; padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; text-decoration: none; }
     .ha-student-bar {
       display: inline-flex;
       flex-wrap: wrap;
@@ -482,7 +569,7 @@
 
           <div class="ha-field">
             <label for="haSubRef">رقم عمليّة شام كاش (اختياريّ)</label>
-            <input id="haSubRef" class="ha-gate-input" placeholder="أرسل صورة الوصل على واتساب الاشتراكات (إجباري)" />
+            <input id="haSubRef" class="ha-gate-input" placeholder="أو أرسل صورة الوصل على واتساب الاشتراكات" />
           </div>
           <button id="haSubBtn" class="ha-gate-btn" type="submit">تثبيت طلب الاشتراك</button>
           <a href="https://wa.me/963953801873" target="_blank" rel="noopener" class="ha-gate-btn wa-green">
@@ -491,7 +578,6 @@
         </form>
         <div id="haSubMsg" class="ha-gate-msg"></div>
       </div>
-
     </div>
   `;
 
@@ -533,7 +619,6 @@
     const cur = pricingData.currencyLabel || "ل.س";
     let html = "";
 
-    // 1) الباقات المضافة من لوحة الإدارة
     if (pricingData.bundles && pricingData.bundles.length) {
       html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;">🎁 الباقات المتاحة حاليًّا</div>`;
       pricingData.bundles.forEach((b) => {
@@ -548,7 +633,6 @@
       });
     }
 
-    // 2) المقرّرات المتاحة حاليًّا من لوحة الإدارة
     if (pricingData.courses && pricingData.courses.length) {
       html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">📘 المقرّرات المتاحة الآن</div>`;
       pricingData.courses.forEach((c) => {
@@ -565,7 +649,6 @@
       });
     }
 
-    // 3) اشتراك المساعد الذكيّ المستقلّ
     html += `
       <div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:4px;">🤖 المساعد الذكيّ</div>
       <label class="ha-sub-item">
@@ -576,7 +659,6 @@
         <span class="ha-price-tag">${Number(pricingData.aiPrice || 0)} ${escapeHtml(cur)}</span>
       </label>`;
 
-    // 4) باقات السنة الكاملة (15 صفًّا) وباقات الفصل الكامل (المرحلة الجامعيّة) والمقرّر الموحّد
     html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🏫 باقة السنة الكاملة (المراحل المدرسيّة الـ 15)</div>`;
     SCHOOL_GRADES_15.forEach((g) => {
       html += `
@@ -639,6 +721,7 @@
       clearCode();
       activeSession = null;
       lastLoggedCourse = "";
+      removeWatermark();
       bar.remove();
       const inp = document.getElementById("haCodeInput");
       if (inp) inp.value = "";
@@ -678,6 +761,7 @@
       activeSession = data;
       hideGate();
       renderStudentBar(data);
+      renderWatermark(data);
 
       const initialCourse = extractCourseFromUrl(window.location.hash);
       if (initialCourse) logCourseOpen(initialCourse);
