@@ -107,42 +107,6 @@
       line-height: 1.8;
     }
 
-    .header-quick-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    .header-action-btn {
-      appearance: none;
-      border: 1px solid var(--gold-light);
-      background: rgba(255, 253, 249, 0.14);
-      color: #FFFDF9;
-      font-family: inherit;
-      font-size: 0.86rem;
-      font-weight: 700;
-      padding: 7px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.2s, transform 0.15s;
-    }
-
-    .header-action-btn:hover {
-      background: rgba(184, 134, 45, 0.42);
-      transform: translateY(-1px);
-    }
-
-    .header-action-btn.wa-sub {
-      background: rgba(22, 94, 59, 0.78);
-      border-color: #89C8A6;
-    }
-
     .active-course-bar {
       display: none;
       flex-wrap: wrap;
@@ -708,57 +672,6 @@
     .chat-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.16); }
     .loading-card { text-align: center; padding: 36px 18px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--burgundy); font-weight: 700; }
 
-    /* النوافذ المنبثقة (الزائر والاشتراك) */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(42, 25, 29, 0.58);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 90;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: var(--card-bg);
-      border: 2px solid var(--gold);
-      border-radius: var(--radius);
-      padding: 20px;
-      width: 100%;
-      max-width: 470px;
-      max-height: 92vh;
-      overflow-y: auto;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
-    }
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    .modal-head h3 { font-family: "Amiri", "Tajawal", serif; font-size: 1.3rem; color: var(--burgundy); }
-    .modal-close { background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); }
-    .form-group { margin-bottom: 11px; }
-    .form-group label { display: block; font-size: 0.86rem; font-weight: 700; color: var(--burgundy-dark); margin-bottom: 4px; }
-    .form-control {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 0.94rem;
-      background: #fff;
-      color: var(--ink);
-    }
-    .phone-row { display: flex; gap: 6px; direction: ltr; }
-    .country-select { width: 138px; flex-shrink: 0; }
-    .modal-status { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 700; display: none; }
-    .modal-status.ok { display: block; background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-border); }
-    .modal-status.err { display: block; background: var(--err-bg); color: var(--err-ink); border: 1px solid var(--err-border); }
-
     /* زرّ التواصل المباشر العائم مع الأستاذ */
     .wa-float {
       position: fixed;
@@ -820,11 +733,6 @@
       <h1 class="site-title" id="siteTitle" title="العودة إلى بوابة المراحل">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</h1>
       <p class="site-subtitle" id="siteSubtitle">مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.</p>
 
-      <div class="header-quick-actions">
-        <button type="button" class="header-action-btn" id="openVisitorModalBtn">✉️ احصل على كود زائر عبر البريد</button>
-        <button type="button" class="header-action-btn wa-sub" id="openSubscribeModalBtn">💳 طلب اشتراك وإرسال الوصل</button>
-      </div>
-
       <div class="active-course-bar" id="activeCourseBar">
         <button type="button" class="header-back-btn" id="backToPortalBtn">→ بوابة المراحل</button>
         <div class="active-module-pill" id="activeCoursePill">📘 المقرّر النشط</div>
@@ -885,75 +793,6 @@
 
   </main>
 
-  <!-- نافذة تسجيل زائر جديد (إرسال كود VIS-XXXX تلقائيًّا بالبريد) -->
-  <div id="visitorModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3>احصل على كود زائر مجانيّ</h3>
-        <button type="button" class="modal-close" data-close-modal="visitorModal">&times;</button>
-      </div>
-      <form id="visitorForm">
-        <div class="form-group">
-          <label for="visName">الاسم الثلاثيّ</label>
-          <input id="visName" class="form-control" required placeholder="مثال: أحمد محمّد العلي" />
-        </div>
-        <div class="form-group">
-          <label for="visPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
-          <div class="phone-row">
-            <select id="visCountry" class="form-control country-select"></select>
-            <input id="visPhone" class="form-control" type="tel" required placeholder="9XXXXXXXX" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="visEmail">البريد الإلكترونيّ (سيصلك الكود عليه فورًا)</label>
-          <input id="visEmail" class="form-control" type="email" required placeholder="example@gmail.com" dir="ltr" />
-        </div>
-        <button type="submit" id="visSubmitBtn" class="btn btn-primary" style="width:100%;">إرسال كود الزائر إلى بريدي</button>
-        <div id="visStatus" class="modal-status"></div>
-      </form>
-    </div>
-  </div>
-
-  <!-- نافذة طلب اشتراك مدفوع وإرسال الوصل -->
-  <div id="subscribeModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3>طلب اشتراك وتفعيل الكود</h3>
-        <button type="button" class="modal-close" data-close-modal="subscribeModal">&times;</button>
-      </div>
-      <form id="subscribeForm">
-        <div class="form-group">
-          <label for="subName">اسم الطالب الثلاثيّ</label>
-          <input id="subName" class="form-control" required placeholder="مثال: أحمد محمّد العلي" />
-        </div>
-        <div class="form-group">
-          <label for="subPhone">رقم الهاتف (اختر الدولة أوّلًا)</label>
-          <div class="phone-row">
-            <select id="subCountry" class="form-control country-select"></select>
-            <input id="subPhone" class="form-control" type="tel" required placeholder="9XXXXXXXX" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="subEmail">البريد الإلكترونيّ (ليصلك كود التفعيل تلقائيًّا)</label>
-          <input id="subEmail" class="form-control" type="email" required placeholder="example@gmail.com" dir="ltr" />
-        </div>
-        <div class="form-group">
-          <label for="subCourses">الصفّ أو المقرّرات المطلوبة</label>
-          <input id="subCourses" class="form-control" required placeholder="مثال: البكالوريا العلميّ أو irab-level1" />
-        </div>
-        <div class="form-group">
-          <label for="subRef">رقم عمليّة شام كاش (إن وُجد)</label>
-          <input id="subRef" class="form-control" placeholder="اختياريّ — أو أرسل صورة الوصل على واتساب" />
-        </div>
-        <button type="submit" id="subSubmitBtn" class="btn btn-primary" style="width:100%;">تثبيت طلب الاشتراك</button>
-        <a href="https://wa.me/963953801873" target="_blank" rel="noopener" class="btn btn-ok" style="width:100%; margin-top:8px;">
-          📲 إرسال وصل الدفع عبر واتساب الاشتراكات (+963953801873)
-        </a>
-        <div id="subStatus" class="modal-status"></div>
-      </form>
-    </div>
-  </div>
-
   <!-- زرّ التواصل المباشر العائم مع الأستاذ حسّان -->
   <a href="https://wa.me/963994083796" target="_blank" rel="noopener" class="wa-float" title="تواصل مباشر مع الأستاذ حسّان الحموي">
     💬 تواصل مع الأستاذ
@@ -975,24 +814,6 @@
       window.PLATFORM_COURSES = window.PLATFORM_COURSES || {};
 
       const PLATFORM_SUBTITLE = "مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.";
-      const WHATSAPP_SUBS_NUM = "963953801873";
-
-      const COUNTRY_CODES = [
-        { code: "+963", label: "🇸🇾 سوريا (+963)" },
-        { code: "+961", label: "🇱🇧 لبنان (+961)" },
-        { code: "+962", label: "🇯🇴 الأردن (+962)" },
-        { code: "+966", label: "🇸🇦 السعوديّة (+966)" },
-        { code: "+971", label: "🇦🇪 الإمارات (+971)" },
-        { code: "+965", label: "🇰🇼 الكويت (+965)" },
-        { code: "+974", label: "🇶🇦 قطر (+974)" },
-        { code: "+964", label: "🇮🇶 العراق (+964)" },
-        { code: "+20",  label: "🇪🇬 مصر (+20)" },
-        { code: "+90",  label: "🇹🇷 تركيا (+90)" },
-        { code: "+49",  label: "🇩🇪 ألمانيا (+49)" },
-        { code: "+46",  label: "🇸🇪 السويد (+46)" },
-        { code: "+31",  label: "🇳🇱 هولندا (+31)" },
-        { code: "+1",   label: "🇺🇸 أمريكا/كندا (+1)" }
-      ];
 
       // الصفوف الدراسيّة الـ 15 (كلّ صفّ على حدة، الموادّ الداخلة في الامتحان فقط، فرنسيّة فقط، دون الوطنيّة)
       const SCHOOL_CURRICULUM = [
@@ -1098,91 +919,6 @@
           }
         } catch (_) {}
       }
-
-      /* =====================================================================
-         تهيئة النوافذ المنبثقة (الزائر + الاشتراك + قائمة الدول)
-         ===================================================================== */
-      function fillCountrySelects() {
-        const opts = COUNTRY_CODES.map((c) => `<option value="${c.code}">${c.label}</option>`).join("");
-        document.getElementById("visCountry").innerHTML = opts;
-        document.getElementById("subCountry").innerHTML = opts;
-      }
-
-      function openModal(id) { document.getElementById(id).classList.add("open"); }
-      function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-      document.getElementById("openVisitorModalBtn").addEventListener("click", () => openModal("visitorModal"));
-      document.getElementById("openSubscribeModalBtn").addEventListener("click", () => openModal("subscribeModal"));
-      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-        btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
-      });
-      document.querySelectorAll(".modal-backdrop").forEach((bg) => {
-        bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); });
-      });
-
-      document.getElementById("visitorForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById("visSubmitBtn");
-        const st = document.getElementById("visStatus");
-        const fullPhone = document.getElementById("visCountry").value + document.getElementById("visPhone").value.trim().replace(/^0+/, "");
-        btn.disabled = true;
-        btn.textContent = "جارٍ الإرسال...";
-        st.className = "modal-status";
-        try {
-          const res = await fetch(`${WORKER_BASE}/api/visitor/register`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              studentName: document.getElementById("visName").value.trim(),
-              phone: fullPhone,
-              email: document.getElementById("visEmail").value.trim()
-            })
-          });
-          const data = await res.json();
-          st.className = "modal-status " + (data.ok ? "ok" : "err");
-          st.textContent = data.ok ? data.message : (data.error || "تعذّر إرسال الكود.");
-        } catch (_) {
-          st.className = "modal-status err";
-          st.textContent = "تعذّر الاتصال بالخادم. تحقّق من الإنترنت.";
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "إرسال كود الزائر إلى بريدي";
-        }
-      });
-
-      document.getElementById("subscribeForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById("subSubmitBtn");
-        const st = document.getElementById("subStatus");
-        const fullPhone = document.getElementById("subCountry").value + document.getElementById("subPhone").value.trim().replace(/^0+/, "");
-        const name = document.getElementById("subName").value.trim();
-        const courses = document.getElementById("subCourses").value.trim();
-        btn.disabled = true;
-        btn.textContent = "جارٍ التثبيت...";
-        st.className = "modal-status";
-        try {
-          const res = await fetch(`${WORKER_BASE}/api/subscribe`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              studentName: name,
-              phone: fullPhone,
-              email: document.getElementById("subEmail").value.trim(),
-              courseIds: courses,
-              shamcashRef: document.getElementById("subRef").value.trim()
-            })
-          });
-          const data = await res.json();
-          st.className = "modal-status " + (data.ok ? "ok" : "err");
-          st.textContent = data.ok ? data.message : (data.error || "تعذّر تثبيت الطلب.");
-        } catch (_) {
-          st.className = "modal-status err";
-          st.textContent = "تعذّر الاتصال بالخادم.";
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "تثبيت طلب الاشتراك";
-        }
-      });
 
       /* =====================================================================
          أدوات مساعدة آمنة
@@ -1573,16 +1309,45 @@
 
         renderSchoolStages();
 
-        gridEl.innerHTML = (CATALOG.stages || []).map((stage) => `
-          <div class="stage-block" data-stage-block="${escapeHtml(stage.id)}">
-            <div class="stage-header">
-              <span class="stage-icon">${escapeHtml(stage.icon || "📚")}</span>
-              <h3>${escapeHtml(stage.title)}</h3>
+        const hiddenStages = ["الصفوف الانتقالية والتاسع", "البكالوريا"];
+        const unifiedLangHtml = `
+          <div class="uni-semester-block" style="margin-top:12px;">
+            <div class="uni-semester-head">
+              <div class="uni-semester-title">
+                <span class="uni-semester-dot"></span>
+                <span>مقرَّر اللُّغة الأجنبيَّة الموحَّد في جامعة دمشق</span>
+              </div>
+              <span class="uni-semester-count">اختياري • فرعان</span>
             </div>
-            <p class="stage-desc">${escapeHtml(stage.description || "")}</p>
-            ${renderStageBody(stage)}
-          </div>
-        `).join("");
+            <div class="courses-grid">
+              <article class="course-card elective">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span class="level-tag elective">اختياري • فرعان</span>
+                  <span class="level-tag">قريبًا</span>
+                </div>
+                <h4>مقرَّر اللُّغة الأجنبيَّة الموحَّد — جامعة دمشق</h4>
+                <p>شروحات واختبارات تفاعليّة لمقرّر اللغة الأجنبيّة الموحّد بفرعَيه المعتمدَين.</p>
+                <div class="elective-branches">
+                  <div class="elective-branch-item soon"><span>اللغة الإنكليزيّة</span><span class="elective-branch-status">قريبًا</span></div>
+                  <div class="elective-branch-item soon"><span>اللغة الفرنسيّة</span><span class="elective-branch-status">قريبًا</span></div>
+                </div>
+              </article>
+            </div>
+          </div>`;
+
+        gridEl.innerHTML = (CATALOG.stages || [])
+          .filter((stage) => !hiddenStages.includes((stage.title || "").trim()))
+          .map((stage) => `
+            <div class="stage-block" data-stage-block="${escapeHtml(stage.id)}">
+              <div class="stage-header">
+                <span class="stage-icon">${escapeHtml(stage.icon || "📚")}</span>
+                <h3>${escapeHtml(stage.title)}</h3>
+              </div>
+              <p class="stage-desc">${escapeHtml(stage.description || "")}</p>
+              ${renderStageBody(stage)}
+              ${Array.isArray(stage.years) && stage.years.length ? unifiedLangHtml : ""}
+            </div>
+          `).join("");
 
         gridEl.querySelectorAll("[data-year-id]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -2124,7 +1889,6 @@
       /* =====================================================================
          التشغيل الأوليّ
          ===================================================================== */
-      fillCountrySelects();
       document.title = CATALOG.platformName;
       document.getElementById("siteTitle").textContent = CATALOG.platformName;
       document.getElementById("footerTitle").textContent = CATALOG.platformName;
