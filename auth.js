@@ -482,7 +482,7 @@
 
           <div class="ha-field">
             <label for="haSubRef">رقم عمليّة شام كاش (اختياريّ)</label>
-            <input id="haSubRef" class="ha-gate-input" placeholder="أو أرسل صورة الوصل على واتساب الاشتراكات" />
+            <input id="haSubRef" class="ha-gate-input" placeholder="أرسل صورة الوصل على واتساب الاشتراكات (إجباري)" />
           </div>
           <button id="haSubBtn" class="ha-gate-btn" type="submit">تثبيت طلب الاشتراك</button>
           <a href="https://wa.me/963953801873" target="_blank" rel="noopener" class="ha-gate-btn wa-green">
@@ -492,11 +492,6 @@
         <div id="haSubMsg" class="ha-gate-msg"></div>
       </div>
 
-      <div class="ha-gate-footer">
-        <a href="https://wa.me/963994083796" target="_blank" rel="noopener" class="ha-direct-wa">
-          💬 تواصل مباشر مع الأستاذ حسّان (+963994083796)
-        </a>
-      </div>
     </div>
   `;
 
