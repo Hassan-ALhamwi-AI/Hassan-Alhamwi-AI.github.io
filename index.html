@@ -1680,7 +1680,7 @@
       }
 
       /* =====================================================================
-         التحميل عند الطلب لملفّات المقرّرات (يعمل على GitHub ومحليًّا بلا CORS)
+         جلب المقرّر من قاعدة البيانات المحميّة (مع بديل احتياطي للملف المحلي)
          ===================================================================== */
       function loadCourseScript(courseMeta) {
         const { id, dataFile } = courseMeta;
@@ -1689,24 +1689,59 @@
         }
         if (loadingPromises[id]) return loadingPromises[id];
 
-        loadingPromises[id] = new Promise((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = dataFile;
-          script.async = true;
-          script.onload = () => {
-            if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) {
-              resolve(window.PLATFORM_COURSES[id]);
-            } else {
-              delete loadingPromises[id];
-              reject(new Error(`تمّ تحميل الملف ${dataFile} لكن لم يُعثر على بيانات المقرّر بداخله.`));
+        const workerBase = String(WORKER_URL || "").replace(/\/+$/, "");
+
+        loadingPromises[id] = (async () => {
+          // 1) الجلب من قاعدة البيانات المحميّة على الخادم أوّلًا
+          if (workerBase) {
+            try {
+              const res = await fetch(`${workerBase}/api/course?id=${encodeURIComponent(id)}`);
+              if (res.ok) {
+                const courseObj = await res.json();
+                window.PLATFORM_COURSES[id] = courseObj;
+                delete loadingPromises[id];
+                return courseObj;
+              }
+              if (res.status === 401 || res.status === 403) {
+                const errData = await res.json().catch(() => null);
+                const msg =
+                  (errData && (typeof errData.error === "string" ? errData.error : errData.error && errData.error.message)) ||
+                  "هذا المقرّر محميّ؛ يرجى الدخول بكود تفعيل فعّال.";
+                throw new Error(msg);
+              }
+            } catch (err) {
+              if (err && /كود|اشتراك|محميّ|إيقاف|انتهت|أجهزة/.test(err.message || "")) {
+                delete loadingPromises[id];
+                throw err;
+              }
             }
-          };
-          script.onerror = () => {
+          }
+
+          // 2) التحميل الاحتياطيّ من ملفّ dataFile إن وُجد
+          if (!dataFile) {
             delete loadingPromises[id];
-            reject(new Error(`تعذّر تحميل ملف المقرّر (${dataFile}). تأكّد من رفعه داخل المجلّد الصحيح على GitHub.`));
-          };
-          document.head.appendChild(script);
-        });
+            throw new Error("المقرّر غير متاح حاليًّا على الخادم.");
+          }
+
+          return await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = dataFile;
+            script.async = true;
+            script.onload = () => {
+              delete loadingPromises[id];
+              if (window.PLATFORM_COURSES && window.PLATFORM_COURSES[id]) {
+                resolve(window.PLATFORM_COURSES[id]);
+              } else {
+                reject(new Error(`تمّ تحميل الملف ${dataFile} لكن لم يُعثر على بيانات المقرّر بداخله.`));
+              }
+            };
+            script.onerror = () => {
+              delete loadingPromises[id];
+              reject(new Error("تعذّر تحميل المقرّر من الخادم المحميّ. تأكّد من اتصالك بالإنترنت ومن صلاحية كود التفعيل."));
+            };
+            document.head.appendChild(script);
+          });
+        })();
 
         return loadingPromises[id];
       }
