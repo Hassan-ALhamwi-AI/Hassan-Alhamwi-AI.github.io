@@ -34,6 +34,9 @@
       --err-bg: #FBEAEC;
       --err-ink: #8E1F32;
       --err-border: #DE93A0;
+      --warn-bg: #FFF3CD;
+      --warn-ink: #7A5600;
+      --warn-border: #E5C76B;
       --radius: 14px;
       --shadow: 0 6px 20px rgba(74, 18, 32, 0.08);
       --shadow-sm: 0 3px 10px rgba(74, 18, 32, 0.06);
@@ -635,7 +638,7 @@
     .faq-a { color: var(--ink); font-size: 0.95rem; line-height: 1.9; }
     .empty-state { text-align: center; padding: 26px 16px; background: var(--card-bg); border: 1px dashed var(--gold); border-radius: var(--radius); color: var(--muted); }
 
-    /* الاختبارات */
+    /* الاختبارات والمحرّك التشخيصيّ المدمج */
     .filter-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
     .chip { appearance: none; border: 1px solid var(--border); background: #FFFFFF; color: var(--muted); font-family: inherit; font-size: 0.84rem; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; transition: all 0.18s ease; }
     .chip:hover { border-color: var(--gold); color: var(--burgundy); }
@@ -643,19 +646,37 @@
 
     .quiz-stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 8px; font-size: 0.93rem; font-weight: 700; color: var(--burgundy-dark); }
     .quiz-question-card { background: var(--card-bg); border: 1px solid var(--border); border-top: 4px solid var(--gold); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .quiz-q-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
+    .quiz-q-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; font-weight: 700; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
     .quiz-q-text { font-family: "Amiri", "Tajawal", serif; font-size: 1.36rem; font-weight: 700; color: var(--ink); line-height: 1.95; margin-bottom: 16px; }
     .quiz-options { display: grid; gap: 10px; }
 
     .option-btn { appearance: none; width: 100%; text-align: right; border: 1.5px solid var(--border); background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 0.99rem; font-weight: 500; padding: 12px 15px; border-radius: 12px; cursor: pointer; transition: all 0.18s ease; line-height: 1.75; }
     .option-btn:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); }
+    .option-btn.selected { border-color: var(--burgundy); background: var(--burgundy-soft); color: var(--burgundy-dark); font-weight: 700; box-shadow: 0 0 0 2px rgba(107, 29, 47, 0.15); }
     .option-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); font-weight: 700; }
     .option-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); font-weight: 700; }
     .option-btn:disabled { cursor: default; }
 
     .feedback-box { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; line-height: 1.85; }
     .feedback-box.ok { display: block; background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-ink); }
+    .feedback-box.warn { display: block; background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-ink); }
     .feedback-box.err { display: block; background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-ink); }
+
+    .diag-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .diag-stat-card {
+      background: #FBF7F0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .diag-stat-card strong { display: block; font-size: 1.45rem; line-height: 1.3; }
+    .diag-stat-card span { font-size: 0.82rem; font-weight: 700; }
 
     .quiz-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; }
     .result-box { text-align: center; padding: 26px 18px; background: var(--card-bg); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; }
@@ -766,7 +787,7 @@
       <div id="lessonsMount"></div>
     </section>
 
-    <!-- 3. الاختبارات التفاعلية -->
+    <!-- 3. الاختبارات التفاعلية التشخيصيّة -->
     <section id="tab-quizzes" class="tab-panel">
       <div id="quizzesMount"></div>
     </section>
@@ -891,6 +912,11 @@
         quizScore: 0,
         quizAnswered: false,
         quizWrongLog: [],
+        // متغيّرات المحرّك التشخيصيّ المدمج
+        quizStartTime: 0,
+        quizSelectedIdx: -1,
+        quizSwitches: 0,
+        quizDiagLog: [],
         chatHistory: [],
         isSending: false,
         cooldownUntil: 0
@@ -1397,7 +1423,7 @@
               ` : ""}
               <div class="hero-actions" style="margin-top: 12px;">
                 <button type="button" class="btn btn-primary" id="heroStartLessonsBtn">ابدأ التعلّم الآن ←</button>
-                <button type="button" class="btn btn-gold" id="heroStartQuizBtn">اختبار تفاعليّ مباشر</button>
+                <button type="button" class="btn btn-gold" id="heroStartQuizBtn">🧠 اختبار تشخيصيّ مباشر</button>
                 <button type="button" class="btn" id="heroOpenAiBtn">اسأل المساعد الذكيّ</button>
               </div>
             </div>
@@ -1650,7 +1676,7 @@
                 ${lesson.note ? `<div class="teacher-note"><strong>مفتاح الأستاذ:</strong> ${escapeHtml(lesson.note)}</div>` : ""}
                 <div class="lesson-actions">
                   <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${escapeHtml(lid)}">${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}</button>
-                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${escapeHtml(lesson.axisId)}">اختبر نفسك في هذا المحور</button>
+                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${escapeHtml(lesson.axisId)}">🧠 اختبر نفسك تشخيصيّاً في هذا المحور</button>
                   <button type="button" class="btn btn-gold go-ai-btn" data-lesson-title="${escapeHtml(lesson.title)}">اسأل المساعد الذكيّ</button>
                 </div>
               </div>
@@ -1731,7 +1757,14 @@
           ? shuffleArray(allQ).slice(0, Math.min(10, allQ.length))
           : (state.quizFilter === "all" ? [...allQ] : allQ.filter((q) => String(q.axisId) === state.quizFilter));
         if (mode !== "random10" && shuffle) list = shuffleArray(list);
-        state.quizQuestions = list; state.quizIndex = 0; state.quizScore = 0; state.quizAnswered = false; state.quizWrongLog = [];
+        state.quizQuestions = list;
+        state.quizIndex = 0;
+        state.quizScore = 0;
+        state.quizAnswered = false;
+        state.quizWrongLog = [];
+        state.quizDiagLog = [];
+        state.quizSelectedIdx = -1;
+        state.quizSwitches = 0;
       }
 
       function renderQuizzesView() {
@@ -1758,7 +1791,7 @@
 
         mount.innerHTML = `
           <div class="card">
-            <div class="section-head"><h2 class="section-title">الاختبارات التفاعلية — ${escapeHtml(course.shortTitle || course.title)}</h2><span class="level-tag">تصحيح وتوضيح فوري • بلا حدّ</span></div>
+            <div class="section-head"><h2 class="section-title">🧠 الاختبار التشخيصيّ الذكيّ — ${escapeHtml(course.shortTitle || course.title)}</h2><span class="level-tag">كاشف التردّد والفجوات • بلا حدّ</span></div>
             <div id="quizFilters" class="filter-chips">${chipsHtml}</div>
             <div class="toolbar">
               <span id="quizBestLabel">${best ? `أعلى نتيجة مسجّلة: ${best.score} / ${best.total} (${best.pct}%)` : "لا توجد نتيجة سابقة لهذا الاختبار."}</span>
@@ -1780,6 +1813,33 @@
         renderQuizCard(total);
       }
 
+      async function saveDiagnosticToServer(course, filterKey, total, confident, hesitant, gaps, avgSec, topTags) {
+        if (!WORKER_BASE) return;
+        const axisObj = (course.axes || []).find((a) => String(a.id) === String(state.quizFilter));
+        const label = state.quizMode === "random10"
+          ? `${course.shortTitle || course.title} — تحدٍّ عشوائيّ`
+          : (axisObj ? `${course.shortTitle || course.title} — ${axisObj.title}` : (course.shortTitle || course.title));
+        try {
+          const res = await fetch(`${WORKER_BASE}/api/diagnostic/submit`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              lessonId: `${course.id}:${filterKey}`,
+              lessonTitle: label,
+              totalQuestions: total,
+              confidentCount: confident,
+              hesitantCount: hesitant,
+              gapCount: gaps,
+              avgSeconds: avgSec,
+              topTags,
+              details: state.quizDiagLog
+            })
+          });
+          const noteEl = document.getElementById("diagSaveStatus");
+          if (noteEl) noteEl.textContent = res.ok ? "✅ تمّ حفظ بصمتك التشخيصيّة في حسابك." : "";
+        } catch (_) {}
+      }
+
       function renderQuizCard(total) {
         const course = state.activeCourse;
         const host = document.getElementById("quizCardHost");
@@ -1797,23 +1857,46 @@
           const bestLbl = document.getElementById("quizBestLabel");
           if (best && bestLbl) bestLbl.textContent = `أعلى نتيجة مسجّلة: ${best.score} / ${best.total} (${best.pct}%)`;
 
-          progText.textContent = `اكتمل الاختبار (${total} من ${total})`;
+          const confident = state.quizDiagLog.filter((d) => d.status === "confident").length;
+          const hesitant = state.quizDiagLog.filter((d) => d.status === "hesitant").length;
+          const gaps = state.quizDiagLog.filter((d) => d.status === "gap").length;
+          const avgSec = state.quizDiagLog.length
+            ? Math.round((state.quizDiagLog.reduce((sum, d) => sum + d.seconds, 0) / state.quizDiagLog.length) * 10) / 10
+            : 0;
+          const topTags = Array.from(new Set(state.quizDiagLog.map((d) => d.tag).filter(Boolean))).slice(0, 6);
+
+          progText.textContent = `اكتمل الاختبار التشخيصيّ (${total} من ${total})`;
           scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
           fill.style.width = "100%";
 
-          const remark = pct >= 85 ? "أداء متميّز! إتقانك لهذا القسم عالٍ جدًّا." : pct >= 60 ? "نتيجة جيّدة جدًّا! راجع الأخطاء أدناه وأعد المحاولة لتصل إلى الإتقان الكامل." : "بداية موفّقة؛ يُنصح بمراجعة الدروس والشروحات ثمّ إعادة الاختبار.";
+          const remark = pct >= 85 && hesitant <= Math.ceil(total * 0.25)
+            ? "أداء متميّز وإتقان واثق! استيعابك لهذا القسم راسخ جدّاً."
+            : pct >= 60
+              ? "نتيجة جيّدة جدًّا! راجع الفجوات والإجابات المهزوزة أدناه لتثبيت القواعد."
+              : "بداية موفّقة؛ يُنصح بمراجعة الدروس والشروحات ثمّ إعادة التشخيص.";
+
           const wrongHtml = state.quizWrongLog.length ? `
             <div class="card">
-              <div class="section-head"><h3 class="section-title" style="font-size:1.25rem;">مراجعة الأسئلة التي أخطأت فيها (${state.quizWrongLog.length})</h3></div>
+              <div class="section-head">
+                <h3 class="section-title" style="font-size:1.25rem;">مراجعة الفجوات والأخطاء (${state.quizWrongLog.length})</h3>
+                <button type="button" class="btn btn-gold" id="askAiGapsBtn">🤖 اشرح لي فجواتي بالمساعد الذكيّ</button>
+              </div>
               ${state.quizWrongLog.map((w, idx) => `<div class="review-item"><div><strong>${idx + 1}. ${escapeHtml(w.question)}</strong></div><div style="color:var(--err-ink);">إجابتك: ${escapeHtml(w.chosenText)}</div><div style="color:var(--ok-ink);">الصواب: <strong>${escapeHtml(w.correctText)}</strong></div><div style="margin-top:4px; color:var(--ink);">${escapeHtml(w.explanation)}</div></div>`).join("")}
             </div>
           ` : "";
 
           host.innerHTML = `
             <div class="result-box">
-              <div class="level-tag">النتيجة النهائية</div>
+              <div class="level-tag">🧠 بطاقة التشخيص الذهنيّ النهائيّة</div>
               <div class="result-score">${state.quizScore} / ${total} (${pct}%)</div>
-              <p style="margin-bottom: 16px; color: var(--ink);">${remark}</p>
+              <div class="diag-summary-grid">
+                <div class="diag-stat-card" style="color:var(--ok-ink);"><strong>${confident}</strong><span>✅ إتقان واثق</span></div>
+                <div class="diag-stat-card" style="color:var(--warn-ink);"><strong>${hesitant}</strong><span>⚠️ إجابة مهزوزة</span></div>
+                <div class="diag-stat-card" style="color:var(--err-ink);"><strong>${gaps}</strong><span>🎯 فجوات معرفيّة</span></div>
+                <div class="diag-stat-card" style="color:var(--burgundy);"><strong>${avgSec} ث</strong><span>⏱ متوسّط التفكير</span></div>
+              </div>
+              <p style="margin-bottom: 10px; color: var(--ink);">${remark}</p>
+              <div id="diagSaveStatus" style="font-size:0.84rem; color:var(--ok-ink); font-weight:700; margin-bottom:14px;">جارٍ حفظ البصمة التشخيصيّة...</div>
               <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
                 <button type="button" class="btn btn-primary" id="retryQuizBtn">إعادة الاختبار</button>
                 <button type="button" class="btn btn-gold" id="randomSprintBtn">تحدٍّ عشوائي جديد (10)</button>
@@ -1822,9 +1905,22 @@
             </div>
             ${wrongHtml}
           `;
+
+          saveDiagnosticToServer(course, filterKey, total, confident, hesitant, gaps, avgSec, topTags);
+
           document.getElementById("retryQuizBtn").addEventListener("click", () => { initQuizFilter(state.quizFilter, state.quizMode, state.quizShuffle); renderQuizzesView(); });
           document.getElementById("randomSprintBtn").addEventListener("click", () => { initQuizFilter("all", "random10", true); renderQuizzesView(); });
           document.getElementById("backToLessonsBtn").addEventListener("click", () => switchTab("lessons"));
+          const askGapsBtn = document.getElementById("askAiGapsBtn");
+          if (askGapsBtn) {
+            askGapsBtn.addEventListener("click", () => {
+              const summary = state.quizWrongLog.slice(0, 4).map((w, i) => `${i + 1}) ${w.question} (اخترتُ: ${w.chosenText})`).join("\n");
+              switchTab("ai");
+              const input = document.getElementById("chatInput");
+              input.value = `أخطأتُ في هذه الأسئلة من الاختبار التشخيصيّ، اشرح لي القاعدة التي أخطأتُ فيها بأسلوب مبسّط:\n${summary}`;
+              input.focus();
+            });
+          }
           return;
         }
 
@@ -1836,52 +1932,96 @@
         progText.textContent = `السؤال ${state.quizIndex + 1} من ${total}`;
         scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
         fill.style.width = `${Math.round((state.quizIndex / total) * 100)}%`;
+
         state.quizAnswered = false;
+        state.quizSelectedIdx = -1;
+        state.quizSwitches = 0;
+        state.quizStartTime = Date.now();
 
         host.innerHTML = `
           <div class="quiz-question-card">
-            <div class="quiz-q-meta">${escapeHtml(lessonLabel)}</div>
+            <div class="quiz-q-meta">
+              <span>${escapeHtml(lessonLabel)}</span>
+              <span>🧠 كاشف التردّد نشط</span>
+            </div>
             <div class="quiz-q-text">${escapeHtml(q.question)}</div>
             <div class="quiz-options">${q.options.map((opt, i) => `<button type="button" class="option-btn" data-index="${i}">${escapeHtml(opt)}</button>`).join("")}</div>
             <div id="quizFeedback" class="feedback-box"></div>
             <div class="quiz-footer">
               <button type="button" class="btn" id="restartQuizSmallBtn">إعادة من البداية</button>
-              <button type="button" class="btn btn-primary" id="nextQuestionBtn" style="display:none;">${state.quizIndex + 1 === total ? "عرض النتيجة النهائية" : "السؤال التالي ←"}</button>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-primary" id="confirmAnswerBtn" disabled>تأكيد الإجابة</button>
+                <button type="button" class="btn btn-primary" id="nextQuestionBtn" style="display:none;">${state.quizIndex + 1 === total ? "عرض بطاقة التشخيص الذهنيّ" : "السؤال التالي ←"}</button>
+              </div>
             </div>
           </div>
         `;
 
         const feedbackEl = document.getElementById("quizFeedback");
+        const confirmBtn = document.getElementById("confirmAnswerBtn");
         const nextBtn = document.getElementById("nextQuestionBtn");
 
         host.querySelectorAll(".option-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             if (state.quizAnswered) return;
-            state.quizAnswered = true;
-            const chosen = Number(btn.dataset.index);
-            const isRight = chosen === q.correct;
-
-            host.querySelectorAll(".option-btn").forEach((b) => {
-              b.disabled = true;
-              const idx = Number(b.dataset.index);
-              if (idx === q.correct) b.classList.add("correct");
-              else if (idx === chosen && !isRight) b.classList.add("wrong");
-            });
-
-            if (isRight) {
-              state.quizScore += 1;
-              feedbackEl.className = "feedback-box ok";
-              feedbackEl.innerHTML = `<strong>إجابة صحيحة!</strong> ${escapeHtml(q.explanation)}`;
-            } else {
-              state.quizWrongLog.push({ question: q.question, chosenText: q.options[chosen], correctText: q.options[q.correct], explanation: q.explanation });
-              feedbackEl.className = "feedback-box err";
-              feedbackEl.innerHTML = `<strong>إجابة غير دقيقة.</strong> الصواب: <strong>${escapeHtml(q.options[q.correct])}</strong>.<br />${escapeHtml(q.explanation)}`;
+            const idx = Number(btn.dataset.index);
+            if (state.quizSelectedIdx !== -1 && state.quizSelectedIdx !== idx) {
+              state.quizSwitches += 1;
             }
-
-            scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
-            fill.style.width = `${Math.round(((state.quizIndex + 1) / total) * 100)}%`;
-            nextBtn.style.display = "inline-block";
+            state.quizSelectedIdx = idx;
+            host.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
+            btn.classList.add("selected");
+            confirmBtn.disabled = false;
           });
+        });
+
+        confirmBtn.addEventListener("click", () => {
+          if (state.quizAnswered || state.quizSelectedIdx === -1) return;
+          state.quizAnswered = true;
+          const chosen = state.quizSelectedIdx;
+          const isRight = chosen === q.correct;
+          const elapsedSec = Math.max(1, Math.round((Date.now() - state.quizStartTime) / 100) / 10);
+
+          let diagStatus = "gap";
+          if (isRight) {
+            diagStatus = (elapsedSec <= 12 && state.quizSwitches === 0) ? "confident" : "hesitant";
+          }
+
+          const gapTag = !isRight ? (lesson ? lesson.title : (axisObj ? axisObj.title : "فجوة في تطبيق القاعدة")) : "";
+          state.quizDiagLog.push({
+            qIndex: state.quizIndex,
+            status: diagStatus,
+            seconds: elapsedSec,
+            switches: state.quizSwitches,
+            tag: gapTag
+          });
+
+          host.querySelectorAll(".option-btn").forEach((b) => {
+            b.disabled = true;
+            b.classList.remove("selected");
+            const idx = Number(b.dataset.index);
+            if (idx === q.correct) b.classList.add("correct");
+            else if (idx === chosen && !isRight) b.classList.add("wrong");
+          });
+
+          if (diagStatus === "confident") {
+            state.quizScore += 1;
+            feedbackEl.className = "feedback-box ok";
+            feedbackEl.innerHTML = `<strong>✅ إتقان واثق (${elapsedSec} ث)!</strong> ${escapeHtml(q.explanation)}`;
+          } else if (diagStatus === "hesitant") {
+            state.quizScore += 1;
+            feedbackEl.className = "feedback-box warn";
+            feedbackEl.innerHTML = `<strong>⚠️ إجابة صحيحة لكن مع تردّد (${elapsedSec} ث، ${state.quizSwitches} تبديل):</strong> يُنصح بتثبيت هذه الفكرة.<br />${escapeHtml(q.explanation)}`;
+          } else {
+            state.quizWrongLog.push({ question: q.question, chosenText: q.options[chosen], correctText: q.options[q.correct], explanation: q.explanation });
+            feedbackEl.className = "feedback-box err";
+            feedbackEl.innerHTML = `<strong>🎯 فجوة مرصودة (${elapsedSec} ث):</strong> الصواب هو <strong>${escapeHtml(q.options[q.correct])}</strong>.<br />${escapeHtml(q.explanation)}`;
+          }
+
+          scoreText.textContent = `النتيجة: ${state.quizScore} صحيح`;
+          fill.style.width = `${Math.round(((state.quizIndex + 1) / total) * 100)}%`;
+          confirmBtn.style.display = "none";
+          nextBtn.style.display = "inline-block";
         });
 
         nextBtn.addEventListener("click", () => { state.quizIndex += 1; renderQuizCard(total); });
