@@ -1,5 +1,5 @@
 /*
- * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول + حماية النسخ (auth.js)
+ * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول + حماية النسخ + المحرّك التشخيصيّ الذكيّ (auth.js)
  * منصّة الأستاذ حسّان الحموي التعليميّة الذكيّة
  */
 (function () {
@@ -36,6 +36,84 @@
     "irab-level1": "النحو - المستوى الأول",
     "irab-level2": "النحو - المستوى الثاني",
     "irab-level3": "التطبيق الإعرابيّ المتقدّم (المستوى الثالث)",
+  };
+
+  // درس تشخيصيّ افتراضيّ جاهز للتجربة الفوريّة حتى قبل رفع دروس من لوحة الإدارة
+  const BUILTIN_DIAG_LESSON = {
+    lessonId: "builtin-mudari-mabni",
+    title: "التمييز بين المضارع المبنيّ والمعرب (تجريبيّ)",
+    questions: [
+      {
+        q: "في جملة: «الطالباتُ لن يُهمِلْنَ واجباتِهِنَّ»، الفعل «يُهمِلْنَ» هو:",
+        options: [
+          { text: "مبنيّ على السكون في محلّ نصب", correct: true },
+          { text: "معرب منصوب بالفتحة", tag: "توهّم أنّ أداة النصب تُلغي البناء" },
+          { text: "معرب منصوب بحذف النون", tag: "الخلط بين نون النسوة والأفعال الخمسة" },
+          { text: "مبنيّ على الفتح", tag: "النظر إلى حركة النون لا آخر الفعل" }
+        ],
+        explanations: [
+          "القاعدة: نون النسوة تُجمّد الفعل على السكون (بناء)، وأداة النصب تغيّر «محلّه» فقط (في محلّ نصب).",
+          "مقارنة بصريّة: «لن يُهمِلَ» (معرب: الفتحة على اللام) ≠ «لن يُهمِلْنَ» (مبنيّ: السكون على اللام، والنون للنسوة).",
+          "تشبيه: تخيّل نون النسوة كقفلٍ حديديّ يغلق آخر الفعل على السكون؛ مهما سبقته أدوات نصب أو جزم يبقى القفل مغلقاً."
+        ]
+      },
+      {
+        q: "أيّ الأفعال الآتية معرب وليس مبنيّاً؟",
+        options: [
+          { text: "المُجتهدونَ يَصنَعونَ المجدَ", correct: true },
+          { text: "الأمهاتُ يَصنَعْنَ الأجيالَ", tag: "عدم التمييز بين نون النسوة ونون الرفع" },
+          { text: "واللهِ لَأَصنَعَنَّ المستحيلَ", tag: "الجهل ببناء المضارع مع نون التوكيد" },
+          { text: "لا تَهمِلَنَّ دروسَكَ", tag: "الخلط بين لا الناهية وتأثيرها على المبنيّ" }
+        ],
+        explanations: [
+          "القاعدة: «يصنعون» من الأفعال الخمسة (معرب مرفوع بثبوت النون)، أمّا بقيّة الأفعال فمبنيّة لاتصالها بنون النسوة أو التوكيد.",
+          "مقارنة: نون «يصنعون» علامة رفع، أمّا نون «يصنعْنَ» فضمير للنسوة يبني الفعل على السكون.",
+          "تشبيه: الأفعال الخمسة مرنة تتغيّر (معربة)، بينما نون النسوة ونون التوكيد المباشرة تُجمّدان الفعل (مبنيّ)."
+        ]
+      },
+      {
+        q: "في جملة: «لم يَسْعَ الطالبُ إلّا للخير»، نوع الفعل «يَسْعَ»:",
+        options: [
+          { text: "معرب مجزوم بحذف حرف العلّة", correct: true },
+          { text: "مبنيّ على الفتح", tag: "الانخداع بالفتحة الظاهرة وظنّها علامة بناء" },
+          { text: "معرب منصوب بالفتحة", tag: "الخلط بين أدوات الجزم والنصب" },
+          { text: "مبنيّ على السكون", tag: "التعميم بأنّ كلّ فعل بعد «لم» ساكن الآخر" }
+        ],
+        explanations: [
+          "القاعدة: «يسعَ» معتلّ الآخر بالألف، وعند جزمه بـ«لم» يُحذف حرف العلّة وتبقى الفتحة دليلاً على الألف المحذوفة.",
+          "مقارنة: الأصل «يسعى» → بعد «لم» يصبح «لم يسعَ» (معرب مجزوم بحذف حرف العلّة، وليس مبنيّاً).",
+          "تشبيه: الفتحة هنا ليست علامة بناء، بل «أثر قدم» تركته الألف المقصورة قبل أن تُحذف بالجزم."
+        ]
+      },
+      {
+        q: "في جملة: «يا طلابُ، هل تَكتُبُنَّ الدرسَ؟»، الفعل «تَكتُبُنَّ»:",
+        options: [
+          { text: "معرب مرفوع بثبوت النون المحذوفة", correct: true },
+          { text: "مبنيّ على الفتح لاتصاله بنون التوكيد", tag: "نسيان شرط الاتصال المباشر بنون التوكيد" },
+          { text: "مبنيّ على الضمّ", tag: "اختراع علامة بناء من حركة ما قبل النون" },
+          { text: "مبنيّ على السكون", tag: "الخلط بين خطاب الذكور وخطاب الإناث" }
+        ],
+        explanations: [
+          "القاعدة: يُشترط لبناء المضارع مع نون التوكيد أن تتّصل به اتصالاً مباشراً؛ وهنا فصلت بينهما واو الجماعة المحذوفة.",
+          "مقارنة: «هل تكتبَنَّ» (مفرد: اتصال مباشر = مبنيّ) ≠ «هل تكتبُنَّ» (جمع: واو جماعة فاصلة = معرب).",
+          "تشبيه: وجود واو الجماعة (المشار إليها بالضمّة) يعمل كحاجز يمنع نون التوكيد من إقفال الفعل، فيبقى معرباً."
+        ]
+      },
+      {
+        q: "أكمل الجملة بفعل مضارع مبنيّ على الفتح: «واللهِ لـ ...... الحقَّ دائماً».",
+        options: [
+          { text: "أَقولَنَّ", correct: true },
+          { text: "أَقولُ", tag: "عدم إدراك أداة البناء (نون التوكيد)" },
+          { text: "يَقُلْنَ", tag: "الخلط بين علامة بناء نون النسوة ونون التوكيد" },
+          { text: "تَقولونَ", tag: "الخلط بين نون الأفعال الخمسة ونون التوكيد" }
+        ],
+        explanations: [
+          "القاعدة: يُبنى المضارع على الفتح إذا اتّصلت به نون التوكيد اتصالاً مباشراً مثل «أقولَنَّ».",
+          "مقارنة: «يقلْنَ» مبنيّ على السكون (نون النسوة)، أمّا «أقولَنَّ» فمبنيّ على الفتح (نون التوكيد).",
+          "تشبيه: نون التوكيد الثقيلة تفتح آخر الفعل بقوّة للتأكيد: «لأقولَنَّ»."
+        ]
+      }
+    ]
   };
 
   const FREE_SYRIA_FLAG_SVG =
@@ -459,7 +537,7 @@
     true
   );
 
-  // تنسيقات الحماية والبوابة الخارجيّة وشريط الطالب
+  // تنسيقات الحماية والبوابة الخارجيّة وشريط الطالب والمحرّك التشخيصيّ
   const style = document.createElement("style");
   style.textContent = `
     body {
@@ -665,7 +743,7 @@
       color: #FFF6E6;
       font-size: 0.84rem;
     }
-    .ha-logout-btn {
+    .ha-logout-btn, .ha-diag-open-btn {
       appearance: none;
       border: 1px solid #DFC38A;
       background: rgba(74, 18, 32, 0.65);
@@ -673,11 +751,158 @@
       font-family: inherit;
       font-size: 0.78rem;
       font-weight: 700;
-      padding: 3px 10px;
+      padding: 4px 11px;
       border-radius: 8px;
       cursor: pointer;
     }
-    .ha-logout-btn:hover { background: rgba(184, 134, 45, 0.35); }
+    .ha-diag-open-btn {
+      background: linear-gradient(135deg, #B8862D 0%, #8C621B 100%);
+      border-color: #F3D99B;
+      color: #FFFDF9;
+    }
+    .ha-logout-btn:hover, .ha-diag-open-btn:hover { filter: brightness(1.1); }
+
+    /* نافذة المختبر التشخيصيّ الذكيّ */
+    #haDiagModal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(42, 25, 29, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      direction: rtl;
+      font-family: "Tajawal", Tahoma, Arial, sans-serif;
+    }
+    #haDiagModal.hidden { display: none; }
+    .ha-diag-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #FFFDF9;
+      border: 2px solid #B8862D;
+      border-top: 6px solid #6B1D2F;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3);
+      color: #2A191D;
+    }
+    .ha-diag-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid #EADECF;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .ha-diag-head h3 { margin: 0; color: #6B1D2F; font-size: 1.15rem; }
+    .ha-diag-close {
+      background: #FBEAEC;
+      color: #8E1F32;
+      border: 1px solid #DE93A0;
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: inherit;
+    }
+    .ha-diag-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .ha-diag-tab {
+      flex: 1;
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px solid #DFD0BD;
+      background: #F6EFE6;
+      color: #4A1220;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .ha-diag-tab.active {
+      background: #6B1D2F;
+      color: #FFFDF9;
+      border-color: #6B1D2F;
+    }
+    .ha-diag-lesson-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FBF7F0;
+      border: 1px solid #DFD0BD;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .ha-diag-q-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: #5F474C;
+      margin-bottom: 8px;
+    }
+    .ha-diag-q-text {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #4A1220;
+      background: #F9F2E2;
+      border-right: 4px solid #B8862D;
+      padding: 10px 12px;
+      border-radius: 9px;
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+    .ha-diag-opt {
+      display: block;
+      width: 100%;
+      text-align: right;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      border: 1.5px solid #DFD0BD;
+      background: #fff;
+      color: #2A191D;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ha-diag-opt:hover { border-color: #B8862D; background: #FFFBF4; }
+    .ha-diag-opt.selected { border-color: #6B1D2F; background: #F7EBEE; color: #4A1220; font-weight: 700; }
+    .ha-diag-opt.correct { border-color: #165E3B; background: #E7F5ED; color: #165E3B; }
+    .ha-diag-opt.wrong { border-color: #8E1F32; background: #FBEAEC; color: #8E1F32; }
+    .ha-diag-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.65;
+    }
+    .ha-diag-feedback.ok { background: #E7F5ED; border: 1px solid #89C8A6; color: #165E3B; }
+    .ha-diag-feedback.warn { background: #FFF3CD; border: 1px solid #E5C76B; color: #7A5600; }
+    .ha-diag-feedback.err { background: #FBEAEC; border: 1px solid #DE93A0; color: #8E1F32; }
+    .ha-diag-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+      text-align: center;
+    }
+    .ha-diag-stat {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid #DFD0BD;
+      background: #FBF7F0;
+    }
+    .ha-diag-stat strong { display: block; font-size: 1.3rem; }
   `;
   document.head.appendChild(style);
 
@@ -794,6 +1019,312 @@
       </div>
     </div>
   `;
+
+  // =====================================================================
+  // المختبر التشخيصيّ الذكيّ (واجهة التفاعل + الربط مع السيرفر)
+  // =====================================================================
+  const diagModal = document.createElement("div");
+  diagModal.id = "haDiagModal";
+  diagModal.className = "hidden";
+  diagModal.innerHTML = `
+    <div class="ha-diag-box">
+      <div class="ha-diag-head">
+        <h3>🧠 المختبر التشخيصيّ الذكيّ</h3>
+        <button type="button" class="ha-diag-close" id="haDiagCloseBtn">إغلاق ✕</button>
+      </div>
+      <div class="ha-diag-tabs">
+        <button type="button" class="ha-diag-tab active" data-dtab="lessons">📚 الدروس التشخيصيّة</button>
+        <button type="button" class="ha-diag-tab" data-dtab="history">📊 سجلّي التشخيصيّ</button>
+      </div>
+      <div id="haDiagContent"></div>
+    </div>
+  `;
+
+  let diagState = null;
+
+  function openDiagnosticModal() {
+    if (!diagModal.parentNode) document.body.appendChild(diagModal);
+    diagModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    diagModal.querySelectorAll(".ha-diag-tab").forEach((b) => {
+      b.classList.toggle("active", b.dataset.dtab === "lessons");
+    });
+    loadDiagnosticLessonsList();
+  }
+
+  function closeDiagnosticModal() {
+    diagModal.classList.add("hidden");
+    document.body.style.overflow = "";
+    diagState = null;
+  }
+
+  async function loadDiagnosticLessonsList() {
+    const box = document.getElementById("haDiagContent");
+    if (!box) return;
+    box.innerHTML = `<div style="text-align:center;padding:18px;color:#5F474C;">جارٍ تحميل الدروس التشخيصيّة...</div>`;
+    let lessons = [];
+    try {
+      const res = await fetch(`${WORKER_BASE}/api/diagnostic/lessons`);
+      const data = await res.json().catch(() => null);
+      if (data && data.ok && Array.isArray(data.lessons)) lessons = data.lessons;
+    } catch (_) {}
+
+    let html = "";
+    if (lessons.length) {
+      lessons.forEach((l) => {
+        html += `
+          <div class="ha-diag-lesson-card">
+            <div>
+              <strong>${escapeHtml(l.title)}</strong>
+              <div style="font-size:0.78rem;color:#5F474C;">${escapeHtml(l.course_id || "اختبار تشخيصيّ")}</div>
+            </div>
+            <button type="button" class="ha-gate-btn" style="width:auto;padding:7px 14px;font-size:0.84rem;" data-start-diag="${escapeHtml(l.lesson_id)}">ابدأ التشخيص</button>
+          </div>`;
+      });
+    } else {
+      html += `
+        <div class="ha-diag-lesson-card">
+          <div>
+            <strong>${escapeHtml(BUILTIN_DIAG_LESSON.title)}</strong>
+            <div style="font-size:0.78rem;color:#5F474C;">5 أسئلة تشخيصيّة مع كاشف التردّد والشرح المتحوّل</div>
+          </div>
+          <button type="button" class="ha-gate-btn" style="width:auto;padding:7px 14px;font-size:0.84rem;" data-start-diag="__builtin__">ابدأ التشخيص</button>
+        </div>`;
+    }
+    box.innerHTML = html;
+
+    box.querySelectorAll("[data-start-diag]").forEach((btn) => {
+      btn.addEventListener("click", async function () {
+        const lid = btn.getAttribute("data-start-diag");
+        if (lid === "__builtin__") {
+          startDiagnosticSession(BUILTIN_DIAG_LESSON.lessonId, BUILTIN_DIAG_LESSON.title, BUILTIN_DIAG_LESSON.questions);
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = "جارٍ التحميل...";
+        try {
+          const r = await fetch(`${WORKER_BASE}/api/diagnostic/lesson?id=${encodeURIComponent(lid)}`);
+          const d = await r.json();
+          if (d && d.ok && d.data && Array.isArray(d.data.questions)) {
+            startDiagnosticSession(d.lessonId, d.title, d.data.questions);
+          } else {
+            alert((d && d.error) || "تعذّر تحميل الدرس.");
+            btn.disabled = false;
+            btn.textContent = "ابدأ التشخيص";
+          }
+        } catch (_) {
+          alert("تعذّر الاتصال بالخادم.");
+          btn.disabled = false;
+          btn.textContent = "ابدأ التشخيص";
+        }
+      });
+    });
+  }
+
+  async function loadDiagnosticHistory() {
+    const box = document.getElementById("haDiagContent");
+    if (!box) return;
+    box.innerHTML = `<div style="text-align:center;padding:18px;color:#5F474C;">جارٍ تحميل سجلّك التشخيصيّ...</div>`;
+    try {
+      const res = await fetch(`${WORKER_BASE}/api/diagnostic/history`);
+      const data = await res.json().catch(() => null);
+      const list = (data && data.ok && data.history) || [];
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center;padding:18px;color:#5F474C;">لا توجد جلسات تشخيصيّة مسجّلة بعد. ابدأ بأوّل درس!</div>`;
+        return;
+      }
+      box.innerHTML = list.map((h) => `
+        <div class="ha-diag-lesson-card" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${escapeHtml(h.lesson_title)}</strong>
+            <small style="color:#5F474C;">${escapeHtml(String(h.created_at || "").slice(0, 10))}</small>
+          </div>
+          <div style="font-size:0.82rem;margin-top:4px;">
+            <span class="ha-free-tag">واثق: ${h.confident_count}</span>
+            <span class="ha-soon-tag">متردّد: ${h.hesitant_count}</span>
+            <span class="ha-price-tag">فجوات: ${h.gap_count}</span>
+            <span style="color:#5F474C;margin-right:6px;">⏱ ${fmtNum(h.avg_seconds)} ث</span>
+          </div>
+          ${h.top_tags ? `<div style="font-size:0.8rem;color:#8E1F32;margin-top:4px;"><strong>الفجوات:</strong> ${escapeHtml(h.top_tags)}</div>` : ""}
+        </div>`).join("");
+    } catch (_) {
+      box.innerHTML = `<div style="text-align:center;padding:18px;color:#8E1F32;">تعذّر تحميل السجلّ.</div>`;
+    }
+  }
+
+  function startDiagnosticSession(lessonId, title, questions) {
+    diagState = {
+      lessonId,
+      title,
+      questions,
+      index: 0,
+      selectedIdx: -1,
+      switches: 0,
+      qStartTime: Date.now(),
+      answered: false,
+      tagCounts: {},
+      results: []
+    };
+    renderDiagnosticQuestion();
+  }
+
+  function renderDiagnosticQuestion() {
+    const box = document.getElementById("haDiagContent");
+    if (!box || !diagState) return;
+    const qObj = diagState.questions[diagState.index];
+    diagState.selectedIdx = -1;
+    diagState.switches = 0;
+    diagState.qStartTime = Date.now();
+    diagState.answered = false;
+
+    const optsHtml = (qObj.options || []).map((opt, idx) => `
+      <button type="button" class="ha-diag-opt" data-opt-idx="${idx}">${escapeHtml(opt.text)}</button>
+    `).join("");
+
+    box.innerHTML = `
+      <div class="ha-diag-q-meta">
+        <span>السؤال ${diagState.index + 1} من ${diagState.questions.length}</span>
+        <span>${escapeHtml(diagState.title)}</span>
+      </div>
+      <div class="ha-diag-q-text">${escapeHtml(qObj.q)}</div>
+      <div id="haDiagOpts">${optsHtml}</div>
+      <button type="button" class="ha-gate-btn" id="haDiagConfirmBtn" disabled>تأكيد الإجابة</button>
+      <div id="haDiagFeedbackBox"></div>
+    `;
+
+    const confirmBtn = document.getElementById("haDiagConfirmBtn");
+    box.querySelectorAll(".ha-diag-opt").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        if (diagState.answered) return;
+        const idx = Number(btn.getAttribute("data-opt-idx"));
+        if (diagState.selectedIdx !== -1 && diagState.selectedIdx !== idx) {
+          diagState.switches++;
+        }
+        diagState.selectedIdx = idx;
+        box.querySelectorAll(".ha-diag-opt").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        confirmBtn.disabled = false;
+      });
+    });
+
+    confirmBtn.addEventListener("click", function () {
+      if (diagState.answered || diagState.selectedIdx === -1) return;
+      diagState.answered = true;
+      const elapsedSec = Math.max(1, Math.round((Date.now() - diagState.qStartTime) / 100) / 10);
+      const chosen = qObj.options[diagState.selectedIdx];
+      const isCorrect = !!chosen.correct;
+      let status = "gap";
+      if (isCorrect) {
+        status = (elapsedSec <= 12 && diagState.switches === 0) ? "confident" : "hesitant";
+      }
+
+      const tag = !isCorrect ? (chosen.tag || "فجوة في تطبيق القاعدة") : "";
+      if (tag) diagState.tagCounts[tag] = (diagState.tagCounts[tag] || 0) + 1;
+
+      diagState.results.push({
+        qIndex: diagState.index,
+        status,
+        seconds: elapsedSec,
+        switches: diagState.switches,
+        tag
+      });
+
+      box.querySelectorAll(".ha-diag-opt").forEach((b, i) => {
+        b.disabled = true;
+        if (qObj.options[i].correct) b.classList.add("correct");
+        else if (i === diagState.selectedIdx && !isCorrect) b.classList.add("wrong");
+      });
+
+      const fbBox = document.getElementById("haDiagFeedbackBox");
+      const exps = Array.isArray(qObj.explanations) ? qObj.explanations : [];
+      const errCount = tag ? (diagState.tagCounts[tag] - 1) : 0;
+      const expText = exps.length ? exps[Math.min(errCount, exps.length - 1)] : "";
+
+      if (status === "confident") {
+        fbBox.innerHTML = `<div class="ha-diag-feedback ok"><strong>✅ إتقان واثق (${elapsedSec} ث):</strong> أحسنت! أجبت بسرعة ودقّة دون تردّد.</div>`;
+      } else if (status === "hesitant") {
+        fbBox.innerHTML = `<div class="ha-diag-feedback warn"><strong>⚠️ إجابة صحيحة لكن مع تردّد (${elapsedSec} ث، ${diagState.switches} تبديل):</strong> يُنصح بمراجعة الفكرة لتثبيتها.${expText ? "<br>" + escapeHtml(expText) : ""}</div>`;
+      } else {
+        fbBox.innerHTML = `<div class="ha-diag-feedback err"><strong>🎯 فجوة مرصودة:</strong> ${escapeHtml(tag)}${expText ? "<br><strong>الشرح المتحوّل:</strong> " + escapeHtml(expText) : ""}</div>`;
+      }
+
+      confirmBtn.textContent = (diagState.index + 1 < diagState.questions.length) ? "السؤال التالي ←" : "عرض بطاقة التشخيص الذهنيّ";
+      confirmBtn.disabled = false;
+      confirmBtn.onclick = function () {
+        if (diagState.index + 1 < diagState.questions.length) {
+          diagState.index++;
+          renderDiagnosticQuestion();
+        } else {
+          finishDiagnosticSession();
+        }
+      };
+    });
+  }
+
+  async function finishDiagnosticSession() {
+    const box = document.getElementById("haDiagContent");
+    if (!box || !diagState) return;
+    const total = diagState.results.length;
+    const confident = diagState.results.filter((r) => r.status === "confident").length;
+    const hesitant = diagState.results.filter((r) => r.status === "hesitant").length;
+    const gaps = diagState.results.filter((r) => r.status === "gap").length;
+    const avgSec = total ? Math.round((diagState.results.reduce((a, b) => a + b.seconds, 0) / total) * 10) / 10 : 0;
+    const topTags = Object.keys(diagState.tagCounts);
+
+    box.innerHTML = `
+      <h4 style="margin:0 0 8px;color:#6B1D2F;">بطاقة التشخيص الذهنيّ — ${escapeHtml(diagState.title)}</h4>
+      <div class="ha-diag-stats-grid">
+        <div class="ha-diag-stat" style="color:#165E3B;"><strong>${confident}</strong>إتقان واثق</div>
+        <div class="ha-diag-stat" style="color:#856404;"><strong>${hesitant}</strong>إجابة مهزوزة</div>
+        <div class="ha-diag-stat" style="color:#8E1F32;"><strong>${gaps}</strong>فجوات معرفيّة</div>
+      </div>
+      <div style="font-size:0.86rem;color:#5F474C;margin-bottom:10px;">متوسّط زمن التفكير: <strong>${avgSec} ثانية</strong> لكلّ سؤال.</div>
+      ${topTags.length
+        ? `<div class="ha-diag-feedback err"><strong>الفجوات التي تحتاج علاجاً:</strong><ul style="margin:6px 0 0;padding-right:18px;">${topTags.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`
+        : `<div class="ha-diag-feedback ok"><strong>ممتاز!</strong> لم تُرصد أيّ فجوة معرفيّة في هذا الدرس.</div>`
+      }
+      <div id="haDiagSaveNote" style="font-size:0.8rem;color:#5F474C;margin:10px 0;">جارٍ حفظ النتيجة في ملفّك...</div>
+      <button type="button" class="ha-gate-btn" id="haDiagBackBtn">العودة إلى قائمة الدروس</button>
+    `;
+
+    document.getElementById("haDiagBackBtn").addEventListener("click", loadDiagnosticLessonsList);
+
+    try {
+      const res = await fetch(`${WORKER_BASE}/api/diagnostic/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lessonId: diagState.lessonId,
+          lessonTitle: diagState.title,
+          totalQuestions: total,
+          confidentCount: confident,
+          hesitantCount: hesitant,
+          gapCount: gaps,
+          avgSeconds: avgSec,
+          topTags,
+          details: diagState.results
+        })
+      });
+      const note = document.getElementById("haDiagSaveNote");
+      if (note) note.textContent = res.ok ? "✅ تمّ حفظ بصمتك التشخيصيّة في حسابك بنجاح." : "تعذّر حفظ النتيجة على الخادم.";
+    } catch (_) {
+      const note = document.getElementById("haDiagSaveNote");
+      if (note) note.textContent = "تعذّر الاتصال بالخادم لحفظ النتيجة.";
+    }
+  }
+
+  diagModal.addEventListener("click", function (e) {
+    if (e.target.id === "haDiagCloseBtn" || e.target === diagModal) {
+      closeDiagnosticModal();
+      return;
+    }
+    const tab = e.target.closest(".ha-diag-tab");
+    if (tab) {
+      diagModal.querySelectorAll(".ha-diag-tab").forEach((b) => b.classList.toggle("active", b === tab));
+      if (tab.dataset.dtab === "history") loadDiagnosticHistory();
+      else loadDiagnosticLessonsList();
+    }
+  });
 
   function showGate(msg, isInfo) {
     if (!gate.parentNode) document.body.appendChild(gate);
@@ -996,8 +1527,10 @@
       <span>⏳ الانتهاء: <strong>${escapeHtml(endTxt)}</strong></span>
       <span>•</span>
       <span>🤖 المتبقّي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
+      <button type="button" class="ha-diag-open-btn" id="haOpenDiagBtn">🧠 المختبر التشخيصيّ</button>
       <button type="button" class="ha-logout-btn" id="haLogoutBtn">تسجيل خروج</button>
     `;
+    document.getElementById("haOpenDiagBtn").addEventListener("click", openDiagnosticModal);
     document.getElementById("haLogoutBtn").addEventListener("click", function () {
       if (!confirm("هل تريد تسجيل الخروج من هذا الكود؟")) return;
       clearCode();
