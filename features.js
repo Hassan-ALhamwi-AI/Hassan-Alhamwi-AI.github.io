@@ -1,8 +1,8 @@
 (function () {
   const WORKER_BASE = "https://long-dream-8fc1.hassan23121998.workers.dev";
   const APP_VERSION = "2.1.0";
-  const CODE_KEY = "HA_ACCESS_CODE";
-  const DEV_KEY = "HA_DEVICE_ID";
+  const CODE_KEY = "ha_access_code";
+  const DEV_KEY = "ha_device_id";
   const DARK_KEY = "HA_DARK_MODE";
   const SEEN_NOTIF_KEY = "HA_SEEN_NOTIF_ID";
 
@@ -252,5 +252,17 @@
     } catch (_) {}
   }
 
-  window.addEventListener("load", () => setTimeout(initFeatures, 700));
+  function bootFeatures() {
+    initFeatures();
+    const timer = setInterval(() => {
+      if (SESSION) { clearInterval(timer); return; }
+      if (localStorage.getItem(CODE_KEY)) initFeatures();
+    }, 1500);
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(bootFeatures, 300);
+  } else {
+    window.addEventListener("load", () => setTimeout(bootFeatures, 500));
+  }
 })();
