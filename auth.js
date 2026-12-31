@@ -1,5 +1,5 @@
 /*
- * بوابة الحماية والتحقّق من أكواد التفعيل وتسجيل الدخول + حماية النسخ + المحرّك التشخيصيّ الذكيّ (auth.js)
+ * بوابة الحماية متعدّدة المستأجرين (SaaS) + حماية النسخ + المحرّك التشخيصيّ + لوحة تحكّم الهاتف (auth.js)
  * منصّة الأستاذ حسّان الحموي التعليميّة الذكيّة
  */
 (function () {
@@ -9,6 +9,13 @@
     (window.PLATFORM_CATALOG && window.PLATFORM_CATALOG.workerUrl) ||
     "https://long-dream-8fc1.hassan23121998.workers.dev"
   ).replace(/\/+$/, "");
+
+  const DEFAULT_BRANDING = {
+    title: "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
+    avatar: "teacher.webp",
+    whatsappDirect: "https://wa.me/963994083796",
+    whatsappSubs: "https://wa.me/963953801873",
+  };
 
   const CODE_KEY = "ha_access_code";
   const DEVICE_KEY = "ha_device_id";
@@ -334,10 +341,10 @@
   ];
 
   function getSavedCode() {
-    try { return (localStorage.getItem(CODE_KEY) || "").trim().toUpperCase(); } catch (_) { return ""; }
+    try { return (localStorage.getItem(CODE_KEY) || "").trim(); } catch (_) { return ""; }
   }
   function saveCode(code) {
-    try { localStorage.setItem(CODE_KEY, String(code || "").trim().toUpperCase()); } catch (_) {}
+    try { localStorage.setItem(CODE_KEY, String(code || "").trim()); } catch (_) {}
   }
   function clearCode() {
     try { localStorage.removeItem(CODE_KEY); } catch (_) {}
@@ -373,6 +380,34 @@
 
   function fmtNum(n) {
     return (Math.round((Number(n) || 0) * 100) / 100).toString();
+  }
+
+  function cleanWaDigits(p) {
+    let d = String(p || "").replace(/[^0-9]/g, "");
+    if (d.startsWith("00")) d = d.slice(2);
+    if (d.startsWith("09")) d = "963" + d.slice(1);
+    return d;
+  }
+
+  function isClientScopeAllowed(allowedStr, courseId) {
+    const raw = String(allowedStr || "").trim(), cid = String(courseId || "").trim();
+    if (!raw || raw === "none" || !cid) return false;
+    if (raw === "all" || raw === "*") return true;
+    for (const t of raw.split(",").map((s) => s.trim()).filter(Boolean)) {
+      if (t === "all" || t === "*" || t === cid) return true;
+      if (t.startsWith("grade:")) {
+        const g = t.slice(6);
+        if (cid === g || cid.startsWith(g + "-") || cid.startsWith(g + ":")) return true;
+      }
+      if (t.startsWith("stage:")) {
+        const st = t.slice(6);
+        if (st === "irab" && cid.startsWith("irab-")) return true;
+        if (st === "university" && cid.startsWith("uni-")) return true;
+        if (st === "school" && /^g\d+/.test(cid)) return true;
+        if (cid.startsWith(st + "-")) return true;
+      }
+    }
+    return false;
   }
 
   function renderCountryFlagHtml(iso) {
@@ -437,6 +472,43 @@
       e.preventDefault();
     }
   });
+  // =====================================================================
+  // تبديل الهويّة التلقائيّ للمستأجر (الأستاذ المستضاف) واستعادتها
+  // =====================================================================
+  function applyTenantBranding(tenant) {
+    const titleEl = document.getElementById("siteTitle");
+    const footerTitleEl = document.getElementById("footerTitle");
+    const avatarEl = document.querySelector(".teacher-avatar");
+    const waFloat = document.querySelector(".wa-float");
+
+    if (!tenant || !tenant.tenantId || tenant.tenantId === "main") {
+      resetToMainBranding();
+      return;
+    }
+
+    const tTitle = tenant.platformTitle || `منصّة ${tenant.teacherName || "الأستاذ"} التعليميّة`;
+    document.title = tTitle;
+    if (titleEl) titleEl.textContent = tTitle;
+    if (footerTitleEl) footerTitleEl.textContent = tTitle;
+    if (avatarEl && tenant.avatarUrl) avatarEl.src = tenant.avatarUrl;
+    if (waFloat && tenant.whatsapp) {
+      const digits = cleanWaDigits(tenant.whatsapp);
+      if (digits) waFloat.href = `https://wa.me/${digits}`;
+    }
+  }
+
+  function resetToMainBranding() {
+    const titleEl = document.getElementById("siteTitle");
+    const footerTitleEl = document.getElementById("footerTitle");
+    const avatarEl = document.querySelector(".teacher-avatar");
+    const waFloat = document.querySelector(".wa-float");
+
+    document.title = DEFAULT_BRANDING.title;
+    if (titleEl) titleEl.textContent = DEFAULT_BRANDING.title;
+    if (footerTitleEl) footerTitleEl.textContent = DEFAULT_BRANDING.title;
+    if (avatarEl) avatarEl.src = DEFAULT_BRANDING.avatar;
+    if (waFloat) waFloat.href = DEFAULT_BRANDING.whatsappDirect;
+  }
 
   // حقن ترويستَي الكود والجهاز ومنع التخزين المؤقّت مع الطلبات المحميّة
   window.fetch = async function (input, init) {
@@ -445,7 +517,8 @@
       urlStr.includes("/api/login") ||
       urlStr.includes("/api/visitor/register") ||
       urlStr.includes("/api/subscribe") ||
-      urlStr.includes("/api/pricing");
+      urlStr.includes("/api/pricing") ||
+      urlStr.includes("/api/teacher/apply");
     const isWorkerReq = urlStr.startsWith(WORKER_BASE) && !isPublicEndpoint;
 
     if (urlStr.startsWith(WORKER_BASE)) {
@@ -462,7 +535,7 @@
 
     const res = await origFetch(input, init);
 
-    if (isWorkerReq && (res.status === 401 || res.status === 403)) {
+    if (isWorkerReq && !urlStr.includes("/api/staff/") && (res.status === 401 || res.status === 403)) {
       try {
         const clone = res.clone();
         const data = await clone.json();
@@ -470,6 +543,7 @@
         if (msg && !String(msg).includes("النطاق")) {
           clearCode();
           activeSession = null;
+          resetToMainBranding();
           showGate(String(msg));
         }
       } catch (_) {}
@@ -520,15 +594,11 @@
   document.addEventListener(
     "click",
     function (e) {
-      if (!activeSession || activeSession.allowedCourses === "all") return;
+      if (!activeSession || activeSession.role === "super_admin" || activeSession.allowedCourses === "all") return;
       const target = e.target.closest("[data-open-course]");
       if (!target) return;
       const cid = target.getAttribute("data-open-course");
-      const allowedList = String(activeSession.allowedCourses || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (cid && !allowedList.includes(cid)) {
+      if (cid && !activeSession.isGuest && !isClientScopeAllowed(activeSession.allowedCourses, cid)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         alert("هذا المقرّر غير مشمول في كود التفعيل الخاصّ بك حاليًّا.");
@@ -537,7 +607,7 @@
     true
   );
 
-  // تنسيقات الحماية والبوابة الخارجيّة وشريط الطالب والمحرّك التشخيصيّ
+  // تنسيقات الحماية والبوابة الخارجيّة وشريط الطالب والمحرّك التشخيصيّ ولوحة الهاتف
   const style = document.createElement("style");
   style.textContent = `
     body {
@@ -574,7 +644,7 @@
     #haAuthGate.hidden { display: none; }
     .ha-gate-card {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       max-height: 95vh;
       overflow-y: auto;
       background: #FFFDF9;
@@ -616,8 +686,8 @@
     }
     .ha-gate-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
       margin: 10px 0 14px;
       background: #EDE2D3;
       padding: 5px;
@@ -630,9 +700,9 @@
       background: transparent;
       color: #5F474C;
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      padding: 8px 4px;
+      padding: 8px 3px;
       border-radius: 9px;
       cursor: pointer;
     }
@@ -646,7 +716,7 @@
     .ha-gate-desc { color: #5F474C; font-size: 0.86rem; margin-bottom: 10px; line-height: 1.65; text-align: center; }
     .ha-field { margin-bottom: 10px; }
     .ha-field label { display: block; font-size: 0.82rem; font-weight: 700; color: #4A1220; margin-bottom: 4px; }
-    .ha-gate-input, .ha-select {
+    .ha-gate-input, .ha-select, .ha-textarea {
       width: 100%;
       padding: 9px 11px;
       border: 1.5px solid #DFD0BD;
@@ -658,8 +728,9 @@
       outline: none;
       box-sizing: border-box;
     }
+    .ha-textarea { resize: vertical; min-height: 70px; }
     .ha-gate-input.code-box { font-size: 1.05rem; font-weight: 700; text-align: center; direction: ltr; letter-spacing: 1px; margin-bottom: 10px; }
-    .ha-gate-input:focus, .ha-select:focus { border-color: #B8862D; box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.18); }
+    .ha-gate-input:focus, .ha-select:focus, .ha-textarea:focus { border-color: #B8862D; box-shadow: 0 0 0 3px rgba(184, 134, 45, 0.18); }
     .ha-phone-row { display: flex; align-items: center; gap: 6px; direction: ltr; }
     .ha-phone-row .ha-select { width: 176px; flex-shrink: 0; font-size: 0.82rem; padding: 8px 6px; }
     .ha-country-flag { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 19px; }
@@ -743,7 +814,7 @@
       color: #FFF6E6;
       font-size: 0.84rem;
     }
-    .ha-logout-btn, .ha-diag-open-btn {
+    .ha-logout-btn, .ha-diag-open-btn, .ha-staff-open-btn {
       appearance: none;
       border: 1px solid #DFC38A;
       background: rgba(74, 18, 32, 0.65);
@@ -760,10 +831,15 @@
       border-color: #F3D99B;
       color: #FFFDF9;
     }
-    .ha-logout-btn:hover, .ha-diag-open-btn:hover { filter: brightness(1.1); }
+    .ha-staff-open-btn {
+      background: linear-gradient(135deg, #165E3B 0%, #0E4229 100%);
+      border-color: #89C8A6;
+      color: #FFFDF9;
+    }
+    .ha-logout-btn:hover, .ha-diag-open-btn:hover, .ha-staff-open-btn:hover { filter: brightness(1.1); }
 
-    /* نافذة المختبر التشخيصيّ الذكيّ */
-    #haDiagModal {
+    /* نافذة المختبر التشخيصيّ + لوحة تحكّم الهاتف */
+    #haDiagModal, #haStaffModal {
       position: fixed;
       inset: 0;
       z-index: 10000;
@@ -771,14 +847,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 12px;
       direction: rtl;
       font-family: "Tajawal", Tahoma, Arial, sans-serif;
     }
-    #haDiagModal.hidden { display: none; }
+    #haDiagModal.hidden, #haStaffModal.hidden { display: none; }
     .ha-diag-box {
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
       max-height: 92vh;
       overflow-y: auto;
       background: #FFFDF9;
@@ -811,17 +887,20 @@
     }
     .ha-diag-tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 12px;
     }
     .ha-diag-tab {
       flex: 1;
-      padding: 8px;
+      min-width: 90px;
+      padding: 8px 6px;
       border-radius: 9px;
       border: 1px solid #DFD0BD;
       background: #F6EFE6;
       color: #4A1220;
       font-weight: 700;
+      font-size: 0.82rem;
       cursor: pointer;
       font-family: inherit;
     }
@@ -841,13 +920,7 @@
       padding: 10px 12px;
       margin-bottom: 8px;
     }
-    .ha-diag-q-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      color: #5F474C;
-      margin-bottom: 8px;
-    }
+    .ha-diag-q-meta { display: flex; justify-content: space-between; font-size: 0.82rem; color: #5F474C; margin-bottom: 8px; }
     .ha-diag-q-text {
       font-size: 1.05rem;
       font-weight: 700;
@@ -879,30 +952,17 @@
     .ha-diag-opt.selected { border-color: #6B1D2F; background: #F7EBEE; color: #4A1220; font-weight: 700; }
     .ha-diag-opt.correct { border-color: #165E3B; background: #E7F5ED; color: #165E3B; }
     .ha-diag-opt.wrong { border-color: #8E1F32; background: #FBEAEC; color: #8E1F32; }
-    .ha-diag-feedback {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      line-height: 1.65;
-    }
+    .ha-diag-feedback { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; line-height: 1.65; }
     .ha-diag-feedback.ok { background: #E7F5ED; border: 1px solid #89C8A6; color: #165E3B; }
     .ha-diag-feedback.warn { background: #FFF3CD; border: 1px solid #E5C76B; color: #7A5600; }
     .ha-diag-feedback.err { background: #FBEAEC; border: 1px solid #DE93A0; color: #8E1F32; }
-    .ha-diag-stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin: 12px 0;
-      text-align: center;
-    }
-    .ha-diag-stat {
-      padding: 10px 6px;
-      border-radius: 10px;
-      border: 1px solid #DFD0BD;
-      background: #FBF7F0;
-    }
+    .ha-diag-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; text-align: center; }
+    .ha-diag-stat { padding: 10px 6px; border-radius: 10px; border: 1px solid #DFD0BD; background: #FBF7F0; }
     .ha-diag-stat strong { display: block; font-size: 1.3rem; }
+    .ha-staff-card { background: #FBF7F0; border: 1px solid #DFD0BD; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .ha-staff-btn-sm { padding: 5px 10px; border-radius: 8px; border: 1px solid #DFD0BD; background: #EDE2D3; color: #2A191D; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; margin: 2px; }
+    .ha-staff-btn-sm.ok { background: #165E3B; color: #fff; border-color: #10472C; }
+    .ha-staff-btn-sm.del { background: #FBEAEC; color: #8E1F32; border-color: #DE93A0; }
   `;
   document.head.appendChild(style);
 
@@ -918,18 +978,19 @@
   gate.innerHTML = `
     <div class="ha-gate-card">
       <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="ha-gate-avatar" />
-      <div class="ha-gate-badge">بوابة الدخول المخصّصة للطلبة والزوّار</div>
+      <div class="ha-gate-badge">بوابة الدخول المخصّصة للطلبة والزوّار والأساتذة</div>
       <h2 class="ha-gate-title">مِنَصَّةُ الأستاذِ حسَّان الحموي</h2>
 
       <div class="ha-gate-tabs">
-        <button type="button" class="ha-gate-tab active" data-pane="login">🔑 دخول بالكود</button>
-        <button type="button" class="ha-gate-tab" data-pane="visitor">✉️ كود زائر</button>
+        <button type="button" class="ha-gate-tab active" data-pane="login">🔑 دخول</button>
+        <button type="button" class="ha-gate-tab" data-pane="visitor">✉️ زائر</button>
         <button type="button" class="ha-gate-tab" data-pane="subscribe">💳 اشتراك</button>
+        <button type="button" class="ha-gate-tab" data-pane="teacher">👨‍🏫 أستاذ</button>
       </div>
 
       <!-- 1. دخول بالكود -->
       <div class="ha-gate-pane active" id="haPane-login">
-        <p class="ha-gate-desc">أدخل كود التفعيل (HA-XXXX-XXXX) أو كود الزائر (VIS-XXXX) للدخول إلى المنصّة.</p>
+        <p class="ha-gate-desc">أدخل كود التفعيل (HA-XXXX-XXXX) أو كود الزائر (VIS-XXXX) أو كود الأستاذ/الإدارة للدخول.</p>
         <form id="haGateForm">
           <input id="haCodeInput" class="ha-gate-input code-box" type="text" placeholder="HA-XXXX-XXXX أو VIS-XXXX" autocomplete="off" />
           <button id="haGateSubmit" class="ha-gate-btn" type="submit">دخول إلى المنصّة</button>
@@ -1017,9 +1078,49 @@
         </form>
         <div id="haSubMsg" class="ha-gate-msg"></div>
       </div>
+
+      <!-- 4. طلب استضافة أستاذ (منصّة مستقلّة) -->
+      <div class="ha-gate-pane" id="haPane-teacher">
+        <p class="ha-gate-desc">امتلك منصّتك التعليميّة المستقلّة باسمك وصورتك ومقرّراتك وطلّابك داخل نظامنا السحابيّ.</p>
+        <form id="haGateTeacherForm">
+          <div class="ha-field">
+            <label for="haTchName">الاسم الكامل واللقب العلميّ</label>
+            <input id="haTchName" class="ha-gate-input" required placeholder="مثال: أ. محمّد الأحمد" />
+          </div>
+          <div class="ha-field">
+            <label for="haTchPhone">رقم الواتساب (اختر الدولة أوّلًا)</label>
+            <div class="ha-phone-row">
+              <span class="ha-country-flag" id="haTchFlag">${FREE_SYRIA_FLAG_SVG}</span>
+              <select id="haTchCountry" class="ha-select">${countryOptsHtml}</select>
+              <input id="haTchPhone" class="ha-gate-input" type="tel" required placeholder="9XXXXXXXX" />
+            </div>
+          </div>
+          <div class="ha-field">
+            <label for="haTchEmail">البريد الإلكترونيّ (اختياريّ)</label>
+            <input id="haTchEmail" class="ha-gate-input" type="email" placeholder="example@gmail.com" dir="ltr" />
+          </div>
+          <div class="ha-field">
+            <label for="haTchSpec">التخصّص والمادّة التي تدرّسها</label>
+            <input id="haTchSpec" class="ha-gate-input" required placeholder="مثال: الرياضيّات للبكالوريا / الفيزياء / اللغة العربيّة" />
+          </div>
+          <div class="ha-field">
+            <label for="haTchScopes">المراحل المستهدفة (اختياريّ)</label>
+            <input id="haTchScopes" class="ha-gate-input" placeholder="مثال: تاسع، بكالوريا علميّ، مرحلة جامعيّة" />
+          </div>
+          <div class="ha-field">
+            <label for="haTchCv">نبذة مختصرة عن خبرتك وسيرتك الذاتيّة</label>
+            <textarea id="haTchCv" class="ha-textarea" required placeholder="اكتب مؤهّلك العلميّ وسنوات الخبرة وعدد الطلّاب التقريبيّ..."></textarea>
+          </div>
+          <div class="ha-field">
+            <label for="haTchPlan">الباقة المفضّلة (أساسيّة / تفاعليّة مع تشخيص / VIP مع ذكاء)</label>
+            <input id="haTchPlan" class="ha-gate-input" placeholder="مثال: باقة تفاعليّة مع المختبر التشخيصيّ" />
+          </div>
+          <button id="haTchBtn" class="ha-gate-btn" type="submit">إرسال طلب استضافة أستاذ</button>
+        </form>
+        <div id="haTchMsg" class="ha-gate-msg"></div>
+      </div>
     </div>
   `;
-
   // =====================================================================
   // المختبر التشخيصيّ الذكيّ (واجهة التفاعل + الربط مع السيرفر)
   // =====================================================================
@@ -1326,6 +1427,382 @@
     }
   });
 
+  // =====================================================================
+  // لوحة تحكّم الهاتف المدمجة (/api/staff/*) للمدير والأساتذة والمشرفين
+  // =====================================================================
+  const staffModal = document.createElement("div");
+  staffModal.id = "haStaffModal";
+  staffModal.className = "hidden";
+  staffModal.innerHTML = `
+    <div class="ha-diag-box">
+      <div class="ha-diag-head">
+        <h3 id="haStaffTitle">⚙️ لوحة التحكّم</h3>
+        <button type="button" class="ha-diag-close" id="haStaffCloseBtn">إغلاق ✕</button>
+      </div>
+      <div class="ha-diag-tabs" id="haStaffTabs"></div>
+      <div id="haStaffBody"></div>
+    </div>
+  `;
+
+  let staffDashData = null;
+  let staffCurrentTab = "codes";
+
+  function openStaffModal() {
+    if (!staffModal.parentNode) document.body.appendChild(staffModal);
+    staffModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    loadStaffDashboard();
+  }
+
+  function closeStaffModal() {
+    staffModal.classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
+  async function loadStaffDashboard() {
+    const bodyEl = document.getElementById("haStaffBody");
+    const tabsEl = document.getElementById("haStaffTabs");
+    if (bodyEl) bodyEl.innerHTML = `<div style="text-align:center;padding:18px;color:#5F474C;">جارٍ تحميل لوحة التحكّم...</div>`;
+    try {
+      const res = await fetch(`${WORKER_BASE}/api/staff/dashboard?t=${Date.now()}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.ok) {
+        if (bodyEl) bodyEl.innerHTML = `<div class="ha-gate-msg">${escapeHtml((data && data.error) || "تعذّر تحميل لوحة التحكّم.")}</div>`;
+        return;
+      }
+      staffDashData = data;
+      const roleLabel = data.role === "super_admin" ? "المدير العامّ" : (data.role === "teacher" ? "الأستاذ المستضاف" : "المشرف");
+      document.getElementById("haStaffTitle").textContent = `⚙️ لوحة التحكّم (${roleLabel})`;
+
+      const tabs = [
+        { id: "codes", label: "🔑 الأكواد" },
+        { id: "courses", label: "📘 المقرّرات" }
+      ];
+      if (data.tenantId && data.tenantId !== "main") {
+        tabs.push({ id: "profile", label: "🎨 هويّة منصّتي" });
+      }
+      if (data.role === "super_admin") {
+        tabs.push({ id: "apps", label: `📋 طلبات الأساتذة (${(data.teacherApps || []).length})` });
+        tabs.push({ id: "tenants", label: `🏫 المنصّات (${(data.tenants || []).length})` });
+      }
+
+      if (!tabs.some((t) => t.id === staffCurrentTab)) staffCurrentTab = "codes";
+      tabsEl.innerHTML = tabs.map((t) =>
+        `<button type="button" class="ha-diag-tab ${t.id === staffCurrentTab ? "active" : ""}" data-stab="${t.id}">${t.label}</button>`
+      ).join("");
+
+      renderStaffTab();
+    } catch (_) {
+      if (bodyEl) bodyEl.innerHTML = `<div class="ha-gate-msg">تعذّر الاتصال بالخادم.</div>`;
+    }
+  }
+
+  function parseCourseFileTextStaff(rawText, fileName) {
+    const trimmed = String(rawText || "").replace(/^\uFEFF/, "").trim();
+    if (!trimmed) throw new Error("الملفّ فارغ.");
+    const fallbackId = String(fileName || "").replace(/\.(js|json)$/i, "").trim();
+    if (trimmed.charAt(0) === "{") {
+      const obj = JSON.parse(trimmed);
+      return { courseId: obj.id || fallbackId, obj };
+    }
+    const mockWin = { PLATFORM_COURSES: {} };
+    const fn = new Function("window", "self", "globalThis", trimmed + "\nreturn window.PLATFORM_COURSES;");
+    const map = fn(mockWin, mockWin, mockWin) || {};
+    const keys = Object.keys(map);
+    if (!keys.length) throw new Error("لم يُعثر على بيانات المقرّر داخل الملف.");
+    const cid = keys[0];
+    return { courseId: map[cid].id || cid || fallbackId, obj: map[cid] };
+  }
+
+  function renderStaffTab() {
+    const bodyEl = document.getElementById("haStaffBody");
+    if (!bodyEl || !staffDashData) return;
+    const d = staffDashData;
+
+    if (staffCurrentTab === "codes") {
+      const roleSelect = d.role === "super_admin"
+        ? `<div class="ha-field"><label>الدور</label><select id="stfRole" class="ha-select"><option value="student">طالب</option><option value="teacher">أستاذ</option><option value="supervisor">مشرف</option></select></div>`
+        : "";
+      const aiAllow = d.tenant ? d.tenant.allow_ai === 1 : true;
+      const codesHtml = (d.codes || []).map((c) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>${escapeHtml(c.student_name)}</strong>
+            <code style="background:#F7EBEE;padding:2px 7px;border-radius:6px;color:#4A1220;">${escapeHtml(c.code)}</code>
+          </div>
+          <div style="font-size:0.78rem;color:#5F474C;margin:4px 0;">
+            النطاق: ${escapeHtml(c.allowed_courses)} • الذكاء: ${c.daily_ai_limit} • الانتهاء: ${c.expires_at ? escapeHtml(c.expires_at.slice(0, 10)) : "مفتوح"}
+          </div>
+          <div>
+            <button type="button" class="ha-staff-btn-sm" data-stf-copy="${escapeHtml(c.code)}">نسخ الكود</button>
+            <button type="button" class="ha-staff-btn-sm ${c.active ? "del" : "ok"}" data-stf-toggle="${escapeHtml(c.code)}" data-next="${c.active ? "0" : "1"}">${c.active ? "إيقاف" : "تفعيل"}</button>
+          </div>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد أكواد بعد.</div>`;
+
+      bodyEl.innerHTML = `
+        <div class="ha-staff-card">
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ توليد كود جديد</div>
+          <div class="ha-field"><label>اسم الطالب</label><input id="stfName" class="ha-gate-input" placeholder="مثال: أحمد محمّد" /></div>
+          ${roleSelect}
+          <div class="ha-field"><label>المقرّرات المسموحة (all للكل، أو معرّفات مفصولة بفاصلة)</label><input id="stfCourses" class="ha-gate-input" value="all" dir="ltr" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="ha-field"><label>الأيّام (0=مفتوح)</label><input id="stfDays" type="number" class="ha-gate-input" value="30" min="0" /></div>
+            <div class="ha-field"><label>الأجهزة (0=بلا حدّ)</label><input id="stfDev" type="number" class="ha-gate-input" value="2" min="0" /></div>
+          </div>
+          ${aiAllow ? `<div class="ha-field"><label>أسئلة الذكاء يوميًّا (0=بدون)</label><input id="stfAi" type="number" class="ha-gate-input" value="0" min="0" /></div>` : ""}
+          <button type="button" class="ha-gate-btn" id="stfCreateCodeBtn">إنشاء الكود</button>
+          <div id="stfCodeMsg" class="ha-gate-msg"></div>
+        </div>
+        <div style="font-weight:800;color:#4A1220;margin:8px 0;">الأكواد الحاليّة (${(d.codes || []).length})</div>
+        ${codesHtml}
+      `;
+
+      document.getElementById("stfCreateCodeBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("stfCodeMsg");
+        const name = document.getElementById("stfName").value.trim();
+        if (!name) { msg.textContent = "أدخل الاسم أوّلًا."; return; }
+        msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الإنشاء...";
+        const res = await fetch(`${WORKER_BASE}/api/staff/code/create`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            studentName: name,
+            role: document.getElementById("stfRole") ? document.getElementById("stfRole").value : "student",
+            allowedCourses: document.getElementById("stfCourses").value.trim() || "all",
+            days: Number(document.getElementById("stfDays").value || 0),
+            maxDevices: Number(document.getElementById("stfDev").value || 2),
+            dailyAiLimit: document.getElementById("stfAi") ? Number(document.getElementById("stfAi").value || 0) : 0
+          })
+        });
+        const out = await res.json().catch(() => null);
+        if (out && out.ok) {
+          msg.className = "ha-gate-msg ok";
+          msg.textContent = `تمّ الإنشاء بنجاح: ${out.code}`;
+          try { await navigator.clipboard.writeText(out.code); } catch (_) {}
+          loadStaffDashboard();
+        } else {
+          msg.className = "ha-gate-msg";
+          msg.textContent = (out && out.error) || "فشل الإنشاء.";
+        }
+      });
+
+      bodyEl.querySelectorAll("[data-stf-copy]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const c = b.getAttribute("data-stf-copy");
+          try { await navigator.clipboard.writeText(c); alert("تمّ نسخ الكود: " + c); } catch (_) { prompt("انسخ الكود:", c); }
+        });
+      });
+      bodyEl.querySelectorAll("[data-stf-toggle]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch(`${WORKER_BASE}/api/staff/code/toggle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: b.getAttribute("data-stf-toggle"), active: b.getAttribute("data-next") === "1" })
+          });
+          loadStaffDashboard();
+        });
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "courses") {
+      let parsedPayload = "";
+      const listHtml = (d.courses || []).map((c) => `
+        <div class="ha-staff-card">
+          <strong>${escapeHtml(c.title)}</strong>
+          <div style="font-size:0.78rem;color:#5F474C;">المعرّف: ${escapeHtml(c.course_id)} • السعر: ${c.price} ل.س • الإتاحة: ${escapeHtml(c.access_mode)}</div>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد مقرّرات مرفوعة بعد.</div>`;
+
+      bodyEl.innerHTML = `
+        <div class="ha-staff-card">
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ رفع مقرّر جديد (.js أو .json)</div>
+          <div class="ha-field"><label>ملفّ المقرّر</label><input id="stfCourseFile" type="file" accept=".js,.json" class="ha-gate-input" /></div>
+          <div class="ha-field"><label>اسم المقرّر بالعربيّة</label><input id="stfCourseTitle" class="ha-gate-input" placeholder="مثال: الفيزياء — الوحدة الأولى" /></div>
+          <div class="ha-field"><label>معرّف المقرّر (إنجليزيّ)</label><input id="stfCourseId" class="ha-gate-input" dir="ltr" placeholder="physics-u1" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="ha-field"><label>السعر (ل.س)</label><input id="stfCoursePrice" type="number" class="ha-gate-input" value="0" min="0" /></div>
+            <div class="ha-field"><label>الإتاحة</label><select id="stfCourseMode" class="ha-select"><option value="paid">باشتراك</option><option value="free_activated">مجانيّ للمشتركين</option><option value="free_all">مجانيّ للجميع</option></select></div>
+          </div>
+          <button type="button" class="ha-gate-btn" id="stfSaveCourseBtn">رفع وحفظ المقرّر</button>
+          <div id="stfCourseMsg" class="ha-gate-msg"></div>
+        </div>
+        <div style="font-weight:800;color:#4A1220;margin:8px 0;">مقرّراتي (${(d.courses || []).length})</div>
+        ${listHtml}
+      `;
+
+      document.getElementById("stfCourseFile").addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const res = parseCourseFileTextStaff(rd.result, f.name);
+            parsedPayload = JSON.stringify(res.obj);
+            document.getElementById("stfCourseId").value = res.courseId;
+            if (res.obj.title) document.getElementById("stfCourseTitle").value = res.obj.title;
+            const m = document.getElementById("stfCourseMsg");
+            m.className = "ha-gate-msg ok"; m.textContent = "تمّت قراءة الملفّ بنجاح، اضغط رفع وحفظ.";
+          } catch (err) {
+            const m = document.getElementById("stfCourseMsg");
+            m.className = "ha-gate-msg"; m.textContent = err.message || "خطأ في الملفّ.";
+          }
+        };
+        rd.readAsText(f, "UTF-8");
+      });
+
+      document.getElementById("stfSaveCourseBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("stfCourseMsg");
+        const cid = document.getElementById("stfCourseId").value.trim();
+        if (!cid || !parsedPayload) { msg.textContent = "اختر ملفّ المقرّر أوّلًا."; return; }
+        msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الرفع...";
+        const res = await fetch(`${WORKER_BASE}/api/staff/course/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            courseId: cid,
+            payload: parsedPayload,
+            title: document.getElementById("stfCourseTitle").value.trim(),
+            price: Number(document.getElementById("stfCoursePrice").value || 0),
+            accessMode: document.getElementById("stfCourseMode").value
+          })
+        });
+        const out = await res.json().catch(() => null);
+        if (out && out.ok) {
+          msg.className = "ha-gate-msg ok"; msg.textContent = "تمّ حفظ المقرّر بنجاح!";
+          loadStaffDashboard();
+        } else {
+          msg.className = "ha-gate-msg"; msg.textContent = (out && out.error) || "فشل الرفع.";
+        }
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "profile" && d.tenant) {
+      const t = d.tenant;
+      bodyEl.innerHTML = `
+        <div class="ha-staff-card">
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">🎨 تخصيص هويّة منصّتك</div>
+          <div class="ha-field"><label>اسم المنصّة</label><input id="stfProfTitle" class="ha-gate-input" value="${escapeHtml(t.platform_title || "")}" /></div>
+          <div class="ha-field"><label>رابط الصورة الشخصيّة (URL)</label><input id="stfProfAvatar" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.avatar_url || "")}" placeholder="https://..." /></div>
+          <div class="ha-field"><label>رقم الواتساب المباشر لطلّابك</label><input id="stfProfWa" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.whatsapp || "")}" placeholder="+9639..." /></div>
+          <div class="ha-field"><label>ملاحظة شام كاش / الدفع</label><input id="stfProfNote" class="ha-gate-input" value="${escapeHtml(t.shamcash_note || "")}" /></div>
+          <button type="button" class="ha-gate-btn" id="stfSaveProfBtn">حفظ الهويّة</button>
+          <div id="stfProfMsg" class="ha-gate-msg"></div>
+        </div>
+      `;
+      document.getElementById("stfSaveProfBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("stfProfMsg");
+        msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الحفظ...";
+        const res = await fetch(`${WORKER_BASE}/api/staff/tenant/profile`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            platformTitle: document.getElementById("stfProfTitle").value.trim(),
+            avatarUrl: document.getElementById("stfProfAvatar").value.trim(),
+            whatsapp: document.getElementById("stfProfWa").value.trim(),
+            shamcashNote: document.getElementById("stfProfNote").value.trim()
+          })
+        });
+        const out = await res.json().catch(() => null);
+        msg.className = "ha-gate-msg " + (out && out.ok ? "ok" : "");
+        msg.textContent = (out && out.ok) ? "تمّ حفظ هويّة منصّتك! ستظهر فورًا لطلّابك." : ((out && out.error) || "فشل الحفظ.");
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "apps" && d.role === "super_admin") {
+      bodyEl.innerHTML = (d.teacherApps || []).map((a) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${escapeHtml(a.full_name)}</strong>
+            <span class="${a.status === "approved" ? "ha-free-tag" : (a.status === "rejected" ? "ha-price-tag" : "ha-soon-tag")}">${escapeHtml(a.status)}</span>
+          </div>
+          <div style="font-size:0.8rem;color:#5F474C;margin:4px 0;">
+            التخصّص: ${escapeHtml(a.specialty)} • الهاتف: <span dir="ltr">${escapeHtml(a.phone)}</span>
+            ${a.plan_text ? `<br>الباقة المطلوبة: ${escapeHtml(a.plan_text)}` : ""}
+            <br>السيرة: ${escapeHtml(a.cv_text)}
+            ${a.generated_code ? `<br>الكود: <strong>${escapeHtml(a.generated_code)}</strong>` : ""}
+          </div>
+          <div>
+            ${a.status === "pending" ? `<button type="button" class="ha-staff-btn-sm ok" data-app-act="approve" data-app-id="${a.id}">اعتماد وتفعيل</button><button type="button" class="ha-staff-btn-sm" data-app-act="reject" data-app-id="${a.id}">رفض</button>` : ""}
+            <button type="button" class="ha-staff-btn-sm del" data-app-act="delete" data-app-id="${a.id}">حذف</button>
+          </div>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد طلبات أساتذة حاليًّا.</div>`;
+
+      bodyEl.querySelectorAll("[data-app-act]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const act = b.getAttribute("data-app-act");
+          const id = Number(b.getAttribute("data-app-id"));
+          const payload = { id, action: act };
+          if (act === "approve") {
+            const days = Number(prompt("مدّة الاستضافة بالأيّام (0=مفتوح):", "30") || 30);
+            const allowDiag = confirm("هل تشمل الباقة المختبر التشخيصيّ؟");
+            const allowAi = confirm("هل تشمل الباقة المساعد الذكيّ (VIP)؟");
+            payload.days = days;
+            payload.allowDiag = allowDiag;
+            payload.allowAi = allowAi;
+          } else if (!confirm("تأكيد الإجراء؟")) return;
+
+          const res = await fetch(`${WORKER_BASE}/api/staff/teacher/action`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const out = await res.json().catch(() => null);
+          if (out && out.ok) {
+            if (out.code) alert(`تمّ تفعيل منصّة الأستاذ بنجاح!\nكود الأستاذ: ${out.code}`);
+            loadStaffDashboard();
+          } else {
+            alert((out && out.error) || "تعذّر تنفيذ الإجراء.");
+          }
+        });
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "tenants" && d.role === "super_admin") {
+      bodyEl.innerHTML = (d.tenants || []).map((t) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${escapeHtml(t.platform_title)}</strong>
+            <span class="${t.active ? "ha-free-tag" : "ha-price-tag"}">${t.active ? "فعّالة" : "موقوفة"}</span>
+          </div>
+          <div style="font-size:0.8rem;color:#5F474C;margin:4px 0;">
+            الأستاذ: ${escapeHtml(t.teacher_name)} • الباقة: ${escapeHtml(t.plan_name)} • المعرّف: ${escapeHtml(t.tenant_id)}
+            <br>تشخيص: ${t.allow_diag ? "نعم" : "لا"} • ذكاء: ${t.allow_ai ? `${t.ai_used_month || 0}/${t.ai_monthly_quota}` : "لا"}
+          </div>
+          <button type="button" class="ha-staff-btn-sm ${t.active ? "del" : "ok"}" data-ten-toggle="${escapeHtml(t.tenant_id)}" data-next="${t.active ? "0" : "1"}">${t.active ? "إيقاف المنصّة" : "تفعيل المنصّة"}</button>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد منصّات مستضافة بعد.</div>`;
+
+      bodyEl.querySelectorAll("[data-ten-toggle]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch(`${WORKER_BASE}/api/staff/tenants/toggle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tenantId: b.getAttribute("data-ten-toggle"), active: b.getAttribute("data-next") === "1" })
+          });
+          loadStaffDashboard();
+        });
+      });
+    }
+  }
+
+  staffModal.addEventListener("click", function (e) {
+    if (e.target.id === "haStaffCloseBtn" || e.target === staffModal) {
+      closeStaffModal();
+      return;
+    }
+    const tab = e.target.closest("[data-stab]");
+    if (tab) {
+      staffCurrentTab = tab.getAttribute("data-stab");
+      staffModal.querySelectorAll("[data-stab]").forEach((b) => b.classList.toggle("active", b === tab));
+      renderStaffTab();
+    }
+  });
   function showGate(msg, isInfo) {
     if (!gate.parentNode) document.body.appendChild(gate);
     gate.classList.remove("hidden");
@@ -1500,7 +1977,7 @@
 
   async function loadPricingForGate() {
     try {
-      const res = await origFetch(`${WORKER_BASE}/api/pricing?t=${Date.now()}`, { cache: "no-store" });
+      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=main&t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json();
       if (data && data.ok) pricingData = Object.assign(pricingData, data);
     } catch (_) {}
@@ -1517,8 +1994,12 @@
       bar.className = "ha-student-bar";
       headerInner.appendChild(bar);
     }
+
     const startTxt = session.isGuest ? "زائر" : fmtDate(session.createdAt);
     const endTxt = session.isGuest ? "تصفّح" : (session.expiresAt ? fmtDate(session.expiresAt) : "مفتوح");
+    const isStaff = ["super_admin", "supervisor", "teacher"].includes(session.role);
+    const canDiag = !session.tenant || session.tenant.allowDiag;
+
     bar.innerHTML = `
       <span>👤 ${escapeHtml(session.studentName)}</span>
       <span>•</span>
@@ -1527,16 +2008,24 @@
       <span>⏳ الانتهاء: <strong>${escapeHtml(endTxt)}</strong></span>
       <span>•</span>
       <span>🤖 المتبقّي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
-      <button type="button" class="ha-diag-open-btn" id="haOpenDiagBtn">🧠 المختبر التشخيصيّ</button>
+      ${canDiag ? `<button type="button" class="ha-diag-open-btn" id="haOpenDiagBtn">🧠 المختبر التشخيصيّ</button>` : ""}
+      ${isStaff ? `<button type="button" class="ha-staff-open-btn" id="haOpenStaffBtn">⚙️ لوحة التحكّم</button>` : ""}
       <button type="button" class="ha-logout-btn" id="haLogoutBtn">تسجيل خروج</button>
     `;
-    document.getElementById("haOpenDiagBtn").addEventListener("click", openDiagnosticModal);
+
+    const diagBtn = document.getElementById("haOpenDiagBtn");
+    if (diagBtn) diagBtn.addEventListener("click", openDiagnosticModal);
+
+    const staffBtn = document.getElementById("haOpenStaffBtn");
+    if (staffBtn) staffBtn.addEventListener("click", openStaffModal);
+
     document.getElementById("haLogoutBtn").addEventListener("click", function () {
       if (!confirm("هل تريد تسجيل الخروج من هذا الكود؟")) return;
       clearCode();
       activeSession = null;
       lastLoggedCourse = "";
       bar.remove();
+      resetToMainBranding();
       const inp = document.getElementById("haCodeInput");
       if (inp) inp.value = "";
       showGate("تمّ تسجيل الخروج بنجاح.", true);
@@ -1546,8 +2035,8 @@
   async function verifyCode(code, isAuto) {
     const btn = document.getElementById("haGateSubmit");
     const msgEl = document.getElementById("haGateMsg");
-    const clean = String(code || "").trim().toUpperCase();
-    if (!clean) { showGate("يرجى كتابة كود التفعيل أوّلًا."); return; }
+    const rawClean = String(code || "").trim();
+    if (!rawClean) { showGate("يرجى كتابة كود التفعيل أوّلًا."); return; }
 
     if (btn) { btn.disabled = true; btn.textContent = "جارٍ التحقّق..."; }
     if (msgEl) {
@@ -1560,7 +2049,7 @@
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: clean, deviceId: getDeviceId() }),
+        body: JSON.stringify({ code: rawClean, deviceId: getDeviceId() }),
       });
       const data = await res.json().catch(() => null);
 
@@ -1572,8 +2061,11 @@
         return;
       }
 
-      saveCode(data.code || clean);
+      // الحفاظ على مفتاح المدير العامّ كما أُدخل ليصلح لطلبات /api/staff/*
+      const storedCode = data.code === "SUPER-ADMIN" ? rawClean : (data.code || rawClean.toUpperCase());
+      saveCode(storedCode);
       activeSession = data;
+      applyTenantBranding(data.tenant || null);
       hideGate();
       renderStudentBar(data);
 
@@ -1604,6 +2096,7 @@
     document.body.appendChild(gate);
     document.body.style.overflow = "hidden";
     bindCountryFlagToggle("haVisCountry", "haVisFlag");
+    bindCountryFlagToggle("haTchCountry", "haTchFlag");
     bindCountryFlagToggle("haSubCountry", "haSubFlag", () => {
       updateTotalPrice();
       updatePaymentBox();
@@ -1736,6 +2229,43 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "تثبيت طلب الاشتراك";
+      }
+    });
+
+    document.getElementById("haGateTeacherForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById("haTchBtn");
+      const msg = document.getElementById("haTchMsg");
+      const phone = document.getElementById("haTchCountry").value + document.getElementById("haTchPhone").value.trim().replace(/^0+/, "");
+      btn.disabled = true;
+      btn.textContent = "جارٍ إرسال الطلب...";
+      msg.className = "ha-gate-msg info";
+      msg.textContent = "جارٍ حفظ طلبك وإرساله للإدارة...";
+      try {
+        const res = await origFetch(`${WORKER_BASE}/api/teacher/apply`, {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fullName: document.getElementById("haTchName").value.trim(),
+            phone,
+            email: document.getElementById("haTchEmail").value.trim(),
+            specialty: document.getElementById("haTchSpec").value.trim(),
+            targetScopes: document.getElementById("haTchScopes").value.trim(),
+            cvText: document.getElementById("haTchCv").value.trim(),
+            planText: document.getElementById("haTchPlan").value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        msg.className = "ha-gate-msg " + (data && data.ok ? "ok" : "");
+        msg.textContent = (data && (data.message || data.error)) || "تعذّر إرسال الطلب.";
+        if (data && data.ok) document.getElementById("haGateTeacherForm").reset();
+      } catch (_) {
+        msg.className = "ha-gate-msg";
+        msg.textContent = "تعذّر الاتصال بالخادم.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "إرسال طلب استضافة أستاذ";
       }
     });
 
