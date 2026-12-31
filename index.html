@@ -287,27 +287,6 @@
 
     .btn-ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
 
-    /* بوابة المنصة الشاملة */
-    .hero-course-card {
-      background: linear-gradient(135deg, #FFFDF9 0%, #FBF3E5 100%);
-      border: 2px solid var(--gold);
-      border-right: 6px solid var(--burgundy);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-      box-shadow: var(--shadow);
-      margin-bottom: 20px;
-    }
-
-    .hero-course-card h2 {
-      font-family: "Amiri", "Tajawal", serif;
-      font-size: 1.55rem;
-      color: var(--burgundy-dark);
-      margin: 6px 0 6px;
-      line-height: 1.5;
-    }
-
-    .hero-course-card p { color: var(--muted); font-size: 0.96rem; margin-bottom: 12px; line-height: 1.85; }
-
     .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 
     .meta-badge {
@@ -319,8 +298,6 @@
       padding: 2px 10px;
       border-radius: 999px;
     }
-
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
     .stage-block { margin-bottom: 26px; }
 
@@ -627,6 +604,52 @@
     .teacher-note { margin-top: 14px; padding: 10px 14px; background: var(--gold-soft); border-right: 4px solid var(--gold); border-radius: 8px; font-size: 0.93rem; color: #4D350A; line-height: 1.85; }
     .lesson-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
 
+    /* المختبر التشخيصيّ المدمج عقب كلّ درس */
+    .lesson-diag-box {
+      margin-top: 18px;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FBF5EC 100%);
+      border: 1.5px solid var(--gold);
+      border-right: 5px solid var(--burgundy);
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .lesson-diag-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--gold-light);
+    }
+
+    .lesson-diag-title {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+    }
+
+    .lesson-diag-q {
+      font-family: "Amiri", "Tajawal", serif;
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.9;
+      margin-bottom: 12px;
+    }
+
+    .lesson-diag-explain {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(0, 0, 0, 0.14);
+      font-size: 0.92rem;
+      line-height: 1.85;
+    }
+
     .app-card { background: #FBF7F0; border: 1px solid #E5D6BE; border-right: 4px solid var(--gold); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
     .app-meta { font-size: 0.8rem; font-weight: 700; color: var(--gold-dark); margin-bottom: 2px; }
     .app-title { font-size: 1.02rem; font-weight: 800; color: var(--burgundy-dark); margin-bottom: 6px; }
@@ -735,11 +758,11 @@
       .nav-tabs { gap: 4px; padding: 6px; }
       .tab-btn { font-size: 0.84rem; padding: 9px 4px; }
       .card { padding: 14px; }
-      .hero-course-card { padding: 16px; }
       .uni-years-tabs { grid-template-columns: repeat(2, 1fr); }
       .uni-semester-block { padding: 12px; }
       .lesson-header { padding: 12px; }
       .lesson-body { padding: 6px 12px 15px; }
+      .lesson-diag-box { padding: 12px; }
       .irab-word { width: 28%; }
       .msg { max-width: 94%; }
       .chat-input-row { flex-direction: column; align-items: stretch; }
@@ -866,7 +889,7 @@
         platformName: "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
         platformTagline: PLATFORM_SUBTITLE,
         workerUrl: "https://long-dream-8fc1.hassan23121998.workers.dev/",
-        officialUrl: "https://hassan-alhamwi-ai.github.io/",
+        officialUrl: "https://hassan-alhamwi-ai-github-io.hassan23121998.workers.dev/",
         pricingNote: "متاحة مجانًا مبدئيًّا، وبرسوم رمزية ميسّرة لاحقًا.",
         stages: []
       };
@@ -1400,40 +1423,8 @@
         const heroEl = document.getElementById("portalHero");
         const gridEl = document.getElementById("stagesGrid");
 
-        const firstLive = getFirstLiveCourse();
-        if (firstLive) {
-          const c = firstLive.course;
-          const loadedCourse = window.PLATFORM_COURSES[c.id];
-          const doneSet = loadCompletedSet(c.id);
-          const totalLessons = loadedCourse && loadedCourse.lessons ? loadedCourse.lessons.length : 33;
-          const doneCount = doneSet.size;
-          const pct = totalLessons > 0 ? Math.min(100, Math.round((doneCount / totalLessons) * 100)) : 0;
-
-          heroEl.innerHTML = `
-            <div class="hero-course-card">
-              <span class="level-tag live">متاح الآن • المقرّر التأسيسيّ</span>
-              <h2>${escapeHtml(c.title)}</h2>
-              <p>${escapeHtml(c.summary)}</p>
-              <div class="badges-row">${(c.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}</div>
-              ${doneCount > 0 ? `
-                <div class="progress-wrap">
-                  <div class="progress-meta"><span>تقدّمك المحفوظ في هذا المقرّر</span><span>${doneCount} / ${totalLessons} درسًا (${pct}%)</span></div>
-                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-                </div>
-              ` : ""}
-              <div class="hero-actions" style="margin-top: 12px;">
-                <button type="button" class="btn btn-primary" id="heroStartLessonsBtn">ابدأ التعلّم الآن ←</button>
-                <button type="button" class="btn btn-gold" id="heroStartQuizBtn">🧠 اختبار تشخيصيّ مباشر</button>
-                <button type="button" class="btn" id="heroOpenAiBtn">اسأل المساعد الذكيّ</button>
-              </div>
-            </div>
-          `;
-          document.getElementById("heroStartLessonsBtn").addEventListener("click", () => openCourse(c.id, "lessons"));
-          document.getElementById("heroStartQuizBtn").addEventListener("click", () => openCourse(c.id, "quizzes"));
-          document.getElementById("heroOpenAiBtn").addEventListener("click", () => reloadToAiTab(c.id));
-        } else {
-          heroEl.innerHTML = "";
-        }
+        // تمّ حذف بطاقة المستوى الأوّل من البداية والإبقاء عليه في قسمه الأساسيّ داخل الشبكة
+        heroEl.innerHTML = "";
 
         renderSchoolStages();
 
@@ -1493,6 +1484,227 @@
             });
           }
         });
+      }
+
+      /* =====================================================================
+         المختبر التشخيصيّ المدمج عقب كلّ درس مع الشرح التفصيليّ التكيّفيّ
+         ===================================================================== */
+      function mountLessonDiagnostic(hostEl, course, lesson) {
+        const allQ = course.quizzes || [];
+        let questions = allQ.filter((q) => String(q.lessonId) === String(lesson.id));
+        if (!questions.length) {
+          questions = allQ.filter((q) => String(q.axisId) === String(lesson.axisId)).slice(0, 3);
+        }
+        if (!questions.length) {
+          hostEl.innerHTML = "";
+          return;
+        }
+
+        const lab = {
+          index: 0,
+          score: 0,
+          answered: false,
+          selectedIdx: -1,
+          switches: 0,
+          startTime: 0,
+          diagLog: [],
+          wrongLog: []
+        };
+
+        function renderLab() {
+          const total = questions.length;
+
+          if (lab.index >= total) {
+            const pct = Math.round((lab.score / total) * 100);
+            const confident = lab.diagLog.filter((d) => d.status === "confident").length;
+            const hesitant = lab.diagLog.filter((d) => d.status === "hesitant").length;
+            const gaps = lab.diagLog.filter((d) => d.status === "gap").length;
+            const avgSec = lab.diagLog.length
+              ? Math.round((lab.diagLog.reduce((s, d) => s + d.seconds, 0) / lab.diagLog.length) * 10) / 10
+              : 0;
+
+            const advice = pct >= 85 && hesitant === 0
+              ? "إتقان واثق وممتاز لهذا الدرس! يمكنك الانتقال مباشرةً إلى الدرس التالي."
+              : pct >= 60
+                ? "فهم جيّد للدرس، لكن يُنصح بمراجعة الفجوات أو الإجابات التي ظهر فيها تردّد لتثبيت القاعدة."
+                : "تحتاج إلى إعادة قراءة القواعد الأساسيّة ومفتاح الأستاذ أعلاه، ثمّ إعادة المختبر التشخيصيّ.";
+
+            hostEl.innerHTML = `
+              <div class="lesson-diag-box">
+                <div class="lesson-diag-head">
+                  <div class="lesson-diag-title">🧠 بطاقة التشخيص الذهنيّ للدرس</div>
+                  <span class="level-tag live">النتيجة: ${lab.score} / ${total} (${pct}%)</span>
+                </div>
+                <div class="diag-summary-grid">
+                  <div class="diag-stat-card" style="color:var(--ok-ink);"><strong>${confident}</strong><span>✅ إتقان واثق</span></div>
+                  <div class="diag-stat-card" style="color:var(--warn-ink);"><strong>${hesitant}</strong><span>⚠️ تردّد مرصود</span></div>
+                  <div class="diag-stat-card" style="color:var(--err-ink);"><strong>${gaps}</strong><span>🎯 فجوات معرفيّة</span></div>
+                  <div class="diag-stat-card" style="color:var(--burgundy);"><strong>${avgSec} ث</strong><span>⏱ متوسّط التفكير</span></div>
+                </div>
+                <p style="font-size:0.93rem; color:var(--ink); margin-bottom:10px;">${advice}</p>
+                <div class="lesson-diag-save" style="font-size:0.82rem; color:var(--ok-ink); font-weight:700; margin-bottom:10px;">جارٍ حفظ البصمة التشخيصيّة للدرس...</div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  <button type="button" class="btn btn-primary lab-retry-btn">إعادة مختبر الدرس</button>
+                  ${lab.wrongLog.length ? `<button type="button" class="btn btn-gold lab-ai-gaps-btn">🤖 اشرح لي فجوات هذا الدرس بالمساعد الذكيّ</button>` : ""}
+                </div>
+              </div>
+            `;
+
+            if (WORKER_BASE) {
+              fetch(`${WORKER_BASE}/api/diagnostic/submit`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  lessonId: `${course.id}:lesson:${lesson.id}`,
+                  lessonTitle: `${course.shortTitle || course.title} — ${lesson.title}`,
+                  totalQuestions: total,
+                  confidentCount: confident,
+                  hesitantCount: hesitant,
+                  gapCount: gaps,
+                  avgSeconds: avgSec,
+                  topTags: [lesson.title],
+                  details: lab.diagLog
+                })
+              }).then((r) => {
+                const el = hostEl.querySelector(".lesson-diag-save");
+                if (el) el.textContent = r.ok ? "✅ تمّ حفظ بصمتك التشخيصيّة لهذا الدرس." : "";
+              }).catch(() => {});
+            }
+
+            hostEl.querySelector(".lab-retry-btn").addEventListener("click", () => {
+              lab.index = 0; lab.score = 0; lab.answered = false; lab.selectedIdx = -1;
+              lab.switches = 0; lab.diagLog = []; lab.wrongLog = [];
+              renderLab();
+            });
+
+            const aiGapsBtn = hostEl.querySelector(".lab-ai-gaps-btn");
+            if (aiGapsBtn) {
+              aiGapsBtn.addEventListener("click", () => {
+                const summary = lab.wrongLog.map((w, i) => `${i + 1}) ${w.question} (اخترتُ: ${w.chosenText})`).join("\n");
+                switchTab("ai");
+                const input = document.getElementById("chatInput");
+                input.value = `في المختبر التشخيصيّ لدرس «${lesson.title}»، أخطأتُ في هذه الأسئلة؛ اشرح لي القاعدة وسبب الصواب والخطأ بأسلوب مبسّط:\n${summary}`;
+                input.focus();
+              });
+            }
+            return;
+          }
+
+          const q = questions[lab.index];
+          lab.answered = false;
+          lab.selectedIdx = -1;
+          lab.switches = 0;
+          lab.startTime = Date.now();
+
+          hostEl.innerHTML = `
+            <div class="lesson-diag-box">
+              <div class="lesson-diag-head">
+                <div class="lesson-diag-title">🧠 المختبر التشخيصيّ عقب الدرس</div>
+                <span class="level-tag">السؤال ${lab.index + 1} من ${total} • كاشف التردّد نشط</span>
+              </div>
+              <div class="lesson-diag-q">${escapeHtml(q.question)}</div>
+              <div class="quiz-options">
+                ${q.options.map((opt, i) => `<button type="button" class="option-btn lab-opt-btn" data-opt-idx="${i}">${escapeHtml(opt)}</button>`).join("")}
+              </div>
+              <div class="feedback-box lab-fb"></div>
+              <div class="quiz-footer" style="margin-top:12px;">
+                <span style="font-size:0.84rem; color:var(--muted); font-weight:700;">النتيجة الحاليّة: ${lab.score} / ${total}</span>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn btn-primary lab-confirm-btn" disabled>تأكيد الإجابة</button>
+                  <button type="button" class="btn btn-primary lab-next-btn" style="display:none;">${lab.index + 1 === total ? "عرض تشخيص الدرس" : "السؤال التالي ←"}</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const confirmBtn = hostEl.querySelector(".lab-confirm-btn");
+          const nextBtn = hostEl.querySelector(".lab-next-btn");
+          const fbEl = hostEl.querySelector(".lab-fb");
+
+          hostEl.querySelectorAll(".lab-opt-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (lab.answered) return;
+              const idx = Number(btn.dataset.optIdx);
+              if (lab.selectedIdx !== -1 && lab.selectedIdx !== idx) lab.switches += 1;
+              lab.selectedIdx = idx;
+              hostEl.querySelectorAll(".lab-opt-btn").forEach((b) => b.classList.remove("selected"));
+              btn.classList.add("selected");
+              confirmBtn.disabled = false;
+            });
+          });
+
+          confirmBtn.addEventListener("click", () => {
+            if (lab.answered || lab.selectedIdx === -1) return;
+            lab.answered = true;
+            const chosen = lab.selectedIdx;
+            const isRight = chosen === q.correct;
+            const elapsedSec = Math.max(1, Math.round((Date.now() - lab.startTime) / 100) / 10);
+
+            let diagStatus = "gap";
+            if (isRight) {
+              diagStatus = (elapsedSec <= 12 && lab.switches === 0) ? "confident" : "hesitant";
+            }
+
+            lab.diagLog.push({
+              qIndex: lab.index,
+              status: diagStatus,
+              seconds: elapsedSec,
+              switches: lab.switches,
+              tag: !isRight ? lesson.title : ""
+            });
+
+            hostEl.querySelectorAll(".lab-opt-btn").forEach((b) => {
+              b.disabled = true;
+              b.classList.remove("selected");
+              const idx = Number(b.dataset.optIdx);
+              if (idx === q.correct) b.classList.add("correct");
+              else if (idx === chosen && !isRight) b.classList.add("wrong");
+            });
+
+            const ruleReinforce = lesson.note
+              ? `<div style="margin-top:6px;"><strong>🔑 تذكير بمفتاح الدرس:</strong> ${escapeHtml(lesson.note)}</div>`
+              : "";
+
+            if (diagStatus === "confident") {
+              lab.score += 1;
+              fbEl.className = "feedback-box ok";
+              fbEl.innerHTML = `
+                <strong>✅ إتقان واثق (${elapsedSec} ث — دون تردّد)!</strong>
+                <div class="lesson-diag-explain"><strong>الشرح التفصيليّ:</strong> ${escapeHtml(q.explanation || "إجابة دقيقة ومطابقة للقاعدة.")}</div>
+              `;
+            } else if (diagStatus === "hesitant") {
+              lab.score += 1;
+              fbEl.className = "feedback-box warn";
+              fbEl.innerHTML = `
+                <strong>⚠️ إجابة صحيحة لكن مع تردّد مرصود (${elapsedSec} ث، ${lab.switches} تبديل):</strong>
+                <div class="lesson-diag-explain">
+                  <strong>الشرح التفصيليّ للتثبيت:</strong> ${escapeHtml(q.explanation || "")}
+                  ${ruleReinforce}
+                </div>
+              `;
+            } else {
+              lab.wrongLog.push({ question: q.question, chosenText: q.options[chosen], correctText: q.options[q.correct], explanation: q.explanation });
+              fbEl.className = "feedback-box err";
+              fbEl.innerHTML = `
+                <strong>🎯 فجوة معرفيّة مرصودة (${elapsedSec} ث):</strong> الصواب هو <strong>${escapeHtml(q.options[q.correct])}</strong>.
+                <div class="lesson-diag-explain">
+                  <strong>الشرح التفصيليّ وسبب الصواب:</strong> ${escapeHtml(q.explanation || "")}
+                  ${ruleReinforce}
+                </div>
+              `;
+            }
+
+            confirmBtn.style.display = "none";
+            nextBtn.style.display = "inline-flex";
+          });
+
+          nextBtn.addEventListener("click", () => {
+            lab.index += 1;
+            renderLab();
+          });
+        }
+
+        renderLab();
       }
 
       function renderLessonsView() {
@@ -1674,9 +1886,10 @@
                 ${tablesHtml ? `<div class="sub-heading">لوحة مقارنة وتنظيم</div>${tablesHtml}` : ""}
                 ${examplesHtml ? `<div class="sub-heading">أمثلة محلولة بالإعراب</div>${examplesHtml}` : ""}
                 ${lesson.note ? `<div class="teacher-note"><strong>مفتاح الأستاذ:</strong> ${escapeHtml(lesson.note)}</div>` : ""}
+                <div class="lesson-diag-host" data-lesson-diag="${escapeHtml(lid)}"></div>
                 <div class="lesson-actions">
                   <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${escapeHtml(lid)}">${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}</button>
-                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${escapeHtml(lesson.axisId)}">🧠 اختبر نفسك تشخيصيّاً في هذا المحور</button>
+                  <button type="button" class="btn btn-primary go-axis-quiz-btn" data-axis-filter="${escapeHtml(lesson.axisId)}">🧠 اختبار المحور الكامل</button>
                   <button type="button" class="btn btn-gold go-ai-btn" data-lesson-title="${escapeHtml(lesson.title)}">اسأل المساعد الذكيّ</button>
                 </div>
               </div>
@@ -1685,6 +1898,12 @@
         });
 
         lessonsListEl.innerHTML = filteredLessons.length ? html : `<div class="empty-state" style="margin-bottom:14px;">لا توجد دروس مطابقة لخيار البحث الحالي.</div>`;
+
+        // تفعيل المختبر التشخيصيّ عقب كلّ درس
+        filteredLessons.forEach((lesson) => {
+          const hostEl = lessonsListEl.querySelector(`[data-lesson-diag="${CSS.escape(String(lesson.id))}"]`);
+          if (hostEl) mountLessonDiagnostic(hostEl, course, lesson);
+        });
 
         lessonsListEl.querySelectorAll(".lesson-header").forEach((btn) => {
           btn.addEventListener("click", () => {
