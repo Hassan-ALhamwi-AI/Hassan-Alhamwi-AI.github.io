@@ -1085,7 +1085,7 @@
         <form id="haGateTeacherForm">
           <div class="ha-field">
             <label for="haTchName">الاسم الكامل واللقب العلميّ</label>
-            <input id="haTchName" class="ha-gate-input" required placeholder="مثال: أ. محمّد الأحمد" />
+            <input id="haTchName" class="ha-gate-input" required placeholder="مثال: أ. حسَّان محمود الحموي" />
           </div>
           <div class="ha-field">
             <label for="haTchPhone">رقم الواتساب (اختر الدولة أوّلًا)</label>
@@ -1543,7 +1543,7 @@
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
           <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ توليد كود جديد</div>
-          <div class="ha-field"><label>اسم الطالب</label><input id="stfName" class="ha-gate-input" placeholder="مثال: أحمد محمّد" /></div>
+          <div class="ha-field"><label>اسم الطالب</label><input id="stfName" class="ha-gate-input" placeholder="مثال: حسَّان محمود الحموي" /></div>
           ${roleSelect}
           <div class="ha-field"><label>المقرّرات المسموحة (all للكل، أو معرّفات مفصولة بفاصلة)</label><input id="stfCourses" class="ha-gate-input" value="all" dir="ltr" /></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
