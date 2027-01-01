@@ -598,6 +598,62 @@
     .data-table th, .irab-table th { color: var(--burgundy-dark); font-weight: 800; background: rgba(107, 29, 47, 0.055); white-space: nowrap; }
     .data-table tr:last-child td, .irab-table tr:last-child td { border-bottom: none; }
 
+    .lesson-figures {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .lesson-figure {
+      background: #FFFDF9;
+      border: 1px solid #E5D6BE;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .lesson-figure img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto 6px;
+      cursor: zoom-in;
+    }
+    .lesson-figure figcaption {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+      line-height: 1.5;
+    }
+    .ha-img-zoom-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      background: rgba(24, 14, 17, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      cursor: zoom-out;
+    }
+    .ha-img-zoom-overlay img {
+      max-width: 96vw;
+      max-height: 82vh;
+      border-radius: 12px;
+      background: #FFFDF9;
+      padding: 6px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+    .ha-img-zoom-overlay p {
+      color: #FFF6E6;
+      margin-top: 10px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
     .example-box { background: #FBF6EE; border: 1px solid #E5D6BE; border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
     .example-sentence { font-family: "Amiri", "Tajawal", serif; font-size: 1.28rem; font-weight: 700; color: var(--burgundy-dark); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--gold-light); line-height: 1.95; }
     .irab-word { font-family: "Amiri", "Tajawal", serif; font-size: 1.12rem; font-weight: 700; color: var(--burgundy-dark); width: 24%; }
@@ -1808,7 +1864,8 @@
           const ax = axisMap[String(lesson.axisId)];
           const tableText = (lesson.tables || []).flatMap((t) => [t.caption || "", ...(t.headers || []), ...(t.rows || []).flat()]).join(" ");
           const exText = (lesson.examples || []).flatMap((ex) => [ex.sentence || "", ...(ex.rows || []).flat()]).join(" ");
-          const hay = [lesson.title, lesson.summary, lesson.note, ax ? ax.title : "", ...(lesson.rules || []), tableText, exText].join(" ");
+          const imgText = (lesson.images || []).map((i) => i.caption || "").join(" ");
+          const hay = [lesson.title, lesson.summary, lesson.note, ax ? ax.title : "", ...(lesson.rules || []), tableText, exText, imgText].join(" ");
           return normalizeArabic(hay).includes(normQ);
         });
 
@@ -1856,12 +1913,25 @@
             </div>
           `).join("");
 
+          const imagesHtml = (lesson.images || []).map((img) => `
+            <figure class="lesson-figure">
+              <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.caption || lesson.title)}" loading="lazy" data-zoom-caption="${escapeHtml(img.caption || lesson.title)}" />
+              ${img.caption ? `<figcaption>${escapeHtml(img.caption)}</figcaption>` : ""}
+            </figure>
+          `).join("");
+
+          const exCols = Array.isArray(course.examplesColHeaders) && course.examplesColHeaders.length >= 2
+            ? course.examplesColHeaders
+            : ["الكلمة / التركيب", "التحليل والإعراب"];
+          const exHeading = course.examplesTitle || "أمثلة محلولة بالإعراب";
+          const figHeading = course.figuresTitle || "الرسوم التوضيحيّة";
+
           const examplesHtml = (lesson.examples || []).map((ex) => `
             <div class="example-box">
               <div class="example-sentence">${escapeHtml(ex.sentence)}</div>
               <div class="table-wrap" style="margin:0; border:none; background:transparent;">
                 <table class="irab-table">
-                  <thead><tr><th>الكلمة / التركيب</th><th>التحليل والإعراب</th></tr></thead>
+                  <thead><tr><th>${escapeHtml(exCols[0])}</th><th>${escapeHtml(exCols[1])}</th></tr></thead>
                   <tbody>${(ex.rows || []).map(([w, p]) => `<tr><td class="irab-word">${escapeHtml(w)}</td><td>${escapeHtml(p)}</td></tr>`).join("")}</tbody>
                 </table>
               </div>
@@ -1884,7 +1954,8 @@
                 <div class="sub-heading">القواعد الأساسية</div>
                 <ul class="rules-list">${(lesson.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
                 ${tablesHtml ? `<div class="sub-heading">لوحة مقارنة وتنظيم</div>${tablesHtml}` : ""}
-                ${examplesHtml ? `<div class="sub-heading">أمثلة محلولة بالإعراب</div>${examplesHtml}` : ""}
+                ${imagesHtml ? `<div class="sub-heading">${escapeHtml(figHeading)}</div><div class="lesson-figures">${imagesHtml}</div>` : ""}
+                ${examplesHtml ? `<div class="sub-heading">${escapeHtml(exHeading)}</div>${examplesHtml}` : ""}
                 ${lesson.note ? `<div class="teacher-note"><strong>مفتاح الأستاذ:</strong> ${escapeHtml(lesson.note)}</div>` : ""}
                 <div class="lesson-diag-host" data-lesson-diag="${escapeHtml(lid)}"></div>
                 <div class="lesson-actions">
@@ -1936,11 +2007,22 @@
           btn.addEventListener("click", () => { initQuizFilter(String(btn.dataset.axisFilter), "ordered", false); switchTab("quizzes"); });
         });
 
+        lessonsListEl.querySelectorAll(".lesson-figure img").forEach((imgEl) => {
+          imgEl.addEventListener("click", () => {
+            const ov = document.createElement("div");
+            ov.className = "ha-img-zoom-overlay";
+            ov.innerHTML = `<img src="${escapeHtml(imgEl.getAttribute("src"))}" alt="${escapeHtml(imgEl.alt)}" /><p>${escapeHtml(imgEl.dataset.zoomCaption || "")} (اضغط للإغلاق)</p>`;
+            ov.addEventListener("click", () => ov.remove());
+            document.body.appendChild(ov);
+          });
+        });
+
         lessonsListEl.querySelectorAll(".go-ai-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             switchTab("ai");
             const input = document.getElementById("chatInput");
-            input.value = `أريد تدريبًا إضافيًّا مبسّطًا مع الإعراب على درس: ${btn.dataset.lessonTitle}`;
+            const askPrefix = (course && course.aiLessonPromptPrefix) || "أريد تدريبًا إضافيًّا مبسّطًا مع الإعراب على درس:";
+            input.value = `${askPrefix} ${btn.dataset.lessonTitle}`;
             input.focus();
           });
         });
@@ -2260,8 +2342,16 @@
         quickWrap.innerHTML = prompts.map((p) => `<button type="button" class="chip">${escapeHtml(p)}</button>`).join("");
         quickWrap.querySelectorAll(".chip").forEach((btn) => btn.addEventListener("click", () => { chatInput.value = btn.textContent; chatInput.focus(); }));
 
+        if (course && course.aiPlaceholder) {
+          chatInput.placeholder = course.aiPlaceholder;
+        } else {
+          chatInput.placeholder = "اكتب جملةً للإعراب أو سؤالك هنا...";
+        }
         if (chatBox.children.length === 0) {
-          chatBox.innerHTML = `<div class="msg model">أهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${course ? `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اكتب جملةً لأُعربها لك بالخطوات الخمس أو اسألني عمّا أشكل عليك.` : `اكتب جملةً للإعراب أو سؤالك في اللغة العربية وسأجيبك بدقّة ووضوح.`}</div>`;
+          const welcomeText = course
+            ? (course.aiWelcome || `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اكتب جملةً لأُعربها لك بالخطوات الخمس أو اسألني عمّا أشكل عليك.`)
+            : `اكتب جملةً للإعراب أو سؤالك في اللغة العربية وسأجيبك بدقّة ووضوح.`;
+          chatBox.innerHTML = `<div class="msg model">أهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${welcomeText}</div>`;
         }
       }
 
