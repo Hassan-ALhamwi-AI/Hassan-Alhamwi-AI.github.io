@@ -2112,13 +2112,15 @@
         const mount = document.getElementById("lessonsMount");
 
         if (state.loadingCourse) { mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل دروس المقرّر... لحظات فقط.</div>`; return; }
+        const curSesL = (typeof window.haGetSession === "function" && window.haGetSession()) || null;
+        const isHostedL = !!(curSesL && curSesL.tenantId && curSesL.tenantId !== "main");
         if (state.loadError) {
-          mount.innerHTML = `<div class="empty-state"><p style="margin-bottom:10px; color:var(--err-ink); font-weight:700;">${escapeHtml(state.loadError)}</p><button type="button" class="btn btn-primary" id="retryLoadCourseBtn">العودة إلى بوابة المراحل</button></div>`;
+          mount.innerHTML = `<div class="empty-state"><p style="margin-bottom:10px; color:var(--err-ink); font-weight:700;">${escapeHtml(state.loadError)}</p><button type="button" class="btn btn-primary" id="retryLoadCourseBtn">${isHostedL ? "العودة إلى مقرّراتي" : "العودة إلى بوابة المراحل"}</button></div>`;
           document.getElementById("retryLoadCourseBtn").addEventListener("click", () => switchTab("stages"));
           return;
         }
         const course = state.activeCourse;
-        if (!course) { mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`; return; }
+        if (!course) { mount.innerHTML = `<div class="empty-state">${isHostedL ? "اختر مقرّرًا متاحًا من تبويب «🏫 مقرّراتي»." : "اختر مقرّرًا متاحًا من تبويب «المراحل»."}</div>`; return; }
 
         const doneSet = loadCompletedSet(course.id);
         const totalLessons = course.lessons.length;
@@ -2495,9 +2497,13 @@
           : `عرض جميع الدروس (${(course.lessons || []).length}) والتطبيقات (${(course.applications || []).length}) والأسئلة السريعة (${(course.faqs || []).length}).`;
 
         if (filteredLessons.length === 0 && filteredApps.length === 0 && filteredFaqs.length === 0) {
-          lessonsListEl.innerHTML = `<div class="empty-state"><p style="margin-bottom: 12px;">لم نجد نتيجة مطابقة لـ <strong>«${escapeHtml(state.searchQuery)}»</strong> داخل هذا المقرّر.</p><button type="button" class="btn btn-primary" id="askAiFromSearchBtn">اسأل المساعد الذكيّ عن «${escapeHtml(state.searchQuery)}»</button></div>`;
-          const askBtn = document.getElementById("askAiFromSearchBtn");
-          if (askBtn) askBtn.addEventListener("click", () => { switchTab("ai"); document.getElementById("chatInput").value = state.searchQuery; document.getElementById("chatInput").focus(); });
+          if (!normQ && (course.lessons || []).length === 0) {
+            lessonsListEl.innerHTML = `<div class="empty-state" style="margin-bottom:14px;">لا توجد دروس نصّيّة مضافة بعد — يمكنك تصفّح <strong>المرفقات والصوتيّات والملفّات</strong> بالأسفل.</div>`;
+          } else {
+            lessonsListEl.innerHTML = `<div class="empty-state"><p style="margin-bottom: 12px;">لم نجد نتيجة مطابقة لـ <strong>«${escapeHtml(state.searchQuery)}»</strong> داخل هذا المقرّر.</p><button type="button" class="btn btn-primary" id="askAiFromSearchBtn">اسأل المساعد الذكيّ عن «${escapeHtml(state.searchQuery)}»</button></div>`;
+            const askBtn = document.getElementById("askAiFromSearchBtn");
+            if (askBtn) askBtn.addEventListener("click", () => { switchTab("ai"); document.getElementById("chatInput").value = state.searchQuery; document.getElementById("chatInput").focus(); });
+          }
           appsSectionEl.style.display = "none";
           faqSectionEl.style.display = "none";
           return;
@@ -2684,7 +2690,12 @@
       function renderQuizzesView() {
         const mount = document.getElementById("quizzesMount");
         if (state.loadingCourse) { mount.innerHTML = `<div class="loading-card">⏳ جارٍ تحميل بنك الاختبارات...</div>`; return; }
-        if (state.loadError || !state.activeCourse) { mount.innerHTML = `<div class="empty-state">اختر مقرّرًا متاحًا من تبويب «المراحل».</div>`; return; }
+        if (state.loadError || !state.activeCourse) {
+          const curSesQz = (typeof window.haGetSession === "function" && window.haGetSession()) || null;
+          const isHostedQz = !!(curSesQz && curSesQz.tenantId && curSesQz.tenantId !== "main");
+          mount.innerHTML = `<div class="empty-state">${isHostedQz ? "اختر مقرّرًا متاحًا من تبويب «🏫 مقرّراتي»." : "اختر مقرّرًا متاحًا من تبويب «المراحل»."}</div>`;
+          return;
+        }
 
         const course = state.activeCourse;
         const allQ = course.quizzes || [];
@@ -2955,7 +2966,7 @@
       const chatInput = document.getElementById("chatInput");
       const sendBtn = document.getElementById("sendBtn");
 
-          const SUBJECT_AI_CONFIG = {
+      const SUBJECT_AI_CONFIG = {
         "اللغة العربيّة": {
           welcome: "أساعدك الآن في <strong>اللغة العربيّة</strong>. اكتب جملةً للإعراب، أو اسألني في النحو والصرف والبلاغة والعروض والأدب وسأجيبك بدقّة ووضوح.",
           placeholder: "اكتب جملةً للإعراب أو سؤالك في اللغة العربيّة...",
@@ -3036,10 +3047,10 @@
           ]
         },
         "الجغرافيا": {
-          welcome: "أساعدك الآن في <strong>الجغرافيا</strong>. اسألني عن التضاريس والمناخ والسكان والموارد وسأشرحها لك بتسلسل واضح.",
+          welcome: "أساعدك الآن في <strong>الجغرافيا</strong>. اسألني عن التضاريس والمناخ والسكّان والموارد وسأشرحها لك بتسلسل واضح.",
           placeholder: "اكتب سؤالك في الجغرافيا هنا...",
           prompts: [
-            "ما العوامل المؤثّرة في توزع السكّان؟",
+            "ما العوامل المؤثّرة في توزّع السكّان؟",
             "قارن بين المناخ المتوسّطيّ والمناخ الصحراويّ.",
             "اشرح لي أسباب التصحّر وسبل مكافحته."
           ]
@@ -3083,13 +3094,22 @@
         }
       };
 
+      function getActiveAiHostIdentity() {
+        const ses = (typeof window.haGetSession === "function" && window.haGetSession()) || null;
+        if (ses && ses.tenant && ses.tenant.tenantId && ses.tenant.tenantId !== "main") {
+          const teacherName = ses.tenant.teacherName || ses.tenant.platformTitle || "الأستاذ";
+          const platformTitle = ses.tenant.platformTitle || `منصّة ${teacherName}`;
+          return { isHosted: true, teacherName, platformTitle };
+        }
+        return { isHosted: false, teacherName: "", platformTitle: CATALOG.platformName };
+      }
+
       function renderAiContext(useDropdownSubject = false) {
         const course = state.activeCourse;
         const subSel = document.getElementById("aiSubjectSelect");
         const chosenSubject = subSel ? subSel.value : "اللغة العربيّة";
         const subjCfg = SUBJECT_AI_CONFIG[chosenSubject] || SUBJECT_AI_CONFIG["اللغة العربيّة"];
-
-        // عند تغيير المادّة من القائمة نعتمد إعدادات المادّة، وإلّا نعطي الأولويّة للمقرّر المفتوح إن وُجد
+        const hostId = getActiveAiHostIdentity();
         const useCourse = !useDropdownSubject && !!course;
 
         document.getElementById("aiTitle").textContent = useCourse
@@ -3109,12 +3129,15 @@
           ? (course.aiWelcome || `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اسألني عمّا أشكل عليك وسأجيبك بدقّة ووضوح.`)
           : subjCfg.welcome;
 
-        // تحديث رسالة الترحيب تلقائيًّا ما دام الطالب لم يبدأ المحادثة بعد
+        // الترحيب بطلّاب الأستاذ/المؤسّسة المستضافة باسم الأستاذ أو المؤسّسة وليس باسم المنصّة الأساسيّة
+        const greetingLine = hostId.isHosted
+          ? `أهلًا وسهلًا بك مع <strong>${escapeHtml(hostId.teacherName)}</strong>.`
+          : `أهلًا وسهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.`;
+
         if (state.chatHistory.length === 0) {
-          chatBox.innerHTML = `<div class="msg model" data-welcome-msg="1">أهلًا وسهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${welcomeText}</div>`;
+          chatBox.innerHTML = `<div class="msg model" data-welcome-msg="1">${greetingLine}<br />${welcomeText}</div>`;
         }
       }
-
       const aiSubEl = document.getElementById("aiSubjectSelect");
       if (aiSubEl) {
         aiSubEl.addEventListener("change", () => {
@@ -3166,8 +3189,12 @@
           g10_12: "المستخدم طالب ثانويّ/بكالوريا. خاطبه بأسلوب أكاديميّ راقٍ ومهذّب يليق بالكبار، ابدأ بالترحيب اللبق مثل «أهلًا وسهلًا بك»، وإذا شكرك فردّ بعبارات راقية مثل «على الرحب والسعة»، مع دقّة علميّة ومنهجيّة امتحانيّة عالية.",
           university: "المستخدم طالب جامعيّ. خاطبه بأسلوب أكاديميّ جامعيّ رصين ومهذّب، ابدأ بـ«أهلًا وسهلًا بك»، وإذا شكرك فردّ بـ«على الرحب والسعة»، وقدّم تحليلًا علميًّا معمّقًا ومصطلحات تخصّصيّة دقيقة."
         };
+        const hostId = getActiveAiHostIdentity();
+        const hostBrandSentence = hostId.isHosted
+          ? `أنت مساعد تعليميّ ذكيّ مختصّ بمادّة (${chosenSubject}) لدى ${hostId.teacherName} (${hostId.platformTitle}). رحّب بالطالب باسم ${hostId.teacherName}، ولا تنسب المنصّة إلى أيّ أستاذ أو منصّة أخرى.`
+          : `أنت أستاذ ومعلم ذكيّ مختصّ بمادّة (${chosenSubject}) داخل ${CATALOG.platformName}.`;
         const dynamicPrompt = [
-          `أنت أستاذ ومعلم ذكيّ مختصّ بمادّة (${chosenSubject}) داخل ${CATALOG.platformName}.`,
+          hostBrandSentence,
           toneMap[chosenLevel] || toneMap.g10_12,
           "التزم بالدقّة العلميّة الصارمة في المادّة المختارة، ولا تخمّن إذا كان في السؤال غموض.",
           "ضَعْ تنوين النصب على الحرف الذي يسبق الألف دائمًا (مثال: كتابًا، درسًا) وليس على الألف."
@@ -3231,22 +3258,36 @@
       window.haOpenCourse = openCourse;
       window.addEventListener("ha:session", (ev) => {
         const s = ev && ev.detail;
+        state.chatHistory = [];
+        if (chatBox) chatBox.innerHTML = "";
         if (!s) {
           state.activeCourse = null;
           state.activeCourseId = null;
           state.activeProfessorId = "";
+          state.loadError = null;
           updateActiveCourseHeader();
         } else {
           const tid = s.tenantId || "main";
+          if (tid !== "main" && state.activeCourseId && !String(state.activeCourseId).startsWith(tid + "-")) {
+            state.activeCourse = null;
+            state.activeCourseId = null;
+            state.activeProfessorId = "";
+            state.loadError = null;
+            updateActiveCourseHeader();
+            switchTab("stages");
+          }
           if (tid !== state.lastSyncedTenant) {
             state.activeCourse = null;
             state.activeCourseId = null;
             state.activeProfessorId = "";
+            state.loadError = null;
             updateActiveCourseHeader();
             if (tid === "main") syncServerCourses();
+            else switchTab("stages");
           }
         }
         renderPortal();
+        renderAiContext(false);
         if (state.activeCourse && state.activeTab === "lessons") {
           renderLessonsView();
         }
