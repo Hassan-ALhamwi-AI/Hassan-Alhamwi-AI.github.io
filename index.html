@@ -995,7 +995,32 @@
         </div>
 
         <div class="ai-notice" id="aiNotice">
-          💡 <strong>إرشاد سريع:</strong> ابحث في تبويب <strong>«الدروس»</strong> أو <strong>«الأسئلة السريعة»</strong> أوّلًا؛ ثمّ استخدم المساعد الذكيّ للجمل الجديدة والأسئلة الحرّة.
+          💡 <strong>إرشاد سريع:</strong> اختر مرحلتك الدراسيّة والمادّة أدناه ليضبط المساعد الذكيّ أسلوبه العلميّ وألفاظه بما يناسب عمرك وتخصّصك.
+        </div>
+
+        <div class="search-box" style="margin-bottom:10px;">
+          <select id="aiLevelSelect" class="axis-select" aria-label="المرحلة الدراسيّة">
+            <option value="g1_3">الصفوف الأولى (الأوّل – الثالث الابتدائيّ)</option>
+            <option value="g4_6">الصفوف المتوسّطة (الرابع – السادس الابتدائيّ)</option>
+            <option value="g7_9">المرحلة الإعداديّة (السابع – التاسع)</option>
+            <option value="g10_12" selected>الثانويّة والشهادات (العاشر – البكالوريا)</option>
+            <option value="university">المرحلة الجامعيّة والدراسات العليا</option>
+          </select>
+          <select id="aiSubjectSelect" class="axis-select" aria-label="المادّة الدراسيّة">
+            <option value="اللغة العربيّة">📘 اللغة العربيّة (نحو، أدب، بلاغة، عروض)</option>
+            <option value="الرياضيّات">📐 الرياضيّات</option>
+            <option value="الفيزياء">⚡ الفيزياء</option>
+            <option value="الكيمياء">🧪 الكيمياء</option>
+            <option value="العلوم وعلم الأحياء">🧬 العلوم وعلم الأحياء والأرض</option>
+            <option value="اللغة الإنكليزيّة">🌍 اللغة الإنكليزيّة</option>
+            <option value="اللغة الفرنسيّة">🇫🇷 اللغة الفرنسيّة</option>
+            <option value="التاريخ">🏛️ التاريخ</option>
+            <option value="الجغرافيا">🗺️ الجغرافيا</option>
+            <option value="الفلسفة والعلوم الإنسانيّة">💭 الفلسفة والعلوم الإنسانيّة</option>
+            <option value="التربية الدينيّة الإسلاميّة">🕌 التربية الدينيّة والتجويد</option>
+            <option value="المعلوماتيّة والبرمجة">💻 المعلوماتيّة والبرمجة</option>
+            <option value="الدراسات الاجتماعيّة">🌐 الدراسات الاجتماعيّة</option>
+          </select>
         </div>
 
         <div class="filter-chips" id="aiQuickPrompts"></div>
@@ -1091,6 +1116,9 @@
         activeCourseId: null,
         activeCourse: null,
         selectedSchoolGrade: "g12s",
+        selectedSchoolSemester: "f1",
+        activeProfessorId: "",
+        activeCourseProfessors: [],
         selectedStageYears: {},
         loadingCourse: false,
         loadError: null,
@@ -1145,19 +1173,45 @@
         return url;
       }
 
+      function isProtectedAndroidApp() {
+        const ua = String(navigator.userAgent || "");
+        return /HassanPlatformApp|; wv\)/i.test(ua) || typeof window.AndroidApp !== "undefined";
+      }
+
       function openPdfViewerModal(title, blobUrl) {
+        const staff = isStaffUser();
+        if (!staff && !isProtectedAndroidApp()) {
+          const apkHref = (typeof window.haGetApkUrl === "function" && window.haGetApkUrl()) || (OFFICIAL_URL + "HassanPlatform.apk");
+          const ov = document.createElement("div");
+          ov.className = "ha-pdf-overlay";
+          ov.innerHTML = `
+            <div class="ha-pdf-box" style="max-width:480px;height:auto;padding:22px;text-align:center;">
+              <h3 style="color:var(--burgundy);margin-bottom:10px;">🔒 ملفّ PDF محميّ للتطبيق فقط</h3>
+              <p style="font-size:0.92rem;color:var(--muted);margin-bottom:16px;line-height:1.75;">
+                لحماية حقوق النشر ومنع التحميل وتصوير الشاشة، يُعرض ملفّ <strong>«${escapeHtml(title)}»</strong> حصريًّا داخل تطبيق الأندرويد المحميّ.
+              </p>
+              <a href="${escapeHtml(apkHref)}" class="btn btn-primary" style="width:100%;margin-bottom:10px;" download>📲 تحميل التطبيق الأساسيّ (APK)</a>
+              <button type="button" class="btn" id="haPdfCloseBtn" style="width:100%;">إغلاق</button>
+            </div>
+          `;
+          ov.addEventListener("click", (e) => {
+            if (e.target === ov || e.target.id === "haPdfCloseBtn") ov.remove();
+          });
+          document.body.appendChild(ov);
+          return;
+        }
         const ov = document.createElement("div");
         ov.className = "ha-pdf-overlay";
         ov.innerHTML = `
           <div class="ha-pdf-box">
             <div class="ha-pdf-head">
-              <strong style="font-size:0.96rem;">📄 ${escapeHtml(title)}</strong>
+              <strong style="font-size:0.96rem;">📄 ${escapeHtml(title)} ${staff ? "" : "(عرض محميّ داخل التطبيق)"}</strong>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <a href="${escapeHtml(blobUrl)}" target="_blank" rel="noopener" class="btn btn-gold" style="padding:5px 11px;font-size:0.82rem;">📂 فتح بملء الشاشة / قارئ PDF</a>
+                ${staff ? `<a href="${escapeHtml(blobUrl)}" target="_blank" rel="noopener" class="btn btn-gold" style="padding:5px 11px;font-size:0.82rem;">📂 فتح بملء الشاشة</a>` : ""}
                 <button type="button" class="btn" id="haPdfCloseBtn" style="padding:5px 11px;font-size:0.82rem;">إغلاق ✕</button>
               </div>
             </div>
-            <iframe class="ha-pdf-frame" src="${escapeHtml(blobUrl)}" title="${escapeHtml(title)}"></iframe>
+            <iframe class="ha-pdf-frame" src="${escapeHtml(blobUrl)}#toolbar=0&navpanes=0" title="${escapeHtml(title)}"></iframe>
           </div>
         `;
         ov.addEventListener("click", (e) => {
@@ -1353,13 +1407,16 @@
                 existing.course.badges = ["متاح الآن", priceBadge];
               }
             } else {
-              newDynamicCourses.push({
-                id: cid,
-                title,
-                summary,
-                status: "live",
-                badges: ["متاح الآن", priceBadge]
-              });
+              // حصر المقرّرات المجّانيّة للزوّار داخل قسم «مجّانيّ للزوّار» فقط دون إضافتها إلى تبويب «المراحل»
+              if (sc.access_mode !== "free_all") {
+                newDynamicCourses.push({
+                  id: cid,
+                  title,
+                  summary,
+                  status: "live",
+                  badges: ["متاح الآن", priceBadge]
+                });
+              }
             }
           });
 
@@ -1518,6 +1575,9 @@
       function renderSchoolStages() {
         const host = document.getElementById("schoolStagesHost");
         const activeGrade = SCHOOL_CURRICULUM.find((g) => g.id === state.selectedSchoolGrade) || SCHOOL_CURRICULUM[0];
+        const sem = state.selectedSchoolSemester === "f2" ? "f2" : "f1";
+        const semLabel = sem === "f1" ? "الفصل الأوّل (ف1)" : "الفصل الثاني (ف2)";
+        const staff = isStaffUser();
 
         host.innerHTML = `
           <div class="stage-block">
@@ -1525,7 +1585,7 @@
               <span class="stage-icon">🏫</span>
               <h3>المراحل المدرسيّة (من الصفّ الأوّل إلى البكالوريا)</h3>
             </div>
-            <p class="stage-desc">اختر صفّك الدراسيّ لاستعراض الموادّ الداخلة في الامتحان:</p>
+            <p class="stage-desc">اختر صفّك الدراسيّ والفصل (ف1 / ف2) لاستعراض الموادّ:</p>
             <div class="school-grades-tabs">
               ${SCHOOL_CURRICULUM.map((g) => `
                 <button type="button" class="grade-tab-btn ${g.id === activeGrade.id ? "active" : ""}" data-school-grade="${g.id}">
@@ -1533,25 +1593,40 @@
                 </button>
               `).join("")}
             </div>
+            <div class="school-grades-tabs" style="margin-bottom:12px;">
+              <button type="button" class="grade-tab-btn ${sem === "f1" ? "active" : ""}" data-school-sem="f1">📘 الفصل الأوّل (ف1)</button>
+              <button type="button" class="grade-tab-btn ${sem === "f2" ? "active" : ""}" data-school-sem="f2">📗 الفصل الثاني (ف2)</button>
+            </div>
             <div class="uni-semester-block">
               <div class="uni-semester-head">
                 <div class="uni-semester-title">
                   <span class="uni-semester-dot"></span>
-                  <span>موادّ ${escapeHtml(activeGrade.name)}</span>
+                  <span>موادّ ${escapeHtml(activeGrade.name)} — ${escapeHtml(semLabel)}</span>
                 </div>
                 <span class="uni-semester-count">${activeGrade.subjects.length} موادّ</span>
               </div>
               <div class="courses-grid">
-                ${activeGrade.subjects.map((subj) => `
-                  <article class="course-card soon">
+                ${activeGrade.subjects.map((subj, idx) => {
+                  const cid = `${activeGrade.id}-${sem}-s${idx + 1}`;
+                  const foundLive = findOriginalCourse(cid);
+                  const isLive = !!(foundLive && foundLive.course && foundLive.course.status === "live");
+                  const fullTitle = `${activeGrade.name} (${sem === "f1" ? "ف1" : "ف2"}) — ${subj}`;
+                  return `
+                  <article class="course-card ${isLive ? "live" : "soon"}" ${isLive ? `data-open-course="${escapeHtml(cid)}" tabindex="0" role="button"` : ""}>
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                      <span class="level-tag">قريبًا</span>
-                      <span class="meta-badge">${escapeHtml(activeGrade.name)}</span>
+                      <span class="level-tag ${isLive ? "live" : ""}">${isLive ? "متاح الآن" : "قريبًا"}</span>
+                      <span class="meta-badge">${escapeHtml(activeGrade.name)} • ${sem === "f1" ? "ف1" : "ف2"}</span>
                     </div>
                     <h4>${escapeHtml(subj)}</h4>
-                    <p>شروحات ومكثّفات واختبارات تفاعليّة لمادّة ${escapeHtml(subj)}.</p>
+                    <p>شروحات ومكثّفات واختبارات تفاعليّة لمادّة ${escapeHtml(subj)} (${escapeHtml(semLabel)}).</p>
+                    ${staff ? `
+                      <div class="course-card-att-wrap">
+                        <button type="button" class="btn btn-gold course-att-btn" data-school-manage-id="${escapeHtml(cid)}" data-school-manage-title="${escapeHtml(fullTitle)}">⚙️ إدارة المادّة / إضافة كود ومرفقات</button>
+                      </div>
+                    ` : ""}
                   </article>
-                `).join("")}
+                `;
+                }).join("")}
               </div>
             </div>
           </div>
@@ -1561,6 +1636,24 @@
           btn.addEventListener("click", () => {
             state.selectedSchoolGrade = btn.dataset.schoolGrade;
             renderSchoolStages();
+          });
+        });
+        host.querySelectorAll("[data-school-sem]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedSchoolSemester = btn.dataset.schoolSem;
+            renderSchoolStages();
+          });
+        });
+        host.querySelectorAll("[data-open-course]").forEach((el) => {
+          el.addEventListener("click", () => openCourse(el.dataset.openCourse, "lessons"));
+        });
+        host.querySelectorAll("[data-school-manage-id]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.haOpenAttachmentsUploader === "function") {
+              window.haOpenAttachmentsUploader(btn.dataset.schoolManageId, btn.dataset.schoolManageTitle, () => syncServerCourses());
+            }
           });
         });
       }
@@ -1601,9 +1694,9 @@
             <div class="badges-row" style="margin-bottom:0;">
               ${(course.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}
             </div>
-            ${isLive && isStaffUser() ? `
+            ${isStaffUser() ? `
               <div class="course-card-att-wrap">
-                <button type="button" class="btn btn-gold course-att-btn" data-att-course="${escapeHtml(course.id)}" data-att-title="${escapeHtml(course.title)}">📎 رفع PDF / صورة / تسجيل مباشر</button>
+                <button type="button" class="btn btn-gold course-att-btn" data-att-course="${escapeHtml(course.id)}" data-att-title="${escapeHtml(course.title)}">⚙️ إدارة المقرّر / الدكاترة / رفع ملفّات</button>
               </div>
             ` : ""}
           </article>
@@ -2086,6 +2179,7 @@
             image: "🖼️ صورة",
             audio: "🎧 ملفّ صوتيّ",
             recording: "🎙️ تسجيل مباشر للأستاذ",
+            video: "🎬 فيديو تعليميّ",
             link: "🔗 رابط مرفق"
           };
 
@@ -2101,6 +2195,10 @@
               actionBtn = `<button type="button" class="btn btn-gold" data-att-view-img="${escapeHtml(it.id)}" data-att-name="${escapeHtml(it.title)}" data-att-mime="${escapeHtml(it.mime_type || "image/webp")}">🔍 عرض الصورة بالحجم الكامل</button>`;
             } else if (it.att_type === "audio" || it.att_type === "recording") {
               actionBtn = `<button type="button" class="btn btn-ok" data-att-play-audio="${escapeHtml(it.id)}" data-att-mime="${escapeHtml(it.mime_type || "audio/webm")}">▶️ تشغيل الصوت</button>`;
+            } else if (it.att_type === "video") {
+              actionBtn = it.external_url
+                ? `<a href="${escapeHtml(it.external_url)}" target="_blank" rel="noopener" class="btn btn-primary">🎬 مشاهدة الفيديو</a>`
+                : `<button type="button" class="btn btn-primary" data-att-play-video="${escapeHtml(it.id)}" data-att-mime="${escapeHtml(it.mime_type || "video/mp4")}">🎬 تشغيل الفيديو</button>`;
             } else if (it.att_type === "link" && it.external_url) {
               actionBtn = `<a href="${escapeHtml(it.external_url)}" target="_blank" rel="noopener" class="btn btn-primary">🔗 فتح الرابط المرفق</a>`;
             }
@@ -2209,6 +2307,28 @@
                 btn.disabled = false;
                 btn.textContent = "▶️ تشغيل الصوت";
                 alert(err.message || "تعذّر تشغيل التسجيل الصوتيّ.");
+              }
+            });
+          });
+
+          // أزرار تشغيل الفيديو المحميّ
+          listEl.querySelectorAll("[data-att-play-video]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.dataset.attPlayVideo;
+              const mime = btn.dataset.attMime || "video/mp4";
+              const host = listEl.querySelector(`[data-att-media="${CSS.escape(id)}"]`);
+              btn.disabled = true;
+              btn.textContent = "⏳ جارٍ تحميل الفيديو...";
+              try {
+                const url = await fetchAttachmentBlobUrl(id, mime);
+                if (host) {
+                  host.innerHTML = `<video controls controlsList="nodownload" style="width:100%;max-height:320px;border-radius:10px;background:#000;" src="${escapeHtml(url)}"></video>`;
+                }
+                btn.style.display = "none";
+              } catch (err) {
+                btn.disabled = false;
+                btn.textContent = "🎬 تشغيل الفيديو";
+                alert(err.message || "تعذّر تشغيل الفيديو.");
               }
             });
           });
@@ -2748,8 +2868,14 @@
           const welcomeText = course
             ? (course.aiWelcome || `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اكتب جملةً لأُعربها لك بالخطوات الخمس أو اسألني عمّا أشكل عليك.`)
             : `اكتب جملةً للإعراب أو سؤالك في اللغة العربية وسأجيبك بدقّة ووضوح.`;
-          chatBox.innerHTML = `<div class="msg model">أهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${welcomeText}</div>`;
+          chatBox.innerHTML = `<div class="msg model">أهلًا وسهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${welcomeText}</div>`;
         }
+      }
+      const aiSubEl = document.getElementById("aiSubjectSelect");
+      if (aiSubEl) {
+        aiSubEl.addEventListener("change", () => {
+          document.getElementById("aiTitle").textContent = "المساعد الذكيّ — " + aiSubEl.value;
+        });
       }
 
       function appendMessage(role, text) {
@@ -2785,7 +2911,26 @@
         const pendingEl = appendMessage("model", "جارٍ التحليل والإعراب...");
         const nextTurn = { role: "user", parts: [{ text: userText }] };
         const payloadHistory = [...state.chatHistory, nextTurn].slice(-10);
-        const sysPrompt = state.activeCourse && state.activeCourse.aiSystemPrompt ? state.activeCourse.aiSystemPrompt : DEFAULT_AI_PROMPT;
+        const lvlSel = document.getElementById("aiLevelSelect");
+        const subSel = document.getElementById("aiSubjectSelect");
+        const chosenLevel = lvlSel ? lvlSel.value : "g10_12";
+        const chosenSubject = subSel ? subSel.value : "اللغة العربيّة";
+        const toneMap = {
+          g1_3: "المستخدم طفل في الصفوف الأولى (الأوّل إلى الثالث الابتدائيّ). خاطبه بأسلوب حميميّ وبسيط جدًّا، بجمل قصيرة جدًّا، واستخدم عبارات تشجيع وتحفيز مثل: «أحسنتَ يا بطل!»، «ممتاز! هيا نجرّب خطوةً خطوة!».",
+          g4_6: "المستخدم طالب في الصفوف الرابع إلى السادس الابتدائيّ. خاطبه بأسلوب ودود ومشجّع ينمّي الفضول ويبسّط المصطلحات المدرسيّة بأمثلة قريبة.",
+          g7_9: "المستخدم طالب في المرحلة الإعداديّة (السابع إلى التاسع). خاطبه بأسلوب تربويّ متوازن يجمع بين التحفيز والتدريب المنهجيّ على أسئلة الامتحانات.",
+          g10_12: "المستخدم طالب ثانويّ/بكالوريا. خاطبه بأسلوب أكاديميّ راقٍ ومهذّب يليق بالكبار، ابدأ بالترحيب اللبق مثل «أهلًا وسهلًا بك»، وإذا شكرك فردّ بعبارات راقية مثل «على الرحب والسعة»، مع دقّة علميّة ومنهجيّة امتحانيّة عالية.",
+          university: "المستخدم طالب جامعيّ. خاطبه بأسلوب أكاديميّ جامعيّ رصين ومهذّب، ابدأ بـ«أهلًا وسهلًا بك»، وإذا شكرك فردّ بـ«على الرحب والسعة»، وقدّم تحليلًا علميًّا معمّقًا ومصطلحات تخصّصيّة دقيقة."
+        };
+        const dynamicPrompt = [
+          `أنت أستاذ ومعلم ذكيّ مختصّ بمادّة (${chosenSubject}) داخل ${CATALOG.platformName}.`,
+          toneMap[chosenLevel] || toneMap.g10_12,
+          "التزم بالدقّة العلميّة الصارمة في المادّة المختارة، ولا تخمّن إذا كان في السؤال غموض.",
+          "ضَعْ تنوين النصب على الحرف الذي يسبق الألف دائمًا (مثال: كتابًا، درسًا) وليس على الألف."
+        ].join("\n");
+        const sysPrompt = (state.activeCourse && state.activeCourse.aiSystemPrompt && chosenSubject === "اللغة العربيّة")
+          ? (state.activeCourse.aiSystemPrompt + "\n" + (toneMap[chosenLevel] || ""))
+          : dynamicPrompt;
 
         try {
           const res = await fetch(WORKER_URL, {

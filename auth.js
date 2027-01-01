@@ -22,6 +22,26 @@
   const origFetch = window.fetch.bind(window);
   let activeSession = null;
   let lastLoggedCourse = "";
+  let currentApkUrl = "https://hassan-alhamwi-ai-github-io.hassan23121998.workers.dev/HassanPlatform.apk";
+  const URL_TENANT_PARAM = (function () {
+    try { return (new URLSearchParams(window.location.search).get("tenant") || "").trim(); } catch (_) { return ""; }
+  })();
+  let activeGateTenantInfo = null;
+
+  function isProtectedAndroidApp() {
+    const ua = String(navigator.userAgent || "");
+    return /HassanPlatformApp|; wv\)/i.test(ua) || typeof window.AndroidApp !== "undefined";
+  }
+  window.haGetApkUrl = function () { return currentApkUrl; };
+
+  const THEME_PRESETS = [
+    { name: "العنّابي والذهبيّ (الافتراضيّ)", p: "#6B1D2F", s: "#B8862D" },
+    { name: "الأزرق الملكيّ", p: "#1E3A8A", s: "#D97706" },
+    { name: "الأخضر الزمرّديّ", p: "#14532D", s: "#CA8A04" },
+    { name: "البنفسجيّ الأكاديميّ", p: "#4C1D95", s: "#C084FC" },
+    { name: "الفيروزيّ العصريّ", p: "#115E59", s: "#0EA5E9" },
+    { name: "الكحليّ الداكن", p: "#0F172A", s: "#B8862D" }
+  ];
   let pricingData = {
     currencyLabel: "ل.س",
     currencyUsdLabel: "$",
@@ -553,10 +573,34 @@
       document.head.appendChild(stEl);
     }
     stEl.textContent = `
-      :root { --primary: ${p} !important; --accent: ${s} !important; --burgundy: ${p} !important; --gold: ${s} !important; }
-      header, .site-header, .hero-header { background: linear-gradient(135deg, ${p} 0%, #2A191D 100%) !important; border-bottom-color: ${s} !important; }
-      .ha-gate-btn, .ha-gate-tab.active, .ha-diag-tab.active { background: ${p} !important; border-color: ${p} !important; }
-      .ha-diag-box, .ha-gate-card { border-color: ${s} !important; border-top-color: ${p} !important; }
+      :root {
+        --primary: ${p} !important;
+        --accent: ${s} !important;
+        --burgundy: ${p} !important;
+        --burgundy-dark: ${p} !important;
+        --burgundy-light: ${p} !important;
+        --gold: ${s} !important;
+        --gold-light: ${s} !important;
+      }
+      header, .site-header, .hero-header {
+        background: linear-gradient(135deg, ${p} 0%, #1B1215 100%) !important;
+        border-bottom-color: ${s} !important;
+      }
+      .site-footer {
+        background: ${p} !important;
+        border-top-color: ${s} !important;
+      }
+      .tab-btn.active, .grade-tab-btn.active, .uni-year-btn.active, .btn-primary, .chip.active,
+      .ha-gate-btn, .ha-gate-tab.active, .ha-diag-tab.active, .ha-mode-btn.active, .haf-fab, .haf-tab.active {
+        background: ${p} !important;
+        border-color: ${s} !important;
+        color: #FFFDF9 !important;
+      }
+      .ha-diag-box, .ha-gate-card, .course-card.live, .lesson-card {
+        border-color: ${s} !important;
+        border-top-color: ${p} !important;
+      }
+      .progress-fill { background: linear-gradient(90deg, ${s}, ${p}) !important; }
     `;
   }
 
@@ -616,16 +660,29 @@
           </div>
           ${tenant.whatsapp ? `<a href="https://wa.me/${escapeHtml(cleanWaDigits(tenant.whatsapp))}" target="_blank" rel="noopener" class="ha-gate-btn wa-green" style="width:auto;margin:0;padding:7px 14px;">📲 تواصل مع الأستاذ</a>` : ""}
         </div>
-        ${list.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + list.map((c) => `
-          <div style="background:#FBF7F0;border:1px solid #DFD0BD;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-            <div>
-              <strong style="color:#2A191D;font-size:1rem;">📘 ${escapeHtml(c.title || c.course_id)}</strong>
-              ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
+        ${(function () {
+          const uploadedMap = new Map(list.map((c) => [c.course_id, c]));
+          const selectedRaw = String(tenant.selectedSubjects || "").split(",").map((s) => s.trim()).filter(Boolean);
+          const cards = [...list];
+          selectedRaw.forEach((sid) => {
+            const scopedId = sid.startsWith(tenant.tenantId + "-") ? sid : (tenant.tenantId + "-" + sid);
+            if (!uploadedMap.has(scopedId) && !uploadedMap.has(sid)) {
+              const cat = KNOWN_COURSE_CATALOG.find((x) => x.id === sid);
+              cards.push({ course_id: scopedId, title: cat ? cat.label.replace(/\s*\([^)]+\)$/, "") : sid, summary: "قالب مادّة فارغ جاهز لرفع ملفّاتك ودروسك الخاصّة.", _empty: true });
+            }
+          });
+          if (!cards.length) return `<div style="text-align:center;color:#5F474C;padding:18px;">لم يقم الأستاذ برفع مقرّرات بعد.</div>`;
+          return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + cards.map((c) => `
+            <div style="background:#FBF7F0;border:1px solid #DFD0BD;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <strong style="color:#2A191D;font-size:1rem;">📘 ${escapeHtml(c.title || c.course_id)}</strong>
+                ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
+              </div>
+              ${!c._empty ? `<button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">فتح المقرّر</button>` : `<span class="ha-soon-tag" style="text-align:center;">قالب فارغ — بانتظار رفع المحتوى</span>`}
+              ${isStaffSession() ? `<button type="button" class="ha-gate-btn wa-green" style="margin-top:0;" data-hosted-att-id="${escapeHtml(c.course_id)}" data-hosted-att-title="${escapeHtml(c.title || c.course_id)}">⚙️ إدارة المادّة / الدكاترة / رفع ملفّات</button>` : ""}
             </div>
-            <button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">فتح المقرّر</button>
-            ${isStaffSession() ? `<button type="button" class="ha-gate-btn wa-green" style="margin-top:0;" data-hosted-att-id="${escapeHtml(c.course_id)}" data-hosted-att-title="${escapeHtml(c.title || c.course_id)}">📎 رفع PDF / صورة / تسجيل</button>` : ""}
-          </div>
-        `).join("") + `</div>` : `<div style="text-align:center;color:#5F474C;padding:18px;">لم يقم الأستاذ برفع مقرّرات بعد.</div>`}
+          `).join("") + `</div>`;
+        })()}
       `;
       box.querySelectorAll("[data-hosted-att-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -715,7 +772,7 @@
 
     const res = await origFetch(input, init);
 
-    if (isWorkerReq && !urlStr.includes("/api/staff/") && (res.status === 401 || res.status === 403)) {
+    if (isWorkerReq && !urlStr.includes("/api/staff/") && res.status === 401) {
       try {
         const clone = res.clone();
         const data = await clone.json();
@@ -2160,9 +2217,15 @@
     const gateInstallBtn = document.getElementById("haGateInstallBtn");
     const barInstallBtn = document.getElementById("haInstallAppBtn");
 
-    const canInstall = !!deferredInstallPrompt && !isStandaloneApp();
-    if (gateInstallBtn) gateInstallBtn.style.display = canInstall ? "inline-flex" : "none";
-    if (barInstallBtn) barInstallBtn.style.display = canInstall ? "inline-flex" : "none";
+    const canInstall = !isProtectedAndroidApp() && !!currentApkUrl;
+    if (gateInstallBtn) {
+      gateInstallBtn.style.display = canInstall ? "inline-flex" : "none";
+      gateInstallBtn.textContent = "📲 تحميل التطبيق الأساسيّ (APK)";
+    }
+    if (barInstallBtn) {
+      barInstallBtn.style.display = canInstall ? "inline-flex" : "none";
+      barInstallBtn.textContent = "📲 تحميل التطبيق (APK)";
+    }
 
     if (gatePushBtn) {
       if (!("Notification" in window) || !("serviceWorker" in navigator)) {
@@ -2255,19 +2318,17 @@
   }
 
   async function triggerAppInstall() {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-      if (choice && choice.outcome === "accepted") {
-        deferredInstallPrompt = null;
-        updatePushButtonsUI();
-        // اقتراح تفعيل الإشعارات مباشرةً بعد التثبيت
-        if ("Notification" in window && Notification.permission === "default") {
-          setTimeout(() => enablePushNotifications(true), 1200);
-        }
-      }
+    if (currentApkUrl) {
+      const aEl = document.createElement("a");
+      aEl.href = currentApkUrl;
+      aEl.download = "HassanPlatform.apk";
+      aEl.target = "_blank";
+      aEl.rel = "noopener";
+      document.body.appendChild(aEl);
+      aEl.click();
+      aEl.remove();
     } else {
-      alert("لتثبيت التطبيق:\n• على أندرويد (Chrome): اضغط النقاط الثلاث (⋮) ← «تثبيت التطبيق / الإضافة إلى الشاشة الرئيسيّة».\n• على آيفون (Safari): اضغط زرّ المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسيّة».");
+      alert("رابط التطبيق غير مضبوط بعد من لوحة الإدارة.");
     }
   }
 
@@ -2470,6 +2531,7 @@
         tabs.push({ id: "apps", label: `📋 طلبات الأساتذة (${(data.teacherApps || []).length})` });
         tabs.push({ id: "tenants", label: `🏫 المنصّات (${(data.tenants || []).length})` });
         tabs.push({ id: "plans", label: "💼 باقات الأساتذة" });
+        tabs.push({ id: "theme", label: "🎨 ألوان المنصّة وAPK" });
         tabs.push({ id: "free", label: "🎁 المجّانيّ والدينيّ" });
       }
 
@@ -2539,6 +2601,7 @@
           <div>
             <button type="button" class="ha-staff-btn-sm" data-stf-copy="${escapeHtml(c.code)}">نسخ الكود</button>
             <button type="button" class="ha-staff-btn-sm ${c.active ? "del" : "ok"}" data-stf-toggle="${escapeHtml(c.code)}" data-next="${c.active ? "0" : "1"}">${c.active ? "إيقاف" : "تفعيل"}</button>
+            <button type="button" class="ha-staff-btn-sm del" data-stf-del-code="${escapeHtml(c.code)}">🗑️ حذف</button>
           </div>
         </div>
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد أكواد بعد.</div>`;
@@ -2647,6 +2710,20 @@
             body: JSON.stringify({ code: b.getAttribute("data-stf-toggle"), active: b.getAttribute("data-next") === "1" })
           });
           loadStaffDashboard();
+        });
+      });
+      bodyEl.querySelectorAll("[data-stf-del-code]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const c = b.getAttribute("data-stf-del-code");
+          if (!confirm(`هل أنت متأكّد من حذف الكود (${c}) نهائيًّا؟`)) return;
+          const r = await fetch(`${WORKER_BASE}/api/staff/code/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: c })
+          });
+          const out = await r.json().catch(() => null);
+          if (out && out.ok) loadStaffDashboard();
+          else alert((out && out.error) || "تعذّر حذف الكود.");
         });
       });
       return;
@@ -2911,6 +2988,7 @@
     if (staffCurrentTab === "profile" && d.tenant) {
       const t = d.tenant;
       let uploadedAvatar = t.avatar_url || "";
+      let uploadedShamcash = t.shamcash_image || "";
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
           <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">🎨 تخصيص هويّة منصّتك وألوانها</div>
@@ -2928,7 +3006,22 @@
           </div>
           <div class="ha-field"><label>رقم الواتساب المباشر لطلّابك</label><input id="stfProfWa" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.whatsapp || "")}" placeholder="+9639..." /></div>
           <div class="ha-field"><label>ملاحظة شام كاش / الدفع</label><input id="stfProfNote" class="ha-gate-input" value="${escapeHtml(t.shamcash_note || "")}" /></div>
-          <button type="button" class="ha-gate-btn" id="stfSaveProfBtn">حفظ الهويّة والألوان</button>
+          <div class="ha-field">
+            <label>صورة كود شام كاش الخاصّة بمنصّتك (تظهر لطلّابك عند الاشتراك)</label>
+            <input id="stfProfShamFile" type="file" accept="image/*" class="ha-gate-input" />
+            ${t.shamcash_image ? `<img src="${escapeHtml(t.shamcash_image)}" style="max-width:130px;border-radius:8px;margin-top:6px;border:1px solid #DFD0BD;" />` : ""}
+          </div>
+          <div class="ha-field">
+            <label>رابط منصّتك المخصّص لطلّابك (يفتح واجهتك وموادّك حصرًا)</label>
+            <div style="display:flex;gap:6px;">
+              <input class="ha-gate-input" dir="ltr" readonly value="${escapeHtml(window.location.origin + "/?tenant=" + t.tenant_id)}" />
+              <button type="button" class="ha-staff-btn-sm ok" id="stfCopyMyLinkBtn" style="white-space:nowrap;">نسخ الرابط</button>
+            </div>
+          </div>
+          <div style="margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;">
+            ${THEME_PRESETS.map((pr) => `<button type="button" class="ha-staff-btn-sm" data-prof-preset-p="${pr.p}" data-prof-preset-s="${pr.s}" style="border-right:5px solid ${pr.p};">${escapeHtml(pr.name)}</button>`).join("")}
+          </div>
+          <button type="button" class="ha-gate-btn" id="stfSaveProfBtn">حفظ الهويّة والألوان وشام كاش</button>
           <div id="stfProfMsg" class="ha-gate-msg"></div>
         </div>
       `;
@@ -2938,6 +3031,26 @@
         const rd = new FileReader();
         rd.onload = () => { uploadedAvatar = rd.result; document.getElementById("stfProfAvatar").value = uploadedAvatar; };
         rd.readAsDataURL(f);
+      });
+      const shamF = document.getElementById("stfProfShamFile");
+      if (shamF) shamF.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { uploadedShamcash = rd.result; };
+        rd.readAsDataURL(f);
+      });
+      const copyLnk = document.getElementById("stfCopyMyLinkBtn");
+      if (copyLnk) copyLnk.addEventListener("click", async () => {
+        const lnk = window.location.origin + "/?tenant=" + t.tenant_id;
+        try { await navigator.clipboard.writeText(lnk); alert("تمّ نسخ رابط منصّتك: " + lnk); } catch (_) { prompt("انسخ رابط منصّتك:", lnk); }
+      });
+      bodyEl.querySelectorAll("[data-prof-preset-p]").forEach((pb) => {
+        pb.addEventListener("click", () => {
+          document.getElementById("stfProfPColor").value = pb.getAttribute("data-prof-preset-p");
+          document.getElementById("stfProfSColor").value = pb.getAttribute("data-prof-preset-s");
+          applyTenantThemeColors(pb.getAttribute("data-prof-preset-p"), pb.getAttribute("data-prof-preset-s"));
+        });
       });
       document.getElementById("stfSaveProfBtn").addEventListener("click", async () => {
         const msg = document.getElementById("stfProfMsg");
@@ -2952,7 +3065,8 @@
             primaryColor: document.getElementById("stfProfPColor").value,
             secondaryColor: document.getElementById("stfProfSColor").value,
             whatsapp: document.getElementById("stfProfWa").value.trim(),
-            shamcashNote: document.getElementById("stfProfNote").value.trim()
+            shamcashNote: document.getElementById("stfProfNote").value.trim(),
+            shamcashImage: uploadedShamcash
           })
         });
         const out = await res.json().catch(() => null);
@@ -3049,6 +3163,7 @@
           <div style="margin-top:6px;">
             <button type="button" class="ha-staff-btn-sm ${t.active ? "del" : "ok"}" data-ten-toggle="${escapeHtml(t.tenant_id)}" data-next="${t.active ? "0" : "1"}">${t.active ? "إيقاف المنصّة" : "تفعيل المنصّة"}</button>
             <button type="button" class="ha-staff-btn-sm" data-ten-edit="${escapeHtml(t.tenant_id)}">🎨 تعديل الألوان والهويّة</button>
+            <button type="button" class="ha-staff-btn-sm ok" data-ten-quota="${escapeHtml(t.tenant_id)}">🤖 تخصيص الباقة ورصيد الذكاء</button>
             <button type="button" class="ha-staff-btn-sm del" data-ten-delete="${escapeHtml(t.tenant_id)}" data-ten-title="${escapeHtml(t.platform_title)}">🗑️ حذف المنصّة نهائيًّا</button>
           </div>
         </div>
@@ -3094,6 +3209,23 @@
         });
       });
 
+      bodyEl.querySelectorAll("[data-ten-quota]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const tid = b.getAttribute("data-ten-quota");
+          const t = (d.tenants || []).find((x) => x.tenant_id === tid);
+          if (!t) return;
+          const allowDiag = confirm("هل تشمل هذه المنصّة المختبر التشخيصيّ؟");
+          const allowAi = confirm("هل تشمل هذه المنصّة المساعد الذكيّ؟");
+          const quota = allowAi ? Number(prompt("حدّد عدد أسئلة الذكاء الشهريّ المخصّص لهذه المنصّة:", String(t.ai_monthly_quota || 1000)) || 0) : 0;
+          const planName = prompt("اسم الباقة (مثال: عاديّة / مختبر / ذكاء محدود / VIP):", t.plan_name || "VIP") || t.plan_name;
+          await fetch(`${WORKER_BASE}/api/staff/tenants/quota`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tenantId: tid, allowDiag, allowAi, aiMonthlyQuota: quota, planName })
+          });
+          loadStaffDashboard();
+        });
+      });
       bodyEl.querySelectorAll("[data-ten-delete]").forEach((b) => {
         b.addEventListener("click", async () => {
           const tid = b.getAttribute("data-ten-delete");
@@ -3133,7 +3265,13 @@
 
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
-          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ إضافة / تعديل باقة استضافة للأساتذة</div>
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ إضافة / تعديل باقة استضافة للأساتذة (قوالب سريعة للباقات الأربع)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+            <button type="button" class="ha-staff-btn-sm" data-plan-preset="basic">1️⃣ باقة عاديّة (بدون مختبر/مساعد)</button>
+            <button type="button" class="ha-staff-btn-sm" data-plan-preset="diag">2️⃣ باقة مع مختبر تشخيصيّ</button>
+            <button type="button" class="ha-staff-btn-sm" data-plan-preset="ai">3️⃣ باقة ذكاء محدود</button>
+            <button type="button" class="ha-staff-btn-sm ok" data-plan-preset="vip">4️⃣ باقة VIP (مختبر + ذكاء)</button>
+          </div>
           <div class="ha-field"><label>اسم الباقة</label><input id="tpTitle" class="ha-gate-input" placeholder="مثال: الباقة الاحترافيّة (VIP)" /></div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
             <div class="ha-field"><label>السعر سوريا (ل.س)</label><input id="tpSyp" type="number" class="ha-gate-input" value="0" min="0" /></div>
@@ -3151,6 +3289,32 @@
         ${pList}
       `;
 
+      bodyEl.querySelectorAll("[data-plan-preset]").forEach((pb) => {
+        pb.addEventListener("click", () => {
+          const k = pb.getAttribute("data-plan-preset");
+          if (k === "basic") {
+            document.getElementById("tpTitle").value = "الباقة العاديّة (بدون مختبر أو مساعد)";
+            document.getElementById("tpDiag").checked = false;
+            document.getElementById("tpAi").checked = false;
+            document.getElementById("tpQuota").value = 0;
+          } else if (k === "diag") {
+            document.getElementById("tpTitle").value = "باقة المختبر التشخيصيّ";
+            document.getElementById("tpDiag").checked = true;
+            document.getElementById("tpAi").checked = false;
+            document.getElementById("tpQuota").value = 0;
+          } else if (k === "ai") {
+            document.getElementById("tpTitle").value = "باقة الذكاء المحدود";
+            document.getElementById("tpDiag").checked = false;
+            document.getElementById("tpAi").checked = true;
+            document.getElementById("tpQuota").value = 500;
+          } else if (k === "vip") {
+            document.getElementById("tpTitle").value = "باقة VIP (مختبر تشخيصيّ + ذكاء)";
+            document.getElementById("tpDiag").checked = true;
+            document.getElementById("tpAi").checked = true;
+            document.getElementById("tpQuota").value = 2000;
+          }
+        });
+      });
       document.getElementById("tpSaveBtn").addEventListener("click", async () => {
         const title = document.getElementById("tpTitle").value.trim();
         if (!title) { alert("أدخل اسم الباقة أوّلًا."); return; }
@@ -3181,6 +3345,58 @@
           });
           loadStaffDashboard();
         });
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "theme" && d.role === "super_admin") {
+      bodyEl.innerHTML = `
+        <div class="ha-staff-card">
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">🎨 تغيير ألوان المنصّة بالكامل بكبسة زرّ (الرأس والتذييل والبطاقات والأزرار)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+            ${THEME_PRESETS.map((pr) => `<button type="button" class="ha-staff-btn-sm" data-main-preset-p="${pr.p}" data-main-preset-s="${pr.s}" style="border-right:6px solid ${pr.p};">${escapeHtml(pr.name)}</button>`).join("")}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="ha-field"><label>اللون الأساسيّ</label><input id="mainThemeP" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(d.themePrimary || "#6B1D2F")}" /></div>
+            <div class="ha-field"><label>اللون الثانويّ (الذهبيّ/الإطارات)</label><input id="mainThemeS" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(d.themeSecondary || "#B8862D")}" /></div>
+          </div>
+          <div class="ha-field">
+            <label>📲 رابط تحميل التطبيق الأساسيّ (APK) للطلّاب</label>
+            <input id="mainApkUrlInp" class="ha-gate-input" dir="ltr" value="${escapeHtml(d.apkUrl || currentApkUrl)}" placeholder="https://.../HassanPlatform.apk" />
+          </div>
+          <button type="button" class="ha-gate-btn" id="saveMainThemeBtn">💾 حفظ وتطبيق الألوان ورابط التطبيق فورًا</button>
+          <div id="mainThemeMsg" class="ha-gate-msg"></div>
+        </div>
+      `;
+      bodyEl.querySelectorAll("[data-main-preset-p]").forEach((pb) => {
+        pb.addEventListener("click", () => {
+          const p = pb.getAttribute("data-main-preset-p");
+          const s = pb.getAttribute("data-main-preset-s");
+          document.getElementById("mainThemeP").value = p;
+          document.getElementById("mainThemeS").value = s;
+          applyTenantThemeColors(p, s);
+        });
+      });
+      document.getElementById("saveMainThemeBtn").addEventListener("click", async () => {
+        const p = document.getElementById("mainThemeP").value;
+        const s = document.getElementById("mainThemeS").value;
+        const apk = document.getElementById("mainApkUrlInp").value.trim();
+        const msg = document.getElementById("mainThemeMsg");
+        msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الحفظ...";
+        const r = await fetch(`${WORKER_BASE}/api/staff/theme/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tenantId: "main", primaryColor: p, secondaryColor: s, apkUrl: apk })
+        });
+        const out = await r.json().catch(() => null);
+        if (out && out.ok) {
+          applyTenantThemeColors(p, s);
+          if (apk) currentApkUrl = apk;
+          updatePushButtonsUI();
+          msg.className = "ha-gate-msg ok"; msg.textContent = "✅ تمّ حفظ وتطبيق الألوان ورابط التطبيق على المنصّة بالكامل!";
+        } else {
+          msg.className = "ha-gate-msg"; msg.textContent = (out && out.error) || "فشل الحفظ.";
+        }
       });
       return;
     }
@@ -3269,9 +3485,12 @@
       </div>
       <div class="ha-diag-tabs" id="haAttTabs">
         <button type="button" class="ha-diag-tab active" data-atab="record">🎙️ تسجيل مباشر</button>
-        <button type="button" class="ha-diag-tab" data-atab="pdf">📄 رفع PDF</button>
-        <button type="button" class="ha-diag-tab" data-atab="image">🖼️ رفع صور</button>
+        <button type="button" class="ha-diag-tab" data-atab="pdf">📄 PDF</button>
+        <button type="button" class="ha-diag-tab" data-atab="image">🖼️ صور</button>
+        <button type="button" class="ha-diag-tab" data-atab="video">🎬 فيديو</button>
         <button type="button" class="ha-diag-tab" data-atab="audio">🎧 صوت / رابط</button>
+        <button type="button" class="ha-diag-tab" data-atab="code">💻 كود المقرّر</button>
+        <button type="button" class="ha-diag-tab" data-atab="profs">👨‍🏫 الدكاترة</button>
       </div>
       <div id="haAttFormArea"></div>
       <div class="ha-up-prog-wrap" id="haAttProgWrap"><div class="ha-up-prog-fill" id="haAttProgFill"></div></div>
@@ -3847,6 +4066,148 @@
           btn.disabled = false;
         }
       });
+      return;
+    }
+
+    if (attCtx.tab === "video") {
+      area.innerHTML = `
+        <div class="ha-field">
+          <label for="haVidFile">رفع مقطع فيديو قصير (MP4 / WebM — حدّ أقصى 14 MB)</label>
+          <input id="haVidFile" type="file" accept="video/*" class="ha-gate-input" />
+        </div>
+        <div style="text-align:center;font-size:0.8rem;color:#7D5813;font-weight:700;margin:6px 0;">— أو رابط فيديو (YouTube / Google Drive) للمحاضرات الطويلة —</div>
+        <div class="ha-field">
+          <label for="haVidUrl">رابط الفيديو (اختياريّ)</label>
+          <input id="haVidUrl" type="url" dir="ltr" class="ha-gate-input" placeholder="https://..." />
+        </div>
+        <div class="ha-field"><label for="haVidTitle">عنوان الفيديو</label><input id="haVidTitle" class="ha-gate-input" placeholder="مثال: المحاضرة الأولى فيديو" /></div>
+        <button type="button" class="ha-gate-btn" id="haVidUploadBtn">⬆️ حفظ ونشر الفيديو</button>
+      `;
+      document.getElementById("haVidUploadBtn").addEventListener("click", async function () {
+        const f = document.getElementById("haVidFile").files && document.getElementById("haVidFile").files[0];
+        const extUrl = document.getElementById("haVidUrl").value.trim();
+        const title = document.getElementById("haVidTitle").value.trim() || (f ? f.name : "فيديو تعليميّ");
+        if (!f && !extUrl) { setAttProgress(null, "اختر ملفّ فيديو أو أدخل رابطًا.", ""); return; }
+        this.disabled = true;
+        try {
+          if (f) {
+            await uploadAttachmentBlob({ courseId: attCtx.courseId, title, attType: "video", blob: f, fileName: f.name, mimeType: f.type || "video/mp4", note: "" });
+          } else {
+            const r = await fetch(`${WORKER_BASE}/api/staff/attachments/init`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ courseId: attCtx.courseId, title, attType: "video", externalUrl: extUrl, chunksCount: 0 })
+            });
+            const d = await r.json().catch(() => null);
+            if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || "فشل الحفظ.");
+            setAttProgress(100, "✅ تمّ نشر الفيديو بنجاح!", "ok");
+          }
+          loadAttExistingList();
+          if (typeof attCtx.onChanged === "function") attCtx.onChanged();
+        } catch (err) { setAttProgress(null, err.message || "فشل رفع الفيديو.", ""); }
+        finally { this.disabled = false; }
+      });
+      return;
+    }
+
+    if (attCtx.tab === "code") {
+      let quickPayload = "";
+      area.innerHTML = `
+        <div class="ha-field">
+          <label>رفع ملفّ كود المقرّر (.js أو .json) مباشرةً لهذا القسم</label>
+          <input id="haDirectCodeFile" type="file" accept=".js,.json" class="ha-gate-input" />
+        </div>
+        <div class="ha-field">
+          <label>اسم الدكتور / الأستاذ (اختياريّ — لربط الملفّ بدكتور محدّد)</label>
+          <input id="haDirectProfSlug" class="ha-gate-input" placeholder="اتركه فارغًا للمقرّر الأساسيّ، أو اكتب اسم الدكتور" />
+        </div>
+        <button type="button" class="ha-gate-btn" id="haDirectCodeSaveBtn">⬆️ حفظ وتفعيل الكود في هذا القسم</button>
+      `;
+      document.getElementById("haDirectCodeFile").addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const parsed = parseCourseFileTextStaff(rd.result, f.name);
+            quickPayload = JSON.stringify(parsed.obj);
+            setAttProgress(null, "✅ الملفّ جاهز للحفظ.", "ok");
+          } catch (err) { setAttProgress(null, err.message || "خطأ في الملفّ.", ""); }
+        };
+        rd.readAsText(f, "UTF-8");
+      });
+      document.getElementById("haDirectCodeSaveBtn").addEventListener("click", async function () {
+        if (!quickPayload) { setAttProgress(null, "اختر ملفّ .js أو .json أوّلًا.", ""); return; }
+        this.disabled = true;
+        try {
+          const profName = document.getElementById("haDirectProfSlug").value.trim();
+          let targetCid = attCtx.courseId;
+          if (profName) {
+            const pr = await fetch(`${WORKER_BASE}/api/staff/professors/save`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ courseId: attCtx.courseId, professorName: profName })
+            });
+            const pd = await pr.json().catch(() => null);
+            if (pd && pd.ok && pd.id) targetCid = `${attCtx.courseId}__${pd.id}`;
+          }
+          const r = await fetch(`${WORKER_BASE}/api/staff/course/save`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ courseId: targetCid, payload: quickPayload, title: profName ? `${attCtx.courseTitle} — ${profName}` : attCtx.courseTitle, price: 0, accessMode: "paid" })
+          });
+          const out = await r.json().catch(() => null);
+          if (out && out.ok) {
+            setAttProgress(100, "✅ تمّ حفظ وتفعيل كود المقرّر بنجاح!", "ok");
+            if (typeof attCtx.onChanged === "function") attCtx.onChanged();
+          } else setAttProgress(null, (out && out.error) || "فشل الحفظ.", "");
+        } finally { this.disabled = false; }
+      });
+      return;
+    }
+
+    if (attCtx.tab === "profs") {
+      area.innerHTML = `
+        <div class="ha-field">
+          <label>إضافة دكتور / أستاذ جديد لهذه المادّة (مثال: د. فلان — الأدب الجاهليّ)</label>
+          <div style="display:flex;gap:6px;">
+            <input id="haNewProfName" class="ha-gate-input" placeholder="اكتب اسم الدكتور أو الأستاذ..." />
+            <button type="button" class="ha-staff-btn-sm ok" id="haAddProfBtn" style="white-space:nowrap;">+ إضافة</button>
+          </div>
+        </div>
+        <div id="haProfListBox" style="font-size:0.84rem;color:#5F474C;">جارٍ تحميل قائمة الدكاترة...</div>
+      `;
+      const loadProfs = async () => {
+        const box = document.getElementById("haProfListBox");
+        if (!box) return;
+        const r = await fetch(`${WORKER_BASE}/api/course/professors?courseId=${encodeURIComponent(attCtx.courseId)}&t=${Date.now()}`);
+        const d = await r.json().catch(() => null);
+        const list = (d && d.ok && d.professors) || [];
+        box.innerHTML = list.length ? list.map((p) => `
+          <div class="ha-staff-card" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;">
+            <strong>👨‍🏫 ${escapeHtml(p.professor_name)}</strong>
+            <button type="button" class="ha-staff-btn-sm del" data-del-prof="${escapeHtml(p.id)}">🗑️ حذف</button>
+          </div>
+        `).join("") : `<div>لا يوجد دكاترة مضافون لهذه المادّة بعد.</div>`;
+        box.querySelectorAll("[data-del-prof]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            if (!confirm("حذف هذا الدكتور؟")) return;
+            await fetch(`${WORKER_BASE}/api/staff/professors/delete`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: b.getAttribute("data-del-prof") })
+            });
+            loadProfs();
+          });
+        });
+      };
+      loadProfs();
+      document.getElementById("haAddProfBtn").addEventListener("click", async () => {
+        const name = document.getElementById("haNewProfName").value.trim();
+        if (!name) return;
+        await fetch(`${WORKER_BASE}/api/staff/professors/save`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ courseId: attCtx.courseId, professorName: name })
+        });
+        document.getElementById("haNewProfName").value = "";
+        loadProfs();
+      });
     }
   }
 
@@ -4107,10 +4468,25 @@
   }
 
   async function loadPricingForGate() {
+    const tParam = URL_TENANT_PARAM || "main";
     try {
-      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=main&t=${Date.now()}`, { cache: "no-store" });
+      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(tParam)}&t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json();
-      if (data && data.ok) pricingData = Object.assign(pricingData, data);
+      if (data && data.ok) {
+        pricingData = Object.assign(pricingData, data);
+        if (data.apkUrl) currentApkUrl = data.apkUrl;
+        if (data.tenantInfo) {
+          activeGateTenantInfo = data.tenantInfo;
+          pricingData.shamcashImage = data.tenantInfo.shamcashImage || "";
+          pricingData.shamcashNote = data.tenantInfo.shamcashNote || "";
+          const gTitle = gate.querySelector(".ha-gate-title");
+          if (gTitle) gTitle.textContent = data.tenantInfo.platformTitle || ("منصّة " + data.tenantInfo.teacherName);
+          applyTenantThemeColors(data.tenantInfo.primaryColor, data.tenantInfo.secondaryColor);
+        } else if (data.themePrimary) {
+          applyTenantThemeColors(data.themePrimary, data.themeSecondary);
+        }
+        updatePushButtonsUI();
+      }
     } catch (_) {}
     renderPricingList();
   }
@@ -4222,7 +4598,11 @@
       saveCode(storedCode);
       activeSession = data;
       notifySessionChange();
+      if (data.apkUrl) currentApkUrl = data.apkUrl;
       applyTenantBranding(data.tenant || null);
+      if (!data.tenant && data.themePrimary) {
+        applyTenantThemeColors(data.themePrimary, data.themeSecondary);
+      }
       hideGate();
       renderStudentBar(data);
       sendTenantToSw(data.tenantId || "main");

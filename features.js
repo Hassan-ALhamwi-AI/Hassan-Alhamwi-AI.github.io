@@ -59,7 +59,7 @@
       @keyframes hafPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 
       .haf-dock{position:fixed;bottom:84px;left:16px;z-index:9950;display:flex;flex-direction:column;gap:8px;align-items:flex-start;}
-      .haf-fab{border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,#6B1D2F,#4A1220);color:#fff;padding:9px 14px;border-radius:99px;font-weight:800;font-size:.82rem;cursor:pointer;box-shadow:0 6px 18px rgba(74,18,32,.3);display:inline-flex;align-items:center;gap:7px;font-family:inherit;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;}
+      .haf-fab{border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,var(--burgundy, #6B1D2F),var(--burgundy-dark, #4A1220));color:#fff;padding:9px 14px;border-radius:99px;font-weight:800;font-size:.82rem;cursor:pointer;box-shadow:0 6px 18px rgba(74,18,32,.3);display:inline-flex;align-items:center;gap:7px;font-family:inherit;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;}
       .haf-fab:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(74,18,32,.38);filter:brightness(1.06);}
       .haf-fab:active{transform:translateY(0) scale(.97);}
       .haf-fab.tools{background:linear-gradient(135deg,#1E7E4A,#145A34);}
@@ -69,24 +69,24 @@
       .haf-ann{background:linear-gradient(90deg,#FFF8E1,#FFF3CD);color:#6D4C00;border-bottom:1px solid #FFE082;padding:8px 14px;text-align:center;font-size:.86rem;font-weight:700;position:relative;z-index:9940;}
       .haf-exp{background:#FFF3CD;color:#856404;border-bottom:1px solid #FFEEBA;padding:8px 14px;text-align:center;font-size:.84rem;font-weight:700;position:relative;z-index:9940;}
       .haf-wm{position:fixed;inset:0;pointer-events:none;z-index:99999;overflow:hidden;opacity:.11;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);align-items:center;justify-items:center;}
-      .haf-wm span{transform:rotate(-24deg);font-size:.92rem;font-weight:800;color:#4A1220;white-space:nowrap;user-select:none;}
+      .haf-wm span{transform:rotate(-24deg);font-size:.92rem;font-weight:800;color:var(--burgundy-dark, #4A1220);white-space:nowrap;user-select:none;}
 
       .haf-bg{position:fixed;inset:0;z-index:10050;background:rgba(25,8,14,.62);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px;animation:hafFadeIn .2s ease;}
       .haf-box{background:#FBF7F0;color:#2B1E21;border:1px solid #DFD0BD;border-radius:18px;width:100%;max-width:600px;max-height:88vh;overflow:auto;padding:18px;box-shadow:0 20px 48px rgba(0,0,0,.32);direction:rtl;font-family:inherit;animation:hafSlideUp .24s ease;}
       .haf-hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E6D9C7;padding-bottom:12px;margin-bottom:14px;}
-      .haf-hdr strong{font-size:1.02rem;color:#4A1220;}
+      .haf-hdr strong{font-size:1.02rem;color:var(--burgundy-dark, #4A1220);}
 
       .haf-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
-      .haf-tab{flex:1;min-width:92px;border:1px solid #DFD0BD;background:#fff;color:#4A1220;padding:8px 10px;border-radius:11px;cursor:pointer;font-weight:700;font-size:.8rem;transition:all .18s ease;}
-      .haf-tab:hover{background:#F7EFE4;border-color:#B8862D;}
-      .haf-tab.active{background:linear-gradient(135deg,#6B1D2F,#4A1220);color:#fff;border-color:#6B1D2F;box-shadow:0 4px 12px rgba(107,29,47,.25);}
+      .haf-tab{flex:1;min-width:92px;border:1px solid #DFD0BD;background:#fff;color:var(--burgundy-dark, #4A1220);padding:8px 10px;border-radius:11px;cursor:pointer;font-weight:700;font-size:.8rem;transition:all .18s ease;}
+      .haf-tab:hover{background:#F7EFE4;border-color:var(--gold, #B8862D);}
+      .haf-tab.active{background:linear-gradient(135deg,var(--burgundy, #6B1D2F),var(--burgundy-dark, #4A1220));color:#fff;border-color:var(--burgundy, #6B1D2F);box-shadow:0 4px 12px rgba(107,29,47,.25);}
 
       .haf-card{background:#fff;border:1px solid #E6D9C7;border-radius:13px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(74,18,32,.04);transition:border-color .2s ease;}
       .haf-card:hover{border-color:#C9B090;}
       .haf-inp,.haf-txt{width:100%;padding:9px 11px;border:1px solid #DFD0BD;border-radius:10px;font-size:.9rem;margin:4px 0 9px;box-sizing:border-box;background:#FFFDF9;color:#2B1E21;font-family:inherit;transition:border-color .2s,box-shadow .2s;}
-      .haf-inp:focus,.haf-txt:focus{outline:none;border-color:#B8862D;box-shadow:0 0 0 3px rgba(184,134,45,.15);}
+      .haf-inp:focus,.haf-txt:focus{outline:none;border-color:var(--gold, #B8862D);box-shadow:0 0 0 3px rgba(184,134,45,.15);}
 
-      .haf-btn{border:none;background:#6B1D2F;color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;font-size:.84rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;transition:transform .15s,opacity .15s,background .15s;}
+      .haf-btn{border:none;background:var(--burgundy, #6B1D2F);color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;font-size:.84rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;transition:transform .15s,opacity .15s,background .15s;}
       .haf-btn:hover{opacity:.93;transform:translateY(-1px);}
       .haf-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
       .haf-btn.ok{background:#1E7E4A;} .haf-btn.del{background:#B4232C;} .haf-btn.sec{background:#EDE2D3;color:#2B1E21;} .haf-btn.sm{padding:5px 10px;font-size:.76rem;}
@@ -187,7 +187,7 @@
         const bg = document.createElement("div");
         bg.className = "haf-bg";
         bg.innerHTML = `<div class="haf-box" style="max-width:400px;text-align:center;">
-          <h3 style="margin-top:0;color:#6B1D2F;">🚀 تحديث جديد للتطبيق (${esc(out.latestVersion)})</h3>
+          <h3 style="margin-top:0;color:var(--burgundy, #6B1D2F);">🚀 تحديث جديد للتطبيق (${esc(out.latestVersion)})</h3>
           <p style="font-size:.88rem;line-height:1.6;">يتوفّر إصدار أحدث من التطبيق، حدّث الآن للحصول على أحدث الدروس والميزات.</p>
           ${out.updateUrl ? `<a class="haf-btn ok" style="width:100%;margin-bottom:8px;" target="_blank" href="${esc(out.updateUrl)}">⬇️ تحميل التحديث الآن</a>` : ""}
           <button type="button" class="haf-btn sec sm" style="width:100%;" id="hafClsUpd">لاحقًا</button>
@@ -208,9 +208,9 @@
     bg.innerHTML = `<div class="haf-box">
       <div class="haf-hdr"><strong>🔔 الإشعارات والتحديثات</strong><button type="button" class="haf-btn del sm" id="hafClsNf">إغلاق ×</button></div>
       ${NOTIFS.map((n) => `<div class="haf-card">
-        <div style="font-weight:800;color:#4A1220;margin-bottom:4px;">${esc(n.title)}</div>
+        <div style="font-weight:800;color:var(--burgundy-dark, #4A1220);margin-bottom:4px;">${esc(n.title)}</div>
         <div style="font-size:.86rem;line-height:1.6;margin:4px 0;">${esc(n.body)}</div>
-        <div style="font-size:.75rem;color:#6C565B;margin-top:6px;">${esc(n.created_at)} ${n.link ? `• <a href="${esc(n.link)}" target="_blank" style="color:#6B1D2F;font-weight:700;">فتح الرابط ↗</a>` : ""}</div>
+        <div style="font-size:.75rem;color:#6C565B;margin-top:6px;">${esc(n.created_at)} ${n.link ? `• <a href="${esc(n.link)}" target="_blank" style="color:var(--burgundy, #6B1D2F);font-weight:700;">فتح الرابط ↗</a>` : ""}</div>
       </div>`).join("") || `<div class="haf-empty">لا توجد إشعارات جديدة حاليًّا.</div>`}
     </div>`;
     document.body.appendChild(bg);
@@ -256,7 +256,7 @@
         const d = await (await apiFetch("/api/student/mistakes")).json().catch(() => null);
         const list = (d && d.mistakes) || [];
         b.innerHTML = list.length ? list.map((m) => `<div class="haf-card">
-          <div style="font-weight:800;color:#4A1220;">${esc(m.question_text)}</div>
+          <div style="font-weight:800;color:var(--burgundy-dark, #4A1220);">${esc(m.question_text)}</div>
           <div style="font-size:.84rem;margin:6px 0;line-height:1.6;">
             <span style="color:#B4232C;">✖ إجابتك: ${esc(m.student_answer)}</span><br>
             <span style="color:#1E7E4A;">✔ الصحيح: ${esc(m.correct_answer)}</span>
@@ -277,7 +277,7 @@
           <textarea id="hfNtB" class="haf-txt" rows="3" placeholder="اكتب ملاحظتك أو خلاصتك هنا..."></textarea>
           <button type="button" class="haf-btn ok" id="hfNtSv">💾 حفظ الملاحظة</button>
         </div>` + (list.length ? list.map((n) => `<div class="haf-card">
-          <div style="font-weight:800;color:#4A1220;margin-bottom:4px;">📌 ${esc(n.lesson_id)}</div>
+          <div style="font-weight:800;color:var(--burgundy-dark, #4A1220);margin-bottom:4px;">📌 ${esc(n.lesson_id)}</div>
           <div style="font-size:.86rem;white-space:pre-wrap;line-height:1.65;">${esc(n.note_text)}</div>
         </div>`).join("") : `<div class="haf-empty">لم تحفظ أيّ ملاحظات بعد.</div>`);
 
@@ -313,11 +313,11 @@
         });
       } else if (t === "plan") {
         b.innerHTML = `<div class="haf-card">
-          <label style="font-size:.8rem;font-weight:700;color:#4A1220;">تاريخ الامتحان:</label>
+          <label style="font-size:.8rem;font-weight:700;color:var(--burgundy-dark, #4A1220);">تاريخ الامتحان:</label>
           <input id="hfPlD" type="date" class="haf-inp" />
-          <label style="font-size:.8rem;font-weight:700;color:#4A1220;">ساعات الدراسة يوميًّا:</label>
+          <label style="font-size:.8rem;font-weight:700;color:var(--burgundy-dark, #4A1220);">ساعات الدراسة يوميًّا:</label>
           <input id="hfPlH" type="number" min="1" max="16" class="haf-inp" value="3" />
-          <label style="font-size:.8rem;font-weight:700;color:#4A1220;">الدروس الصعبة التي تحتاج تركيزًا:</label>
+          <label style="font-size:.8rem;font-weight:700;color:var(--burgundy-dark, #4A1220);">الدروس الصعبة التي تحتاج تركيزًا:</label>
           <input id="hfPlG" class="haf-inp" placeholder="مثال: الإعراب، العروض، البلاغة..." />
           <button type="button" class="haf-btn" id="hfPlGo">📅 ولّد خطّة المراجعة</button>
           <div id="hfPlOut" class="haf-out"></div>
