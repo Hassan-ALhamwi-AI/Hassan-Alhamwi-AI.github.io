@@ -206,54 +206,123 @@
     const groups = getMainPlatformSubjectGroups(curriculumFromDash);
     const selectedMap = new Map();
     parseSelectedSubjects(initialRaw).forEach((it) => selectedMap.set(it.id, it.title));
+    let showAllSelectedChips = false;
+
+    function getGradeItems(g, semFilter) {
+      const sems = semFilter === "both" ? ["f1", "f2"] : [semFilter === "f2" ? "f2" : "f1"];
+      const out = [];
+      sems.forEach((sem) => {
+        const semTxt = sem === "f1" ? "ف1" : "ف2";
+        (g.subjects || []).forEach((subj, idx) => {
+          out.push({
+            id: `${g.id}-${sem}-s${idx + 1}`,
+            title: `${g.name} (${semTxt}) — ${subj}`
+          });
+        });
+      });
+      return out;
+    }
+
+    function getAllSchoolItems() {
+      const out = [];
+      groups.schoolGrades.forEach((g) => out.push(...getGradeItems(g, "both")));
+      return out;
+    }
+
+    function getAllUniItems() {
+      const out = [];
+      groups.uniYears.forEach((y) => out.push(...(y.items || [])));
+      return out;
+    }
+
+    function getAllPlatformItems() {
+      return [...getAllSchoolItems(), ...getAllUniItems(), ...groups.irabItems];
+    }
+
+    function countSelectedIn(items) {
+      let c = 0;
+      for (const it of items) if (selectedMap.has(it.id)) c++;
+      return c;
+    }
 
     containerEl.innerHTML = `
       <div style="border:1px solid #DFD0BD;border-radius:10px;padding:10px;background:#FFFDF9;">
+        <div style="background:#FBF7F0;border:1px dashed #DFC38A;border-radius:8px;padding:7px;margin-bottom:9px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+          <span style="font-size:0.76rem;font-weight:800;color:#4A1220;margin-left:4px;">⚡ تحديد سريع:</span>
+          <button type="button" class="ha-staff-btn-sm ok" data-sp-all-platform>🌟 كلّ موادّ المنصّة</button>
+          <button type="button" class="ha-staff-btn-sm ok" data-sp-all-school>🏫 كلّ المراحل المدرسيّة</button>
+          <button type="button" class="ha-staff-btn-sm ok" data-sp-all-uni>🏛️ كلّ السنوات الجامعيّة</button>
+          <button type="button" class="ha-staff-btn-sm ok" data-sp-all-irab>📘 كلّ النحو</button>
+          <button type="button" class="ha-staff-btn-sm del" data-sp-clear-all>🗑️ إفراغ الكلّ</button>
+        </div>
+
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
           <button type="button" class="ha-staff-btn-sm ok" data-sp-tab="school">🏫 المراحل المدرسيّة</button>
           <button type="button" class="ha-staff-btn-sm" data-sp-tab="uni">🏛️ المرحلة الجامعيّة</button>
           <button type="button" class="ha-staff-btn-sm" data-sp-tab="irab">📘 النحو والإعراب</button>
         </div>
+
         <div data-sp-pane="school">
-          <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;">
+          <div style="font-size:0.78rem;font-weight:700;color:#4A1220;margin-bottom:4px;">✅ حدّد صفًّا أو عدّة صفوف معًا (ف1 + ف2 معًا):</div>
+          <div class="ha-chip-wrap" data-sp-grade-multi style="margin-bottom:8px;max-height:125px;"></div>
+          <div style="font-size:0.78rem;font-weight:700;color:#5F474C;margin-bottom:4px;">أو خصّص موادّ صفّ وفصل محدّد بدقّة:</div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;">
             <select class="ha-select" data-sp-grade>
               ${groups.schoolGrades.map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join("")}
             </select>
             <select class="ha-select" data-sp-sem style="width:auto;">
-              <option value="f1">ف1</option>
-              <option value="f2">ف2</option>
+              <option value="both">ف1 + ف2</option>
+              <option value="f1">ف1 فقط</option>
+              <option value="f2">ف2 فقط</option>
             </select>
           </div>
           <div style="margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="ha-staff-btn-sm ok" data-sp-add-all-grade>+ تحديد كلّ موادّ هذا الصفّ والفصل</button>
+            <button type="button" class="ha-staff-btn-sm ok" data-sp-add-all-grade>+ تحديد كلّ موادّ الظاهر</button>
+            <button type="button" class="ha-staff-btn-sm del" data-sp-rem-all-grade>− إلغاء موادّ الظاهر</button>
           </div>
           <div class="ha-chip-wrap" data-sp-school-chips></div>
         </div>
+
         <div data-sp-pane="uni" style="display:none;">
-          <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+          <div style="font-size:0.78rem;font-weight:700;color:#4A1220;margin-bottom:4px;">✅ حدّد سنةً أو أكثر معًا (أو الأربع سنوات كاملةً):</div>
+          <div class="ha-chip-wrap" data-sp-uni-multi style="margin-bottom:8px;"></div>
+          <div style="font-size:0.78rem;font-weight:700;color:#5F474C;margin-bottom:4px;">أو استعرض وخصّص مقرّرات سنة محدّدة:</div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
             <select class="ha-select" data-sp-uni-year style="flex:1;">
               ${groups.uniYears.map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.title)}</option>`).join("")}
             </select>
-            <button type="button" class="ha-staff-btn-sm ok" data-sp-add-all-uni>+ تحديد كلّ مقرّرات السنة</button>
+            <button type="button" class="ha-staff-btn-sm ok" data-sp-add-all-uni>+ تحديد مقرّرات هذه السنة</button>
+            <button type="button" class="ha-staff-btn-sm del" data-sp-rem-all-uni>− إلغاء هذه السنة</button>
           </div>
           <div class="ha-chip-wrap" data-sp-uni-chips></div>
         </div>
+
         <div data-sp-pane="irab" style="display:none;">
+          <div style="margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="ha-staff-btn-sm ok" data-sp-add-irab-pane>+ تحديد كلّ مستويات النحو</button>
+            <button type="button" class="ha-staff-btn-sm del" data-sp-rem-irab-pane>− إلغاء مستويات النحو</button>
+          </div>
           <div class="ha-chip-wrap" data-sp-irab-chips></div>
         </div>
+
         <div style="display:flex;gap:6px;margin-top:8px;">
           <input type="text" class="ha-gate-input" data-sp-custom-inp placeholder="➕ أو أضف اسم مادّة إضافيّة غير موجودة..." />
           <button type="button" class="ha-staff-btn-sm ok" data-sp-custom-btn style="white-space:nowrap;">إضافة</button>
         </div>
+
         <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #DFD0BD;">
-          <div style="font-size:0.8rem;font-weight:800;color:#6B1D2F;margin-bottom:5px;">
-            الموادّ المحدّدة (ستُنشأ فارغةً ليضع الأستاذ/المؤسّسة ملفّاته فيها) — العدد: <span data-sp-count>0</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+            <span style="font-size:0.8rem;font-weight:800;color:#6B1D2F;">
+              الموادّ المحدّدة (ستُنشأ فارغةً ليضع الأستاذ/المؤسّسة ملفّاته فيها) — العدد: <span data-sp-count>0</span>
+            </span>
           </div>
           <div class="ha-chip-wrap" data-sp-selected-list style="background:#FBF7F0;"></div>
         </div>
       </div>
     `;
 
+    const gradeMultiEl = containerEl.querySelector("[data-sp-grade-multi]");
+    const uniMultiEl = containerEl.querySelector("[data-sp-uni-multi]");
     const gradeSel = containerEl.querySelector("[data-sp-grade]");
     const semSel = containerEl.querySelector("[data-sp-sem]");
     const schoolChipsEl = containerEl.querySelector("[data-sp-school-chips]");
@@ -269,15 +338,81 @@
         selListEl.innerHTML = `<span style="font-size:0.78rem;color:#5F474C;">لم تُحدَّد أيّ مادّة بعد.</span>`;
         return;
       }
-      selListEl.innerHTML = Array.from(selectedMap.entries()).map(([id, title]) => `
+      const entries = Array.from(selectedMap.entries());
+      const limit = showAllSelectedChips ? entries.length : 45;
+      const visible = entries.slice(0, limit);
+      selListEl.innerHTML = visible.map(([id, title]) => `
         <span class="ha-chip" style="background:#E7F5ED;border-color:#89C8A6;color:#165E3B;">
           <span>📘 ${escapeHtml(title)}</span>
           <button type="button" data-sp-rm="${escapeHtml(id)}" style="border:none;background:transparent;color:#8E1F32;font-weight:800;cursor:pointer;padding:0 3px;">✕</button>
         </span>
-      `).join("");
+      `).join("") + (entries.length > limit
+        ? `<button type="button" class="ha-staff-btn-sm" data-sp-show-all style="margin-top:4px;">عرض بقيّة الموادّ (${entries.length - limit}+)</button>`
+        : "");
       selListEl.querySelectorAll("[data-sp-rm]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedMap.delete(btn.getAttribute("data-sp-rm"));
+          syncAllPanes();
+        });
+      });
+      const showAllBtn = selListEl.querySelector("[data-sp-show-all]");
+      if (showAllBtn) {
+        showAllBtn.addEventListener("click", () => {
+          showAllSelectedChips = true;
+          renderSelectedBar();
+        });
+      }
+    }
+
+    function renderMultiGradeBar() {
+      gradeMultiEl.innerHTML = groups.schoolGrades.map((g) => {
+        const items = getGradeItems(g, "both");
+        const selCnt = countSelectedIn(items);
+        const allIn = items.length > 0 && selCnt === items.length;
+        const partial = selCnt > 0 && selCnt < items.length;
+        return `
+          <label class="ha-chip" style="${allIn ? "background:#E7F5ED;border-color:#165E3B;color:#165E3B;" : (partial ? "background:#FFF3CD;border-color:#B8862D;" : "")}">
+            <input type="checkbox" data-sp-mgrade="${escapeHtml(g.id)}" ${allIn ? "checked" : ""} />
+            <span>${escapeHtml(g.name)}${selCnt > 0 ? ` (${selCnt}/${items.length})` : ""}</span>
+          </label>
+        `;
+      }).join("");
+      gradeMultiEl.querySelectorAll("input[data-sp-mgrade]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const gid = cb.getAttribute("data-sp-mgrade");
+          const g = groups.schoolGrades.find((x) => x.id === gid);
+          if (!g) return;
+          const items = getGradeItems(g, "both");
+          if (cb.checked) items.forEach((it) => selectedMap.set(it.id, it.title));
+          else items.forEach((it) => selectedMap.delete(it.id));
+          gradeSel.value = gid;
+          syncAllPanes();
+        });
+      });
+    }
+
+    function renderMultiUniBar() {
+      uniMultiEl.innerHTML = groups.uniYears.map((y) => {
+        const items = y.items || [];
+        const selCnt = countSelectedIn(items);
+        const allIn = items.length > 0 && selCnt === items.length;
+        const partial = selCnt > 0 && selCnt < items.length;
+        return `
+          <label class="ha-chip" style="${allIn ? "background:#E7F5ED;border-color:#165E3B;color:#165E3B;" : (partial ? "background:#FFF3CD;border-color:#B8862D;" : "")}">
+            <input type="checkbox" data-sp-muni="${escapeHtml(y.id)}" ${allIn ? "checked" : ""} />
+            <span>${escapeHtml(y.title)}${selCnt > 0 ? ` (${selCnt}/${items.length})` : ""}</span>
+          </label>
+        `;
+      }).join("");
+      uniMultiEl.querySelectorAll("input[data-sp-muni]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const yid = cb.getAttribute("data-sp-muni");
+          const y = groups.uniYears.find((x) => x.id === yid);
+          if (!y) return;
+          const items = y.items || [];
+          if (cb.checked) items.forEach((it) => selectedMap.set(it.id, it.title));
+          else items.forEach((it) => selectedMap.delete(it.id));
+          uniSel.value = yid;
           syncAllPanes();
         });
       });
@@ -296,6 +431,8 @@
           const title = cb.getAttribute("data-sp-item-title");
           if (cb.checked) selectedMap.set(id, title);
           else selectedMap.delete(id);
+          renderMultiGradeBar();
+          renderMultiUniBar();
           renderSelectedBar();
         });
       });
@@ -303,12 +440,7 @@
 
     function getCurrentSchoolItems() {
       const g = groups.schoolGrades.find((x) => x.id === gradeSel.value) || groups.schoolGrades[0];
-      const sem = semSel.value === "f2" ? "f2" : "f1";
-      const semTxt = sem === "f1" ? "ف1" : "ف2";
-      return (g.subjects || []).map((subj, idx) => ({
-        id: `${g.id}-${sem}-s${idx + 1}`,
-        title: `${g.name} (${semTxt}) — ${subj}`
-      }));
+      return getGradeItems(g, semSel.value);
     }
 
     function getCurrentUniItems() {
@@ -317,11 +449,37 @@
     }
 
     function syncAllPanes() {
+      renderMultiGradeBar();
+      renderMultiUniBar();
       drawChipItems(schoolChipsEl, getCurrentSchoolItems());
       drawChipItems(uniChipsEl, getCurrentUniItems());
       drawChipItems(irabChipsEl, groups.irabItems);
       renderSelectedBar();
     }
+
+    // أزرار التحديد السريع الشامل
+    containerEl.querySelector("[data-sp-all-platform]").addEventListener("click", () => {
+      getAllPlatformItems().forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-all-school]").addEventListener("click", () => {
+      getAllSchoolItems().forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-all-uni]").addEventListener("click", () => {
+      getAllUniItems().forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-all-irab]").addEventListener("click", () => {
+      groups.irabItems.forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-clear-all]").addEventListener("click", () => {
+      if (selectedMap.size > 0 && !confirm("إلغاء تحديد جميع الموادّ؟")) return;
+      selectedMap.clear();
+      showAllSelectedChips = false;
+      syncAllPanes();
+    });
 
     containerEl.querySelectorAll("[data-sp-tab]").forEach((tb) => {
       tb.addEventListener("click", () => {
@@ -341,8 +499,24 @@
       getCurrentSchoolItems().forEach((it) => selectedMap.set(it.id, it.title));
       syncAllPanes();
     });
+    containerEl.querySelector("[data-sp-rem-all-grade]").addEventListener("click", () => {
+      getCurrentSchoolItems().forEach((it) => selectedMap.delete(it.id));
+      syncAllPanes();
+    });
     containerEl.querySelector("[data-sp-add-all-uni]").addEventListener("click", () => {
       getCurrentUniItems().forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-rem-all-uni]").addEventListener("click", () => {
+      getCurrentUniItems().forEach((it) => selectedMap.delete(it.id));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-add-irab-pane]").addEventListener("click", () => {
+      groups.irabItems.forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-rem-irab-pane]").addEventListener("click", () => {
+      groups.irabItems.forEach((it) => selectedMap.delete(it.id));
       syncAllPanes();
     });
     containerEl.querySelector("[data-sp-custom-btn]").addEventListener("click", () => {
@@ -974,55 +1148,261 @@
       const data = await res.json().catch(() => null);
       const list = (data && data.ok && data.courses) || [];
       const attIdsSet = new Set((data && data.ok && Array.isArray(data.attachmentCourseIds)) ? data.attachmentCourseIds : []);
+
+      const uploadedMap = new Map(list.map((c) => [c.course_id, c]));
+      const selectedItems = parseSelectedSubjects(tenant.selectedSubjects);
+      const cards = [...list];
+      selectedItems.forEach((item) => {
+        const sid = item.id;
+        const scopedId = sid.startsWith(tenant.tenantId + "-") ? sid : (tenant.tenantId + "-" + sid);
+        if (!uploadedMap.has(scopedId) && !uploadedMap.has(sid)) {
+          const hasAtts = attIdsSet.has(scopedId);
+          cards.push({
+            course_id: scopedId,
+            title: item.title,
+            summary: hasAtts
+              ? "مقرّر يحتوي على مرفقات وملفّات مرفوعة جاهزة للتصفّح."
+              : (isStaffSession() ? "قالب مادّة فارغ — اضغط زرّ الإدارة أدناه لرفع ملفّاتك ودروسك الخاصّة." : "لم تُرفع ملفّات لهذه المادّة بعد."),
+            _empty: !hasAtts
+          });
+        }
+      });
+
+      const prefix = tenant.tenantId + "-";
+      const classifyCard = (c) => {
+        const rawId = String(c.course_id || "").startsWith(prefix) ? String(c.course_id).slice(prefix.length) : String(c.course_id || "");
+        const mSch = rawId.match(/^(g\d+[sl]?)-(f[12])-/i);
+        if (mSch) return { cat: "school", subKey: mSch[1].toLowerCase(), sem: mSch[2].toLowerCase() };
+        const mUni = rawId.match(/^(uni-y[1-4])/i);
+        if (mUni) return { cat: "uni", subKey: mUni[1].toLowerCase(), sem: rawId.includes("-s2-") ? "s2" : "s1" };
+        if (/^uni-unified/i.test(rawId)) return { cat: "uni", subKey: "uni-unified", sem: "all" };
+        if (/^irab-/i.test(rawId)) return { cat: "irab", subKey: "irab", sem: "all" };
+        return { cat: "other", subKey: "other", sem: "all" };
+      };
+
+      const enriched = cards.map((c) => Object.assign({}, c, { _meta: classifyCard(c) }));
+      const hasSchool = enriched.some((c) => c._meta.cat === "school");
+      const hasUni = enriched.some((c) => c._meta.cat === "uni");
+      const hasIrab = enriched.some((c) => c._meta.cat === "irab");
+      const hasOther = enriched.some((c) => c._meta.cat === "other");
+      const useFilters = enriched.length > 10 || ((hasSchool ? 1 : 0) + (hasUni ? 1 : 0) + (hasIrab ? 1 : 0) + (hasOther ? 1 : 0) > 1);
+
+      const gradeNamesMap = {
+        g1: "الصفّ الأوّل", g2: "الصفّ الثاني", g3: "الصفّ الثالث", g4: "الصفّ الرابع", g5: "الصفّ الخامس",
+        g6: "الصفّ السادس", g7: "الصفّ السابع", g8: "الصفّ الثامن", g9: "الصفّ التاسع",
+        g10s: "الصفّ العاشر (العلميّ)", g10l: "الصفّ العاشر (الأدبيّ)",
+        g11s: "الحادي عشر (العلميّ)", g11l: "الحادي عشر (الأدبيّ)",
+        g12s: "البكالوريا (العلميّ)", g12l: "البكالوريا (الأدبيّ)"
+      };
+      const uniYearNamesMap = {
+        "uni-y1": "السنة الأولى", "uni-y2": "السنة الثانية", "uni-y3": "السنة الثالثة",
+        "uni-y4": "السنة الرابعة", "uni-unified": "اللغة الأجنبيّة الموحّدة"
+      };
+
+      const availGrades = Object.keys(gradeNamesMap).filter((gid) => enriched.some((c) => c._meta.cat === "school" && c._meta.subKey === gid));
+      const availUniYears = Object.keys(uniYearNamesMap).filter((yid) => enriched.some((c) => c._meta.cat === "uni" && c._meta.subKey === yid));
+
+      let activeCat = hasSchool ? "school" : (hasUni ? "uni" : (hasIrab ? "irab" : "all"));
+      let activeGrade = availGrades[0] || "";
+      let activeSem = "f1";
+      let activeUniYear = availUniYears[0] || "";
+      let searchTerm = "";
+
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #EADECF;padding-bottom:10px;margin-bottom:14px;">
           <div>
             <h2 style="margin:0;color:${escapeHtml(tenant.primaryColor || "#6B1D2F")};font-size:1.3rem;">🏫 ${escapeHtml(tenant.platformTitle || "منصّة الأستاذ")}</h2>
-            <div style="font-size:0.86rem;color:#5F474C;">مرحبًا بك لدى ${escapeHtml(tenant.teacherName || "")} — جميع المقرّرات أدناه خاصّة بهذه المنصّة فقط.</div>
+            <div style="font-size:0.86rem;color:#5F474C;">مرحبًا بك لدى ${escapeHtml(tenant.teacherName || "")} — جميع المقرّرات أدناه خاصّة بهذه المنصّة فقط (${enriched.length} مقرّر).</div>
           </div>
           ${tenant.whatsapp ? `<a href="https://wa.me/${escapeHtml(cleanWaDigits(tenant.whatsapp))}" target="_blank" rel="noopener" class="ha-gate-btn wa-green" style="width:auto;margin:0;padding:7px 14px;">📲 تواصل مباشر</a>` : ""}
         </div>
-        ${(function () {
-          const uploadedMap = new Map(list.map((c) => [c.course_id, c]));
-          const selectedItems = parseSelectedSubjects(tenant.selectedSubjects);
-          const cards = [...list];
-          selectedItems.forEach((item) => {
-            const sid = item.id;
-            const scopedId = sid.startsWith(tenant.tenantId + "-") ? sid : (tenant.tenantId + "-" + sid);
-            if (!uploadedMap.has(scopedId) && !uploadedMap.has(sid)) {
-              const hasAtts = attIdsSet.has(scopedId);
-              cards.push({
-                course_id: scopedId,
-                title: item.title,
-                summary: hasAtts
-                  ? "مقرّر يحتوي على مرفقات وملفّات مرفوعة جاهزة للتصفّح."
-                  : (isStaffSession() ? "قالب مادّة فارغ — اضغط زرّ الإدارة أدناه لرفع ملفّاتك ودروسك الخاصّة." : "لم تُرفع ملفّات لهذه المادّة بعد."),
-                _empty: !hasAtts
-              });
-            }
-          });
-          if (!cards.length) return `<div style="text-align:center;color:#5F474C;padding:18px;">لم تُرفع مقرّرات في هذه المنصّة بعد.</div>`;
-          return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + cards.map((c) => `
-            <div style="background:#FBF7F0;border:1px solid #DFD0BD;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-              <div>
-                <strong style="color:#2A191D;font-size:1rem;">📘 ${escapeHtml(c.title || c.course_id)}</strong>
-                ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
-              </div>
-              ${!c._empty ? `<button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">📖 فتح المقرّر والمرفقات</button>` : `<span class="ha-soon-tag" style="text-align:center;">قالب فارغ — بانتظار رفع الملفّات</span>`}
-              ${isStaffSession() ? `<button type="button" class="ha-gate-btn wa-green" style="margin-top:0;" data-hosted-att-id="${escapeHtml(c.course_id)}" data-hosted-att-title="${escapeHtml(c.title || c.course_id)}">⚙️ إدارة المادّة / الدكاترة / رفع ملفّات</button>` : ""}
-            </div>
-          `).join("") + `</div>`;
-        })()}
+        <div id="haHostedFilterBar"></div>
+        <div id="haHostedCardsGrid"></div>
       `;
-      box.querySelectorAll("[data-hosted-att-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          openAttachmentsUploader(btn.getAttribute("data-hosted-att-id"), btn.getAttribute("data-hosted-att-title"), () => {
-            renderHostedTenantWorkspace(tenant);
+
+      const filterBar = document.getElementById("haHostedFilterBar");
+      const cardsHost = document.getElementById("haHostedCardsGrid");
+
+      function renderCardsGrid() {
+        if (!enriched.length) {
+          cardsHost.innerHTML = `<div style="text-align:center;color:#5F474C;padding:18px;">لم تُرفع مقرّرات في هذه المنصّة بعد.</div>`;
+          return;
+        }
+        let filtered = enriched;
+        if (searchTerm) {
+          const q = searchTerm.toLowerCase();
+          filtered = enriched.filter((c) => String(c.title || c.course_id).toLowerCase().includes(q));
+        } else if (useFilters && activeCat !== "all") {
+          filtered = enriched.filter((c) => {
+            if (c._meta.cat !== activeCat) return false;
+            if (activeCat === "school") {
+              if (activeGrade && c._meta.subKey !== activeGrade) return false;
+              if (activeSem !== "all" && c._meta.sem !== activeSem) return false;
+            }
+            if (activeCat === "uni") {
+              if (activeUniYear && c._meta.subKey !== activeUniYear) return false;
+            }
+            return true;
+          });
+        }
+
+        if (!filtered.length) {
+          cardsHost.innerHTML = `<div style="text-align:center;color:#5F474C;padding:16px;">لا توجد موادّ مطابقة لهذا التصنيف.</div>`;
+          return;
+        }
+
+        cardsHost.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + filtered.map((c) => `
+          <div style="background:#FBF7F0;border:1px solid #DFD0BD;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+            <div>
+              <strong style="color:#2A191D;font-size:1rem;">📘 ${escapeHtml(c.title || c.course_id)}</strong>
+              ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
+            </div>
+            ${!c._empty ? `<button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">📖 فتح المقرّر والمرفقات</button>` : `<span class="ha-soon-tag" style="text-align:center;">قالب فارغ — بانتظار رفع الملفّات</span>`}
+            ${isStaffSession() ? `<button type="button" class="ha-gate-btn wa-green" style="margin-top:0;" data-hosted-att-id="${escapeHtml(c.course_id)}" data-hosted-att-title="${escapeHtml(c.title || c.course_id)}">⚙️ إدارة المادّة / الدكاترة / رفع ملفّات</button>` : ""}
+          </div>
+        `).join("") + `</div>`;
+
+        cardsHost.querySelectorAll("[data-hosted-att-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            openAttachmentsUploader(btn.getAttribute("data-hosted-att-id"), btn.getAttribute("data-hosted-att-title"), () => {
+              renderHostedTenantWorkspace(tenant);
+            });
           });
         });
-      });
+      }
+
+      function renderFilterBar() {
+        if (!useFilters) { filterBar.innerHTML = ""; return; }
+        let subHtml = "";
+        if (!searchTerm && activeCat === "school" && availGrades.length) {
+          subHtml = `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+              ${availGrades.map((gid) => `<button type="button" class="ha-staff-btn-sm ${gid === activeGrade ? "ok" : ""}" data-hf-grade="${gid}">${escapeHtml(gradeNamesMap[gid])}</button>`).join("")}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+              <button type="button" class="ha-staff-btn-sm ${activeSem === "f1" ? "ok" : ""}" data-hf-sem="f1">📘 الفصل الأوّل (ف1)</button>
+              <button type="button" class="ha-staff-btn-sm ${activeSem === "f2" ? "ok" : ""}" data-hf-sem="f2">📗 الفصل الثاني (ف2)</button>
+              <button type="button" class="ha-staff-btn-sm ${activeSem === "all" ? "ok" : ""}" data-hf-sem="all">كلا الفصلَين</button>
+            </div>`;
+        } else if (!searchTerm && activeCat === "uni" && availUniYears.length) {
+          subHtml = `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+              ${availUniYears.map((yid) => `<button type="button" class="ha-staff-btn-sm ${yid === activeUniYear ? "ok" : ""}" data-hf-uni="${yid}">${escapeHtml(uniYearNamesMap[yid])}</button>`).join("")}
+            </div>`;
+        }
+
+        filterBar.innerHTML = `
+          <div style="background:#FFFDF9;border:1px solid #DFD0BD;border-radius:12px;padding:10px;margin-bottom:14px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                ${hasSchool ? `<button type="button" class="ha-staff-btn-sm ${activeCat === "school" ? "ok" : ""}" data-hf-cat="school">🏫 المراحل المدرسيّة</button>` : ""}
+                ${hasUni ? `<button type="button" class="ha-staff-btn-sm ${activeCat === "uni" ? "ok" : ""}" data-hf-cat="uni">🏛️ المرحلة الجامعيّة</button>` : ""}
+                ${hasIrab ? `<button type="button" class="ha-staff-btn-sm ${activeCat === "irab" ? "ok" : ""}" data-hf-cat="irab">📘 النحو والإعراب</button>` : ""}
+                ${hasOther ? `<button type="button" class="ha-staff-btn-sm ${activeCat === "other" ? "ok" : ""}" data-hf-cat="other">✨ موادّ أخرى</button>` : ""}
+                <button type="button" class="ha-staff-btn-sm ${activeCat === "all" ? "ok" : ""}" data-hf-cat="all">📋 الكلّ (${enriched.length})</button>
+              </div>
+              <input type="search" id="haHostedSearchInp" class="ha-gate-input" style="max-width:240px;padding:6px 10px;font-size:0.84rem;" value="${escapeHtml(searchTerm)}" placeholder="🔍 بحث سريع في الموادّ..." />
+            </div>
+            ${subHtml}
+          </div>
+        `;
+
+        filterBar.querySelectorAll("[data-hf-cat]").forEach((b) => {
+          b.addEventListener("click", () => { activeCat = b.getAttribute("data-hf-cat"); searchTerm = ""; renderFilterBar(); renderCardsGrid(); });
+        });
+        filterBar.querySelectorAll("[data-hf-grade]").forEach((b) => {
+          b.addEventListener("click", () => { activeGrade = b.getAttribute("data-hf-grade"); renderFilterBar(); renderCardsGrid(); });
+        });
+        filterBar.querySelectorAll("[data-hf-sem]").forEach((b) => {
+          b.addEventListener("click", () => { activeSem = b.getAttribute("data-hf-sem"); renderFilterBar(); renderCardsGrid(); });
+        });
+        filterBar.querySelectorAll("[data-hf-uni]").forEach((b) => {
+          b.addEventListener("click", () => { activeUniYear = b.getAttribute("data-hf-uni"); renderFilterBar(); renderCardsGrid(); });
+        });
+        const sInp = document.getElementById("haHostedSearchInp");
+        if (sInp) {
+          sInp.addEventListener("input", () => { searchTerm = sInp.value.trim(); renderCardsGrid(); });
+        }
+      }
+
+      renderFilterBar();
+      renderCardsGrid();
     } catch (_) {
       box.innerHTML = `<div style="text-align:center;color:#8E1F32;">تعذّر تحميل مقرّرات المنصّة.</div>`;
+    }
+  }
+
+  function compressAvatarDataUrl(file) {
+    return new Promise((resolve) => {
+      if (!file) { resolve(""); return; }
+      const fallbackRead = () => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(String(rd.result || ""));
+        rd.onerror = () => resolve("");
+        rd.readAsDataURL(file);
+      };
+      if (!String(file.type || "").startsWith("image/") || file.type === "image/gif") {
+        fallbackRead();
+        return;
+      }
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const maxDim = 320;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          let dataUrl = "";
+          try { dataUrl = canvas.toDataURL("image/webp", 0.85); } catch (_) {}
+          if (!dataUrl || !dataUrl.startsWith("data:image/")) {
+            dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          }
+          URL.revokeObjectURL(url);
+          resolve(dataUrl);
+        } catch (_) {
+          URL.revokeObjectURL(url);
+          fallbackRead();
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        fallbackRead();
+      };
+      img.src = url;
+    });
+  }
+
+  function applyGateBranding(tenantInfo) {
+    const gAv = gate.querySelector(".ha-gate-avatar");
+    const gTitle = gate.querySelector(".ha-gate-title");
+    if (tenantInfo && tenantInfo.tenantId && tenantInfo.tenantId !== "main") {
+      const tTitle = tenantInfo.platformTitle || ("منصّة " + (tenantInfo.teacherName || "الأستاذ"));
+      if (gTitle) gTitle.textContent = tTitle;
+      if (gAv) {
+        if (tenantInfo.showAvatar !== false && tenantInfo.avatarUrl) {
+          gAv.src = tenantInfo.avatarUrl;
+          gAv.alt = tenantInfo.teacherName || tTitle;
+          gAv.style.display = "block";
+        } else {
+          gAv.style.display = "none";
+        }
+      }
+    } else {
+      if (gTitle) gTitle.textContent = "مِنَصَّةُ الأستاذِ حسَّان الحموي";
+      if (gAv) {
+        gAv.src = DEFAULT_BRANDING.avatar;
+        gAv.alt = "الأستاذ حسّان الحموي";
+        gAv.style.display = "block";
+      }
     }
   }
 
@@ -1054,6 +1434,7 @@
       const digits = cleanWaDigits(tenant.whatsapp);
       if (digits) waFloat.href = `https://wa.me/${digits}`;
     }
+    applyGateBranding(tenant);
     applyTenantThemeColors(tenant.primaryColor, tenant.secondaryColor);
     renderHostedTenantWorkspace(tenant);
   }
@@ -1064,6 +1445,26 @@
     const avatarEl = document.querySelector(".teacher-avatar");
     const waFloat = document.querySelector(".wa-float");
 
+    if (URL_TENANT_PARAM && activeGateTenantInfo) {
+      const tInfo = activeGateTenantInfo;
+      const tTitle = tInfo.platformTitle || ("منصّة " + (tInfo.teacherName || "الأستاذ"));
+      document.title = tTitle;
+      if (titleEl) titleEl.textContent = tTitle;
+      if (footerTitleEl) footerTitleEl.textContent = tTitle;
+      if (avatarEl) {
+        if (tInfo.showAvatar !== false && tInfo.avatarUrl) {
+          avatarEl.style.display = "";
+          avatarEl.src = tInfo.avatarUrl;
+        } else {
+          avatarEl.style.display = "none";
+        }
+      }
+      applyGateBranding(tInfo);
+      applyTenantThemeColors(tInfo.primaryColor, tInfo.secondaryColor);
+      renderHostedTenantWorkspace(null);
+      return;
+    }
+
     document.title = DEFAULT_BRANDING.title;
     if (titleEl) titleEl.textContent = DEFAULT_BRANDING.title;
     if (footerTitleEl) footerTitleEl.textContent = DEFAULT_BRANDING.title;
@@ -1072,6 +1473,7 @@
       avatarEl.src = DEFAULT_BRANDING.avatar;
     }
     if (waFloat) waFloat.href = DEFAULT_BRANDING.whatsappDirect;
+    applyGateBranding(null);
     applyTenantThemeColors("", "");
     renderHostedTenantWorkspace(null);
   }
@@ -1646,7 +2048,7 @@
   gate.id = "haAuthGate";
   gate.innerHTML = `
     <div class="ha-gate-card">
-      <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="ha-gate-avatar" />
+      <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="ha-gate-avatar" ${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? 'style="display:none;"' : ""} />
       <div class="ha-gate-badge">بوابة الدخول المخصّصة للطلبة والزوّار والأساتذة</div>
       <h2 class="ha-gate-title">مِنَصَّةُ الأستاذِ حسَّان الحموي</h2>
 
@@ -3469,9 +3871,12 @@
           <div class="ha-field">
             <label><input type="checkbox" id="stfProfShowAv" ${t.show_avatar !== 0 ? "checked" : ""} /> إظهار الصورة الشخصيّة في المنصّة (أزل التحديد للعمل بدون صورة)</label>
           </div>
-          <div class="ha-field"><label>رابط الصورة الشخصيّة (URL) أو ارفع صورة من جهازك</label>
-            <input id="stfProfAvatar" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.avatar_url || "")}" placeholder="https://..." />
-            <input id="stfProfAvatarFile" type="file" accept="image/*" class="ha-gate-input" style="margin-top:6px;" />
+          <div class="ha-field"><label>صورة الأستاذ أو شعار المؤسّسة (رابط URL أو رفع مباشر من جهازك)</label>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+              <img id="stfProfAvatarPrev" src="${escapeHtml(t.avatar_url || "")}" alt="" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid #B8862D;${t.avatar_url ? "display:block;" : "display:none;"}" />
+              <input id="stfProfAvatar" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.avatar_url || "")}" placeholder="https://... أو ارفع صورة أدناه" />
+            </div>
+            <input id="stfProfAvatarFile" type="file" accept="image/*" class="ha-gate-input" />
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div class="ha-field"><label>اللون الرئيسيّ للمنصّة</label><input id="stfProfPColor" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.primary_color || "#6B1D2F")}" /></div>
@@ -3503,12 +3908,16 @@
         </div>
       `;
       const profSubsPicker = mountMainSubjectsPicker(document.getElementById("stfProfSubjectsMount"), t.selected_subjects || "", d.curriculum);
-      document.getElementById("stfProfAvatarFile").addEventListener("change", (e) => {
+      document.getElementById("stfProfAvatarFile").addEventListener("change", async (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        const rd = new FileReader();
-        rd.onload = () => { uploadedAvatar = rd.result; document.getElementById("stfProfAvatar").value = uploadedAvatar; };
-        rd.readAsDataURL(f);
+        const dataUrl = await compressAvatarDataUrl(f);
+        if (!dataUrl) return;
+        uploadedAvatar = dataUrl;
+        document.getElementById("stfProfAvatar").value = uploadedAvatar;
+        document.getElementById("stfProfShowAv").checked = true;
+        const prev = document.getElementById("stfProfAvatarPrev");
+        if (prev) { prev.src = uploadedAvatar; prev.style.display = "block"; }
       });
       const shamF = document.getElementById("stfProfShamFile");
       if (shamF) shamF.addEventListener("change", (e) => {
@@ -3549,8 +3958,32 @@
           })
         });
         const out = await res.json().catch(() => null);
+        if (out && out.ok) {
+          const updatedTenant = {
+            tenantId: t.tenant_id,
+            teacherName: t.teacher_name,
+            platformTitle: document.getElementById("stfProfTitle").value.trim() || t.platform_title,
+            avatarUrl: document.getElementById("stfProfAvatar").value.trim() || uploadedAvatar,
+            showAvatar: document.getElementById("stfProfShowAv").checked,
+            primaryColor: document.getElementById("stfProfPColor").value,
+            secondaryColor: document.getElementById("stfProfSColor").value,
+            whatsapp: document.getElementById("stfProfWa").value.trim(),
+            shamcashNote: document.getElementById("stfProfNote").value.trim(),
+            shamcashImage: uploadedShamcash,
+            selectedSubjects: profSubsPicker.getJson(),
+            allowDiag: t.allow_diag === 1,
+            allowAi: t.allow_ai === 1
+          };
+          if (activeSession && activeSession.tenant && activeSession.tenant.tenantId === t.tenant_id) {
+            activeSession.tenant = Object.assign(activeSession.tenant, updatedTenant);
+          }
+          if (activeGateTenantInfo && activeGateTenantInfo.tenantId === t.tenant_id) {
+            activeGateTenantInfo = Object.assign(activeGateTenantInfo, updatedTenant);
+          }
+          applyTenantBranding(updatedTenant);
+        }
         msg.className = "ha-gate-msg " + (out && out.ok ? "ok" : "");
-        msg.textContent = (out && out.ok) ? "تمّ حفظ هويّة منصّتك وألوانها! ستظهر فورًا لطلّابك." : ((out && out.error) || "فشل الحفظ.");
+        msg.textContent = (out && out.ok) ? "تمّ حفظ هويّة منصّتك وألوانها وصورتها! ستظهر فورًا لطلّابك." : ((out && out.error) || "فشل الحفظ.");
       });
       return;
     }
@@ -3828,8 +4261,16 @@
             <div style="display:flex;flex-wrap:wrap;gap:14px;margin:6px 0 10px;font-size:0.84rem;">
               <label style="cursor:pointer;"><input type="checkbox" id="haCtDiag" checked /> 🧠 تفعيل المختبر التشخيصيّ</label>
               <label style="cursor:pointer;"><input type="checkbox" id="haCtAi" checked /> 🤖 تفعيل المساعد الذكيّ</label>
-              <label style="cursor:pointer;"><input type="checkbox" id="haCtShowAv" /> 🖼️ إظهار الصورة الشخصيّة</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="haCtShowAv" checked /> 🖼️ إظهار صورة الأستاذ / شعار المؤسّسة</label>
               <label style="cursor:pointer;"><input type="checkbox" id="haCtNotif" /> 📢 إرسال إشعار ترحيبيّ للطلّاب</label>
+            </div>
+            <div class="ha-field">
+              <label for="haCtAvFile">صورة الأستاذ أو شعار المؤسّسة (تظهر في بوابة الدخول وأعلى المنصّة — اختياريّ)</label>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                <img id="haCtAvPrev" alt="" style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #B8862D;display:none;" />
+                <input id="haCtAvUrl" class="ha-gate-input" dir="ltr" placeholder="رابط الصورة (URL) أو ارفع صورة من جهازك أدناه" />
+              </div>
+              <input id="haCtAvFile" type="file" accept="image/*" class="ha-gate-input" />
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <div class="ha-field"><label for="haCtPColor">اللون الأساسيّ</label><input id="haCtPColor" type="color" class="ha-gate-input" style="height:40px;padding:3px;" value="#6B1D2F" /></div>
@@ -3852,6 +4293,29 @@
         document.body.appendChild(m);
 
         const ctPicker = mountMainSubjectsPicker(document.getElementById("haCtSubjectsMount"), "", d.curriculum);
+        let ctUploadedAv = "";
+        const ctAvFile = document.getElementById("haCtAvFile");
+        const ctAvUrl = document.getElementById("haCtAvUrl");
+        const ctAvPrev = document.getElementById("haCtAvPrev");
+        if (ctAvFile) {
+          ctAvFile.addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const dataUrl = await compressAvatarDataUrl(f);
+            if (!dataUrl) return;
+            ctUploadedAv = dataUrl;
+            if (ctAvUrl) ctAvUrl.value = dataUrl;
+            if (ctAvPrev) { ctAvPrev.src = dataUrl; ctAvPrev.style.display = "block"; }
+            document.getElementById("haCtShowAv").checked = true;
+          });
+        }
+        if (ctAvUrl) {
+          ctAvUrl.addEventListener("input", () => {
+            const v = ctAvUrl.value.trim();
+            if (v && ctAvPrev) { ctAvPrev.src = v; ctAvPrev.style.display = "block"; }
+            else if (ctAvPrev) { ctAvPrev.style.display = "none"; }
+          });
+        }
         const nameInp = document.getElementById("haCtName");
         const titleInp = document.getElementById("haCtTitle");
         let titleTouched = false;
@@ -3904,6 +4368,7 @@
                 primaryColor: document.getElementById("haCtPColor").value,
                 secondaryColor: document.getElementById("haCtSColor").value,
                 showAvatar: document.getElementById("haCtShowAv").checked,
+                avatarUrl: (document.getElementById("haCtAvUrl") ? document.getElementById("haCtAvUrl").value.trim() : "") || ctUploadedAv,
                 sendWelcomeNotif: document.getElementById("haCtNotif").checked,
                 selectedSubjects: ctPicker.getJson()
               })
@@ -4043,31 +4508,122 @@
       });
 
       bodyEl.querySelectorAll("[data-ten-edit]").forEach((b) => {
-        b.addEventListener("click", async () => {
+        b.addEventListener("click", () => {
           const tid = b.getAttribute("data-ten-edit");
           const t = (d.tenants || []).find((x) => x.tenant_id === tid);
           if (!t) return;
-          const newTitle = prompt("اسم المنصّة:", t.platform_title || "");
-          if (newTitle === null) return;
-          const newPrimary = prompt("اللون الرئيسيّ (كود HEX مثل #6B1D2F أو #1E3A8A):", t.primary_color || "#6B1D2F") || "#6B1D2F";
-          const newSecondary = prompt("اللون الثانويّ (كود HEX مثل #B8862D):", t.secondary_color || "#B8862D") || "#B8862D";
-          const showAv = confirm("هل تريد إظهار الصورة الشخصيّة لهذه المنصّة؟ (إلغاء = بدون صورة)");
-          const newAv = showAv ? (prompt("رابط الصورة الشخصيّة (URL):", t.avatar_url || "") || "") : "";
-          await fetch(`${WORKER_BASE}/api/staff/tenant/profile`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              tenantId: tid,
-              platformTitle: newTitle.trim() || t.platform_title,
-              primaryColor: newPrimary.trim(),
-              secondaryColor: newSecondary.trim(),
-              showAvatar: showAv,
-              avatarUrl: newAv.trim(),
-              whatsapp: t.whatsapp || "",
-              shamcashNote: t.shamcash_note || ""
-            })
+          const old = document.getElementById("haEditTenIdModal");
+          if (old) old.remove();
+          let upAv = t.avatar_url || "";
+          const m = document.createElement("div");
+          m.id = "haEditTenIdModal";
+          m.style.cssText = "position:fixed;inset:0;z-index:10088;background:rgba(24,14,17,0.74);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:'Tajawal',Tahoma,Arial,sans-serif;";
+          m.innerHTML = `
+            <div class="ha-diag-box" style="max-width:540px;max-height:92vh;overflow-y:auto;">
+              <div class="ha-diag-head">
+                <h3>🎨 تعديل الهويّة والصورة — ${escapeHtml(t.platform_title || "")}</h3>
+                <button type="button" class="ha-diag-close" id="haEtiClose">إغلاق ✕</button>
+              </div>
+              <div class="ha-field">
+                <label for="haEtiTitle">اسم المنصّة</label>
+                <input id="haEtiTitle" class="ha-gate-input" value="${escapeHtml(t.platform_title || "")}" />
+              </div>
+              <div class="ha-field">
+                <label style="cursor:pointer;">
+                  <input type="checkbox" id="haEtiShowAv" ${t.show_avatar !== 0 ? "checked" : ""} /> 🖼️ إظهار صورة الأستاذ / شعار المؤسّسة (في بوابة الدخول وأعلى المنصّة)
+                </label>
+              </div>
+              <div class="ha-field">
+                <label>صورة الأستاذ أو شعار المؤسّسة (ارفع من جهازك أو ضع رابط URL)</label>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                  <img id="haEtiAvPrev" src="${escapeHtml(t.avatar_url || "")}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #B8862D;${t.avatar_url ? "display:block;" : "display:none;"}" />
+                  <input id="haEtiAvUrl" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.avatar_url || "")}" placeholder="https://... أو ارفع صورة أدناه" />
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <input id="haEtiAvFile" type="file" accept="image/*" class="ha-gate-input" style="flex:1;" />
+                  <button type="button" class="ha-staff-btn-sm del" id="haEtiClearAv">إزالة الصورة</button>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="ha-field"><label for="haEtiP">اللون الأساسيّ</label><input id="haEtiP" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.primary_color || "#6B1D2F")}" /></div>
+                <div class="ha-field"><label for="haEtiS">اللون الثانويّ</label><input id="haEtiS" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.secondary_color || "#B8862D")}" /></div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+                ${THEME_PRESETS.map((pr) => `<button type="button" class="ha-staff-btn-sm" data-eti-p="${pr.p}" data-eti-s="${pr.s}" style="border-right:5px solid ${pr.p};">${escapeHtml(pr.name)}</button>`).join("")}
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="ha-field"><label for="haEtiWa">رقم الواتساب</label><input id="haEtiWa" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.whatsapp || "")}" /></div>
+                <div class="ha-field"><label for="haEtiNote">ملاحظة الدفع / شام كاش</label><input id="haEtiNote" class="ha-gate-input" value="${escapeHtml(t.shamcash_note || "")}" /></div>
+              </div>
+              <button type="button" class="ha-gate-btn" id="haEtiSave">💾 حفظ التعديلات</button>
+              <div id="haEtiMsg" class="ha-gate-msg"></div>
+            </div>
+          `;
+          m.addEventListener("click", (e) => {
+            if (e.target === m || e.target.id === "haEtiClose") m.remove();
           });
-          loadStaffDashboard();
+          document.body.appendChild(m);
+
+          const avPrev = document.getElementById("haEtiAvPrev");
+          const avUrlInp = document.getElementById("haEtiAvUrl");
+          document.getElementById("haEtiAvFile").addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const dataUrl = await compressAvatarDataUrl(f);
+            if (!dataUrl) return;
+            upAv = dataUrl;
+            avUrlInp.value = dataUrl;
+            avPrev.src = dataUrl;
+            avPrev.style.display = "block";
+            document.getElementById("haEtiShowAv").checked = true;
+          });
+          avUrlInp.addEventListener("input", () => {
+            const v = avUrlInp.value.trim();
+            upAv = v;
+            if (v) { avPrev.src = v; avPrev.style.display = "block"; }
+            else { avPrev.style.display = "none"; }
+          });
+          document.getElementById("haEtiClearAv").addEventListener("click", () => {
+            upAv = "";
+            avUrlInp.value = "";
+            avPrev.style.display = "none";
+            document.getElementById("haEtiShowAv").checked = false;
+          });
+          m.querySelectorAll("[data-eti-p]").forEach((pb) => {
+            pb.addEventListener("click", () => {
+              document.getElementById("haEtiP").value = pb.getAttribute("data-eti-p");
+              document.getElementById("haEtiS").value = pb.getAttribute("data-eti-s");
+            });
+          });
+          document.getElementById("haEtiSave").addEventListener("click", async function () {
+            this.disabled = true;
+            const msg = document.getElementById("haEtiMsg");
+            msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الحفظ...";
+            try {
+              const r = await fetch(`${WORKER_BASE}/api/staff/tenant/profile`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  tenantId: tid,
+                  platformTitle: document.getElementById("haEtiTitle").value.trim() || t.platform_title,
+                  primaryColor: document.getElementById("haEtiP").value,
+                  secondaryColor: document.getElementById("haEtiS").value,
+                  showAvatar: document.getElementById("haEtiShowAv").checked,
+                  avatarUrl: avUrlInp.value.trim() || upAv,
+                  whatsapp: document.getElementById("haEtiWa").value.trim(),
+                  shamcashNote: document.getElementById("haEtiNote").value.trim()
+                })
+              });
+              const out = await r.json().catch(() => null);
+              if (out && out.ok) {
+                m.remove();
+                loadStaffDashboard();
+              } else {
+                msg.className = "ha-gate-msg";
+                msg.textContent = (out && out.error) || "فشل الحفظ.";
+              }
+            } finally { this.disabled = false; }
+          });
         });
       });
 
@@ -5487,8 +6043,8 @@
           activeGateTenantInfo = data.tenantInfo;
           pricingData.shamcashImage = data.tenantInfo.shamcashImage || "";
           pricingData.shamcashNote = data.tenantInfo.shamcashNote || "";
-          const gTitle = gate.querySelector(".ha-gate-title");
-          if (gTitle) gTitle.textContent = data.tenantInfo.platformTitle || ("منصّة " + data.tenantInfo.teacherName);
+          applyGateBranding(data.tenantInfo);
+          document.title = data.tenantInfo.platformTitle || ("منصّة " + (data.tenantInfo.teacherName || "الأستاذ"));
           const waSubBtn = gate.querySelector("#haPane-subscribe .wa-green");
           if (waSubBtn && data.tenantInfo.whatsapp) {
             const digits = cleanWaDigits(data.tenantInfo.whatsapp);
@@ -5498,8 +6054,9 @@
             }
           }
           applyTenantThemeColors(data.tenantInfo.primaryColor, data.tenantInfo.secondaryColor);
-        } else if (data.themePrimary) {
-          applyTenantThemeColors(data.themePrimary, data.themeSecondary);
+        } else {
+          applyGateBranding(null);
+          if (data.themePrimary) applyTenantThemeColors(data.themePrimary, data.themeSecondary);
         }
         updatePushButtonsUI();
       }
