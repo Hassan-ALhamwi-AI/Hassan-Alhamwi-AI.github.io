@@ -2955,30 +2955,170 @@
       const chatInput = document.getElementById("chatInput");
       const sendBtn = document.getElementById("sendBtn");
 
-      function renderAiContext() {
+          const SUBJECT_AI_CONFIG = {
+        "اللغة العربيّة": {
+          welcome: "أساعدك الآن في <strong>اللغة العربيّة</strong>. اكتب جملةً للإعراب، أو اسألني في النحو والصرف والبلاغة والعروض والأدب وسأجيبك بدقّة ووضوح.",
+          placeholder: "اكتب جملةً للإعراب أو سؤالك في اللغة العربيّة...",
+          prompts: [
+            "أعرب: أَنْشَأَ المُهَنْدِسُونَ جِسْرَ العُبُورِ إِتْقَانًا.",
+            "ما الفرق بين الحال والتمييز؟",
+            "اشرح لي الفرق بين المعرب والمبنيّ بإيجاز.",
+            "أعطني جملةً فيها توكيد معنويّ وبدل اشتمال مع إعرابهما."
+          ]
+        },
+        "الرياضيّات": {
+          welcome: "أساعدك الآن في <strong>الرياضيّات</strong>. اكتب المسألة أو المعادلة أو المبرهنة وسأشرح لك الحلّ خطوةً خطوة.",
+          placeholder: "اكتب المسألة الرياضيّة أو المعادلة هنا...",
+          prompts: [
+            "اشرح لي كيفيّة حلّ معادلة من الدرجة الثانية بالمميّز.",
+            "ما الفرق بين النهاية والاستمرار عند نقطة؟",
+            "أعطني خطوات دراسة تغيّرات تابع عدديّ.",
+            "اشرح لي قواعد الاشتقاق الأساسيّة مع مثال."
+          ]
+        },
+        "الفيزياء": {
+          welcome: "أساعدك الآن في <strong>الفيزياء</strong>. اكتب القانون أو المسألة أو الظاهرة الفيزيائيّة وسأوضّحها لك بالوحدات والخطوات.",
+          placeholder: "اكتب سؤالك أو مسألتك في الفيزياء هنا...",
+          prompts: [
+            "اشرح لي قانون نيوتن الثاني مع مثال تطبيقيّ.",
+            "ما الفرق بين السرعة المتوسّطة والسرعة اللحظيّة؟",
+            "لخّص لي قوانين الكهرباء الساكنة والتيّار الكهربائيّ.",
+            "كيف أحوّل بين الواحدات الدوليّة بدقّة؟"
+          ]
+        },
+        "الكيمياء": {
+          welcome: "أساعدك الآن في <strong>الكيمياء</strong>. اكتب المعادلة الكيميائيّة أو المسألة وسأساعدك في موازنتها وحلّها بدقّة.",
+          placeholder: "اكتب المعادلة أو سؤالك في الكيمياء هنا...",
+          prompts: [
+            "كيف أوازن معادلة كيميائيّة بسهولة؟",
+            "ما الفرق بين الحمض القويّ والحمض الضعيف؟",
+            "اشرح لي مفهوم المول وحساب التركيز الموليّ.",
+            "قارن بين الرابطة الأيونيّة والرابطة التساهميّة."
+          ]
+        },
+        "العلوم وعلم الأحياء": {
+          welcome: "أساعدك الآن في <strong>العلوم وعلم الأحياء والأرض</strong>. اسألني عن أيّ جهاز حيويّ أو مفهوم علميّ وسأشرحه لك بأسلوب مبسّط ومنظّم.",
+          placeholder: "اكتب سؤالك في العلوم أو علم الأحياء هنا...",
+          prompts: [
+            "ما الفرق بين الخليّة النباتيّة والخليّة الحيوانيّة؟",
+            "اشرح لي آليّة التركيب الضوئيّ بإيجاز.",
+            "ما وظائف الجهاز العصبيّ المركزيّ؟",
+            "اشرح لي الانقسام الخيطيّ والانقسام المنصّف."
+          ]
+        },
+        "اللغة الإنكليزيّة": {
+          welcome: "أساعدك الآن في <strong>اللغة الإنكليزيّة</strong>. اكتب جملةً للتصحيح أو اسألني عن القواعد والأزمنة والمفردات والترجمة.",
+          placeholder: "اكتب سؤالك أو جملتك في اللغة الإنكليزيّة هنا...",
+          prompts: [
+            "ما الفرق بين Present Perfect و Past Simple مع أمثلة؟",
+            "اشرح لي قاعدة المبنيّ للمجهول (Passive Voice).",
+            "كيف أكتب موضوعًا (Essay) منظّمًا للامتحان؟",
+            "صحّح لي هذه الجملة واشرح السبب."
+          ]
+        },
+        "اللغة الفرنسيّة": {
+          welcome: "أساعدك الآن في <strong>اللغة الفرنسيّة</strong>. اسألني عن القواعد وتصريف الأفعال والمفردات أو كتابة الحوارات والمواضيع.",
+          placeholder: "اكتب سؤالك في اللغة الفرنسيّة هنا...",
+          prompts: [
+            "ما الفرق بين Passé Composé و Imparfait؟",
+            "اشرح لي أدوات المعرفة والنكرة في الفرنسيّة.",
+            "كيف أُصرّف أفعال الزمرة الأولى في الحاضر؟",
+            "أعطني جملًا جاهزةً لكتابة موضوع فرنسيّ."
+          ]
+        },
+        "التاريخ": {
+          welcome: "أساعدك الآن في <strong>التاريخ</strong>. اسألني عن أيّ حدث أو حقبة أو مقارنة تاريخيّة وسأرتّبها لك بأسلوب امتحانيّ واضح.",
+          placeholder: "اكتب سؤالك في التاريخ هنا...",
+          prompts: [
+            "لخّص لي أسباب الثورة الصناعيّة ونتائجها.",
+            "كيف أحفظ التواريخ والأحداث بسهولة دون نسيان؟",
+            "اشرح لي أسباب الحرب العالميّة الأولى المباشرة وغير المباشرة."
+          ]
+        },
+        "الجغرافيا": {
+          welcome: "أساعدك الآن في <strong>الجغرافيا</strong>. اسألني عن التضاريس والمناخ والسكان والموارد وسأشرحها لك بتسلسل واضح.",
+          placeholder: "اكتب سؤالك في الجغرافيا هنا...",
+          prompts: [
+            "ما العوامل المؤثّرة في توزع السكّان؟",
+            "قارن بين المناخ المتوسّطيّ والمناخ الصحراويّ.",
+            "اشرح لي أسباب التصحّر وسبل مكافحته."
+          ]
+        },
+        "الفلسفة والعلوم الإنسانيّة": {
+          welcome: "أساعدك الآن في <strong>الفلسفة والعلوم الإنسانيّة</strong>. اسألني عن المذاهب والمفاهيم الفلسفيّة أو خطوات كتابة المقالة الفلسفيّة.",
+          placeholder: "اكتب سؤالك في الفلسفة هنا...",
+          prompts: [
+            "ما خطوات كتابة مقالة فلسفيّة ناجحة؟",
+            "ما الفرق بين المذهب العقليّ والمذهب التجريبيّ؟",
+            "اشرح لي مفهوم الحرّيّة والمسؤوليّة فلسفيًّا."
+          ]
+        },
+        "التربية الدينيّة الإسلاميّة": {
+          welcome: "أساعدك الآن في <strong>التربية الدينيّة والتجويد</strong>. اسألني عن أحكام التلاوة والتجويد والفقه والسيرة والعقيدة وسأجيبك بدقّة ووضوح.",
+          placeholder: "اكتب سؤالك في التربية الدينيّة أو أحكام التجويد هنا...",
+          prompts: [
+            "ما الفرق بين اللحن الجليّ واللحن الخفيّ مع أمثلة؟",
+            "اشرح لي أحكام النون الساكنة والتنوين بإيجاز.",
+            "ما مراتب القراءة الأربعة وما الفرق بينها؟",
+            "ما حكم كلمة (تأمنّا) في سورة يوسف ومواضع السكت الواجبة عند حفص؟"
+          ]
+        },
+        "المعلوماتيّة والبرمجة": {
+          welcome: "أساعدك الآن في <strong>المعلوماتيّة والبرمجة</strong>. اكتب الكود أو السؤال النظريّ وسأساعدك في الفهم والتصحيح.",
+          placeholder: "اكتب سؤالك أو الكود البرمجيّ هنا...",
+          prompts: [
+            "اشرح لي الفرق بين المترجم (Compiler) والمفسّر (Interpreter).",
+            "كيف تعمل الحلقات التكراريّة (for و while) مع مثال؟",
+            "ما الفرق بين RAM و ROM؟"
+          ]
+        },
+        "الدراسات الاجتماعيّة": {
+          welcome: "أساعدك الآن في <strong>الدراسات الاجتماعيّة</strong>. اسألني عن أيّ درس أو مصطلح وسأبسّطه لك بوضوح.",
+          placeholder: "اكتب سؤالك في الدراسات الاجتماعيّة هنا...",
+          prompts: [
+            "ما عناصر الخريطة الأساسيّة؟",
+            "ما الفرق بين الطقس والمناخ؟",
+            "لخّص لي أهمّ الموارد الطبيعيّة وأنواعها."
+          ]
+        }
+      };
+
+      function renderAiContext(useDropdownSubject = false) {
         const course = state.activeCourse;
-        document.getElementById("aiTitle").textContent = course ? `المساعد الذكيّ — ${course.shortTitle || course.title}` : "المساعد الذكيّ في اللغة العربية";
-        const prompts = course && course.quickAiPrompts ? course.quickAiPrompts : DEFAULT_QUICK_PROMPTS;
+        const subSel = document.getElementById("aiSubjectSelect");
+        const chosenSubject = subSel ? subSel.value : "اللغة العربيّة";
+        const subjCfg = SUBJECT_AI_CONFIG[chosenSubject] || SUBJECT_AI_CONFIG["اللغة العربيّة"];
+
+        // عند تغيير المادّة من القائمة نعتمد إعدادات المادّة، وإلّا نعطي الأولويّة للمقرّر المفتوح إن وُجد
+        const useCourse = !useDropdownSubject && !!course;
+
+        document.getElementById("aiTitle").textContent = useCourse
+          ? `المساعد الذكيّ — ${course.shortTitle || course.title}`
+          : `المساعد الذكيّ — ${chosenSubject}`;
+
+        const prompts = (useCourse && course.quickAiPrompts) ? course.quickAiPrompts : (subjCfg.prompts || DEFAULT_QUICK_PROMPTS);
         const quickWrap = document.getElementById("aiQuickPrompts");
         quickWrap.innerHTML = prompts.map((p) => `<button type="button" class="chip">${escapeHtml(p)}</button>`).join("");
         quickWrap.querySelectorAll(".chip").forEach((btn) => btn.addEventListener("click", () => { chatInput.value = btn.textContent; chatInput.focus(); }));
 
-        if (course && course.aiPlaceholder) {
-          chatInput.placeholder = course.aiPlaceholder;
-        } else {
-          chatInput.placeholder = "اكتب جملةً للإعراب أو سؤالك هنا...";
-        }
-        if (chatBox.children.length === 0) {
-          const welcomeText = course
-            ? (course.aiWelcome || `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اكتب جملةً لأُعربها لك بالخطوات الخمس أو اسألني عمّا أشكل عليك.`)
-            : `اكتب جملةً للإعراب أو سؤالك في اللغة العربية وسأجيبك بدقّة ووضوح.`;
-          chatBox.innerHTML = `<div class="msg model">أهلًا وسهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${welcomeText}</div>`;
+        chatInput.placeholder = (useCourse && course.aiPlaceholder)
+          ? course.aiPlaceholder
+          : (subjCfg.placeholder || "اكتب سؤالك هنا...");
+
+        const welcomeText = useCourse
+          ? (course.aiWelcome || `أساعدك الآن في مقرّر <strong>${escapeHtml(course.title)}</strong>. اسألني عمّا أشكل عليك وسأجيبك بدقّة ووضوح.`)
+          : subjCfg.welcome;
+
+        // تحديث رسالة الترحيب تلقائيًّا ما دام الطالب لم يبدأ المحادثة بعد
+        if (state.chatHistory.length === 0) {
+          chatBox.innerHTML = `<div class="msg model" data-welcome-msg="1">أهلًا وسهلًا بك في <strong>${escapeHtml(CATALOG.platformName)}</strong>.<br />${welcomeText}</div>`;
         }
       }
+
       const aiSubEl = document.getElementById("aiSubjectSelect");
       if (aiSubEl) {
         aiSubEl.addEventListener("change", () => {
-          document.getElementById("aiTitle").textContent = "المساعد الذكيّ — " + aiSubEl.value;
+          renderAiContext(true);
         });
       }
 
