@@ -4,7 +4,6 @@
   const CODE_KEY = "ha_access_code";
   const DEV_KEY = "ha_device_id";
   const DARK_KEY = "HA_DARK_MODE";
-  const SEEN_NOTIF_KEY = "HA_SEEN_NOTIF_ID";
 
   function esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, (m) => ({
@@ -56,15 +55,12 @@
     st.textContent = `
       @keyframes hafFadeIn { from { opacity: 0; } to { opacity: 1; } }
       @keyframes hafSlideUp { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-      @keyframes hafPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 
       .haf-dock{position:fixed;bottom:84px;left:16px;z-index:9950;display:flex;flex-direction:column;gap:8px;align-items:flex-start;}
       .haf-fab{border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,var(--burgundy, #6B1D2F),var(--burgundy-dark, #4A1220));color:#fff;padding:9px 14px;border-radius:99px;font-weight:800;font-size:.82rem;cursor:pointer;box-shadow:0 6px 18px rgba(74,18,32,.3);display:inline-flex;align-items:center;gap:7px;font-family:inherit;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;}
       .haf-fab:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(74,18,32,.38);filter:brightness(1.06);}
-      .haf-fab:active{transform:translateY(0) scale(.97);}
       .haf-fab.tools{background:linear-gradient(135deg,#1E7E4A,#145A34);}
       .haf-fab.dark{background:linear-gradient(135deg,#3B2C30,#24191C);padding:9px 12px;}
-      .haf-dot{background:#E53935;color:#fff;border-radius:99px;padding:1px 7px;font-size:.72rem;font-weight:800;animation:hafPulse 2s infinite;}
 
       .haf-ann{background:linear-gradient(90deg,#FFF8E1,#FFF3CD);color:#6D4C00;border-bottom:1px solid #FFE082;padding:8px 14px;text-align:center;font-size:.86rem;font-weight:700;position:relative;z-index:9940;}
       .haf-exp{background:#FFF3CD;color:#856404;border-bottom:1px solid #FFEEBA;padding:8px 14px;text-align:center;font-size:.84rem;font-weight:700;position:relative;z-index:9940;}
@@ -72,43 +68,81 @@
       .haf-wm span{transform:rotate(-24deg);font-size:.92rem;font-weight:800;color:var(--burgundy-dark, #4A1220);white-space:nowrap;user-select:none;}
 
       .haf-bg{position:fixed;inset:0;z-index:10050;background:rgba(25,8,14,.62);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px;animation:hafFadeIn .2s ease;}
-      .haf-box{background:#FBF7F0;color:#2B1E21;border:1px solid #DFD0BD;border-radius:18px;width:100%;max-width:600px;max-height:88vh;overflow:auto;padding:18px;box-shadow:0 20px 48px rgba(0,0,0,.32);direction:rtl;font-family:inherit;animation:hafSlideUp .24s ease;}
-      .haf-hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E6D9C7;padding-bottom:12px;margin-bottom:14px;}
-      .haf-hdr strong{font-size:1.02rem;color:var(--burgundy-dark, #4A1220);}
+      .haf-box{background:var(--card-bg, #FBF7F0);color:var(--ink, #2B1E21);border:1px solid var(--border, #DFD0BD);border-radius:18px;width:100%;max-width:600px;max-height:88vh;overflow:auto;padding:18px;box-shadow:0 20px 48px rgba(0,0,0,.32);direction:rtl;font-family:inherit;animation:hafSlideUp .24s ease;}
+      .haf-hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border, #E6D9C7);padding-bottom:12px;margin-bottom:14px;}
+      .haf-hdr strong{font-size:1.02rem;color:var(--burgundy, #6B1D2F);}
 
       .haf-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
-      .haf-tab{flex:1;min-width:92px;border:1px solid #DFD0BD;background:#fff;color:var(--burgundy-dark, #4A1220);padding:8px 10px;border-radius:11px;cursor:pointer;font-weight:700;font-size:.8rem;transition:all .18s ease;}
-      .haf-tab:hover{background:#F7EFE4;border-color:var(--gold, #B8862D);}
-      .haf-tab.active{background:linear-gradient(135deg,var(--burgundy, #6B1D2F),var(--burgundy-dark, #4A1220));color:#fff;border-color:var(--burgundy, #6B1D2F);box-shadow:0 4px 12px rgba(107,29,47,.25);}
+      .haf-tab{flex:1;min-width:92px;border:1px solid var(--border, #DFD0BD);background:var(--card-bg, #fff);color:var(--ink, #4A1220);padding:8px 10px;border-radius:11px;cursor:pointer;font-weight:700;font-size:.8rem;transition:all .18s ease;}
+      .haf-tab.active{background:linear-gradient(135deg,var(--burgundy, #6B1D2F),var(--burgundy-dark, #4A1220));color:#fff;border-color:var(--burgundy, #6B1D2F);}
 
-      .haf-card{background:#fff;border:1px solid #E6D9C7;border-radius:13px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(74,18,32,.04);transition:border-color .2s ease;}
-      .haf-card:hover{border-color:#C9B090;}
-      .haf-inp,.haf-txt{width:100%;padding:9px 11px;border:1px solid #DFD0BD;border-radius:10px;font-size:.9rem;margin:4px 0 9px;box-sizing:border-box;background:#FFFDF9;color:#2B1E21;font-family:inherit;transition:border-color .2s,box-shadow .2s;}
-      .haf-inp:focus,.haf-txt:focus{outline:none;border-color:var(--gold, #B8862D);box-shadow:0 0 0 3px rgba(184,134,45,.15);}
-
-      .haf-btn{border:none;background:var(--burgundy, #6B1D2F);color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;font-size:.84rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;transition:transform .15s,opacity .15s,background .15s;}
-      .haf-btn:hover{opacity:.93;transform:translateY(-1px);}
-      .haf-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
-      .haf-btn.ok{background:#1E7E4A;} .haf-btn.del{background:#B4232C;} .haf-btn.sec{background:#EDE2D3;color:#2B1E21;} .haf-btn.sm{padding:5px 10px;font-size:.76rem;}
-
-      .haf-out{margin-top:10px;white-space:pre-wrap;font-size:.87rem;line-height:1.75;background:#FBF7F0;border:1px solid #E6D9C7;border-radius:10px;padding:10px 12px;display:none;}
+      .haf-card{background:var(--beige-surface, #fff);border:1px solid var(--border, #E6D9C7);border-radius:13px;padding:12px 14px;margin-bottom:10px;}
+      .haf-inp,.haf-txt{width:100%;padding:9px 11px;border:1px solid var(--border, #DFD0BD);border-radius:10px;font-size:.9rem;margin:4px 0 9px;box-sizing:border-box;background:var(--card-bg, #FFFDF9);color:var(--ink, #2B1E21);font-family:inherit;}
+      .haf-btn{border:none;background:var(--burgundy, #6B1D2F);color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;font-size:.84rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;}
+      .haf-btn.ok{background:#1E7E4A;} .haf-btn.del{background:#B4232C;} .haf-btn.sec{background:var(--beige-surface, #EDE2D3);color:var(--ink, #2B1E21);} .haf-btn.sm{padding:5px 10px;font-size:.76rem;}
+      .haf-out{margin-top:10px;white-space:pre-wrap;font-size:.87rem;line-height:1.75;background:var(--card-bg, #FBF7F0);border:1px solid var(--border, #E6D9C7);border-radius:10px;padding:10px 12px;display:none;}
       .haf-out.show{display:block;}
-      .haf-empty{text-align:center;color:#6C565B;padding:20px 10px;font-size:.88rem;}
-      .haf-code-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed #EADECF;}
+      .haf-empty{text-align:center;color:var(--muted, #6C565B);padding:20px 10px;font-size:.88rem;}
+      .haf-code-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--border, #EADECF);}
       .haf-code-row:last-child{border-bottom:none;}
-
       .haf-toast{position:fixed;bottom:24px;right:20px;z-index:10100;background:#1E7E4A;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:.84rem;box-shadow:0 8px 24px rgba(0,0,0,.25);direction:rtl;animation:hafSlideUp .22s ease;transition:opacity .25s ease,transform .25s ease;}
       .haf-toast.err{background:#B4232C;}
       .haf-toast.hide{opacity:0;transform:translateY(8px);}
 
-      body.haf-dark{filter:invert(.92) hue-rotate(180deg);background:#121212!important;}
-      body.haf-dark img,body.haf-dark video,body.haf-dark iframe{filter:invert(1) hue-rotate(180deg);}
+      /* وضع ليليّ حقيقيّ بمتغيّرات CSS دون كسر position:fixed */
+      body.haf-dark {
+        --beige-bg: #151113;
+        --beige-surface: #221B1E;
+        --card-bg: #1D1619;
+        --ink: #F5ECE4;
+        --muted: #CBB9B0;
+        --border: #3E2E34;
+        --burgundy-soft: #2E1921;
+        --gold-soft: #2D2416;
+        background-color: #151113 !important;
+        color: #F5ECE4 !important;
+      }
+      body.haf-dark .course-card.soon,
+      body.haf-dark .course-card.elective,
+      body.haf-dark .uni-semester-block,
+      body.haf-dark .example-box,
+      body.haf-dark .app-card,
+      body.haf-dark .att-card,
+      body.haf-dark .chat-box,
+      body.haf-dark .msg.model,
+      body.haf-dark .option-btn,
+      body.haf-dark .chip,
+      body.haf-dark .search-input,
+      body.haf-dark .axis-select,
+      body.haf-dark .chat-input,
+      body.haf-dark .elective-branch-item {
+        background: #221B1E !important;
+        color: #F5ECE4 !important;
+        border-color: #3E2E34 !important;
+      }
+      body.haf-dark .section-title,
+      body.haf-dark .stage-header h3,
+      body.haf-dark .lesson-title,
+      body.haf-dark .course-card h4,
+      body.haf-dark .example-sentence {
+        color: #F3D99B !important;
+      }
+      body.haf-dark .teacher-note {
+        background: #2D2416 !important;
+        color: #F9EBCE !important;
+      }
     `;
     document.head.appendChild(st);
   }
 
   let SESSION = null;
-  let NOTIFS = [];
+
+  function clearFeaturesUI() {
+    ["haf-dock", "haf-banners", "haf-wm"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+  }
 
   function applyWatermark(s) {
     const old = document.getElementById("haf-wm");
@@ -124,7 +158,8 @@
   }
 
   function renderBanners(s) {
-    if (document.getElementById("haf-banners")) return;
+    const old = document.getElementById("haf-banners");
+    if (old) old.remove();
     const wrap = document.createElement("div");
     wrap.id = "haf-banners";
     const feats = s.features || {};
@@ -144,13 +179,12 @@
     if (old) old.remove();
     const feats = s.features || {};
     const isDark = localStorage.getItem(DARK_KEY) === "1";
-    if (isDark) document.body.classList.add("haf-dark");
+    document.body.classList.toggle("haf-dark", isDark);
 
     const dock = document.createElement("div");
     dock.id = "haf-dock";
     dock.className = "haf-dock";
     dock.innerHTML = `
-      ${feats.notifications !== false ? `<button type="button" class="haf-fab" id="hafNotifBtn" title="الإشعارات والتحديثات">🔔 الإشعارات <span id="hafDot" class="haf-dot" style="display:none;">0</span></button>` : ""}
       ${!s.isGuest && (feats.leaderboard || feats.mistakes_bank || feats.student_notes || feats.ai_essay_grader) ? `<button type="button" class="haf-fab tools" id="hafToolsBtn" title="حقيبة أدوات الطالب">🎒 أدواتي</button>` : ""}
       ${feats.dark_mode !== false ? `<button type="button" class="haf-fab dark" id="hafDarkBtn" title="تبديل الوضع الليليّ">${isDark ? "☀️" : "🌙"}</button>` : ""}
     `;
@@ -163,26 +197,17 @@
       darkBtn.textContent = on ? "☀️" : "🌙";
     });
 
-    const nfBtn = document.getElementById("hafNotifBtn");
-    if (nfBtn) nfBtn.addEventListener("click", openNotifications);
-
     const tlBtn = document.getElementById("hafToolsBtn");
     if (tlBtn) tlBtn.addEventListener("click", openStudentTools);
   }
 
-  async function checkNotifications() {
-    if (SESSION?.features?.notifications === false) return;
+  async function checkAppUpdate() {
+    if (sessionStorage.getItem("HA_UPD_SHOWN")) return;
     try {
       const r = await apiFetch("/api/notifications");
-      const out = await r.json();
-      if (!out || !out.ok) return;
-      NOTIFS = out.notifications || [];
-      const seen = Number(localStorage.getItem(SEEN_NOTIF_KEY) || 0);
-      const unread = NOTIFS.filter((n) => n.id > seen).length;
-      const dot = document.getElementById("hafDot");
-      if (dot && unread > 0) { dot.textContent = unread; dot.style.display = "inline-block"; }
-
-      if (out.latestVersion && out.latestVersion !== APP_VERSION && !sessionStorage.getItem("HA_UPD_SHOWN")) {
+      if (!r.ok) return;
+      const out = await r.json().catch(() => null);
+      if (out && out.ok && out.latestVersion && out.latestVersion !== APP_VERSION) {
         sessionStorage.setItem("HA_UPD_SHOWN", "1");
         const bg = document.createElement("div");
         bg.className = "haf-bg";
@@ -197,25 +222,6 @@
         document.getElementById("hafClsUpd").addEventListener("click", () => bg.remove());
       }
     } catch (_) {}
-  }
-
-  function openNotifications() {
-    if (NOTIFS.length) localStorage.setItem(SEEN_NOTIF_KEY, String(NOTIFS[0].id));
-    const dot = document.getElementById("hafDot");
-    if (dot) dot.style.display = "none";
-    const bg = document.createElement("div");
-    bg.className = "haf-bg";
-    bg.innerHTML = `<div class="haf-box">
-      <div class="haf-hdr"><strong>🔔 الإشعارات والتحديثات</strong><button type="button" class="haf-btn del sm" id="hafClsNf">إغلاق ×</button></div>
-      ${NOTIFS.map((n) => `<div class="haf-card">
-        <div style="font-weight:800;color:var(--burgundy-dark, #4A1220);margin-bottom:4px;">${esc(n.title)}</div>
-        <div style="font-size:.86rem;line-height:1.6;margin:4px 0;">${esc(n.body)}</div>
-        <div style="font-size:.75rem;color:#6C565B;margin-top:6px;">${esc(n.created_at)} ${n.link ? `• <a href="${esc(n.link)}" target="_blank" style="color:var(--burgundy, #6B1D2F);font-weight:700;">فتح الرابط ↗</a>` : ""}</div>
-      </div>`).join("") || `<div class="haf-empty">لا توجد إشعارات جديدة حاليًّا.</div>`}
-    </div>`;
-    document.body.appendChild(bg);
-    bindModalClose(bg);
-    document.getElementById("hafClsNf").addEventListener("click", () => bg.remove());
   }
 
   function openStudentTools() {
@@ -248,17 +254,17 @@
         b.innerHTML = list.length ? list.map((x, i) => {
           const medal = i === 0 ? "🥇" : (i === 1 ? "🥈" : (i === 2 ? "🥉" : `#${i + 1}`));
           return `<div class="haf-card" style="display:flex;justify-content:space-between;align-items:center;">
-            <div><strong>${medal} ${esc(x.student_name)}</strong><br><small style="color:#6C565B;">🔥 سلسلة ${x.streak_days || 1} يوم</small></div>
+            <div><strong>${medal} ${esc(x.student_name)}</strong><br><small style="color:var(--muted);">🔥 سلسلة ${x.streak_days || 1} يوم</small></div>
             <strong style="color:#1E7E4A;font-size:.95rem;">⭐ ${x.points || 0}</strong>
           </div>`;
-        }).join("") : `<div class="haf-empty">لا توجد نقاط مسجّلة بعد.</div>`;
+        }).join("") : `<div class="haf-empty">لا توجد نقاط مسجّلة بعد؛ أكمل أيّ اختبار تشخيصيّ لتتصدر اللوحة!</div>`;
       } else if (t === "mis") {
         const d = await (await apiFetch("/api/student/mistakes")).json().catch(() => null);
         const list = (d && d.mistakes) || [];
         b.innerHTML = list.length ? list.map((m) => `<div class="haf-card">
-          <div style="font-weight:800;color:var(--burgundy-dark, #4A1220);">${esc(m.question_text)}</div>
+          <div style="font-weight:800;">${esc(m.question_text)}</div>
           <div style="font-size:.84rem;margin:6px 0;line-height:1.6;">
-            <span style="color:#B4232C;">✖ إجابتك: ${esc(m.student_answer)}</span><br>
+            <span style="color:#E53935;">✖ إجابتك: ${esc(m.student_answer)}</span><br>
             <span style="color:#1E7E4A;">✔ الصحيح: ${esc(m.correct_answer)}</span>
           </div>
           <button type="button" class="haf-btn ok sm" data-dm="${m.id}">✅ أتقنتُه</button>
@@ -277,7 +283,7 @@
           <textarea id="hfNtB" class="haf-txt" rows="3" placeholder="اكتب ملاحظتك أو خلاصتك هنا..."></textarea>
           <button type="button" class="haf-btn ok" id="hfNtSv">💾 حفظ الملاحظة</button>
         </div>` + (list.length ? list.map((n) => `<div class="haf-card">
-          <div style="font-weight:800;color:var(--burgundy-dark, #4A1220);margin-bottom:4px;">📌 ${esc(n.lesson_id)}</div>
+          <div style="font-weight:800;margin-bottom:4px;">📌 ${esc(n.lesson_id)}</div>
           <div style="font-size:.86rem;white-space:pre-wrap;line-height:1.65;">${esc(n.note_text)}</div>
         </div>`).join("") : `<div class="haf-empty">لم تحفظ أيّ ملاحظات بعد.</div>`);
 
@@ -285,7 +291,7 @@
           const btn = e.currentTarget;
           const noteText = document.getElementById("hfNtB").value.trim();
           const lessonId = document.getElementById("hfNtT").value.trim() || "ملاحظة عامّة";
-          if (!noteText) { showToast("اكتب ملاحظتك أوّلاً.", "err"); return; }
+          if (!noteText) { showToast("اكتب ملاحظتك أوّلًا.", "err"); return; }
           btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
           const r = await apiFetch("/api/student/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId: "general", lessonId, noteText }) });
           const res = await r.json().catch(() => null);
@@ -304,7 +310,7 @@
           const outEl = document.getElementById("hfEsOut");
           const q = document.getElementById("hfEsQ").value.trim();
           const a = document.getElementById("hfEsA").value.trim();
-          if (!q || !a) { showToast("أدخل السؤال وإجابتك أوّلاً.", "err"); return; }
+          if (!q || !a) { showToast("أدخل السؤال وإجابتك أوّلًا.", "err"); return; }
           btn.disabled = true; btn.textContent = "جارٍ التصحيح...";
           outEl.className = "haf-out show"; outEl.textContent = "⏳ جارٍ تحليل إجابتك وتصحيحها...";
           const d = await (await apiFetch("/api/student/ai/grade-essay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, answer: a }) })).json().catch(() => null);
@@ -313,11 +319,11 @@
         });
       } else if (t === "plan") {
         b.innerHTML = `<div class="haf-card">
-          <label style="font-size:.8rem;font-weight:700;color:var(--burgundy-dark, #4A1220);">تاريخ الامتحان:</label>
+          <label style="font-size:.8rem;font-weight:700;">تاريخ الامتحان:</label>
           <input id="hfPlD" type="date" class="haf-inp" />
-          <label style="font-size:.8rem;font-weight:700;color:var(--burgundy-dark, #4A1220);">ساعات الدراسة يوميًّا:</label>
+          <label style="font-size:.8rem;font-weight:700;">ساعات الدراسة يوميًّا:</label>
           <input id="hfPlH" type="number" min="1" max="16" class="haf-inp" value="3" />
-          <label style="font-size:.8rem;font-weight:700;color:var(--burgundy-dark, #4A1220);">الدروس الصعبة التي تحتاج تركيزًا:</label>
+          <label style="font-size:.8rem;font-weight:700;">الدروس الصعبة التي تحتاج تركيزًا:</label>
           <input id="hfPlG" class="haf-inp" placeholder="مثال: الإعراب، العروض، البلاغة..." />
           <button type="button" class="haf-btn" id="hfPlGo">📅 ولّد خطّة المراجعة</button>
           <div id="hfPlOut" class="haf-out"></div>
@@ -362,37 +368,22 @@
     if (first) showTab(first.getAttribute("data-t"));
   }
 
-  async function initFeatures() {
+  function applySession(s) {
     injectStyles();
-    const code = localStorage.getItem(CODE_KEY);
-    if (!code) return;
-    try {
-      const res = await fetch(`${WORKER_BASE}/api/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, deviceId: getDeviceId() }),
-      });
-      const out = await res.json();
-      if (!out || !out.ok) return;
-      SESSION = out;
-      renderBanners(out);
-      renderDock(out);
-      applyWatermark(out);
-      checkNotifications();
-    } catch (_) {}
+    SESSION = s || null;
+    if (!SESSION || !SESSION.ok) {
+      clearFeaturesUI();
+      return;
+    }
+    renderBanners(SESSION);
+    renderDock(SESSION);
+    applyWatermark(SESSION);
+    checkAppUpdate();
   }
 
-  function bootFeatures() {
-    initFeatures();
-    const timer = setInterval(() => {
-      if (SESSION) { clearInterval(timer); return; }
-      if (localStorage.getItem(CODE_KEY)) initFeatures();
-    }, 1500);
-  }
+  window.addEventListener("ha:session", (e) => applySession(e.detail));
 
-  if (document.readyState === "complete") {
-    setTimeout(bootFeatures, 300);
-  } else {
-    window.addEventListener("load", () => setTimeout(bootFeatures, 500));
+  if (typeof window.haGetSession === "function" && window.haGetSession()) {
+    applySession(window.haGetSession());
   }
 })();
