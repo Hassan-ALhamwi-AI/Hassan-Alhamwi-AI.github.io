@@ -1119,6 +1119,8 @@
         selectedSchoolSemester: "f1",
         activeProfessorId: "",
         activeCourseProfessors: [],
+        schoolLiveCoursesMap: {},
+        lastSyncedTenant: "",
         selectedStageYears: {},
         loadingCourse: false,
         loadError: null,
@@ -1178,22 +1180,50 @@
         return /HassanPlatformApp|; wv\)/i.test(ua) || typeof window.AndroidApp !== "undefined";
       }
 
+      function isIOSStandaloneApp() {
+        const ua = String(navigator.userAgent || "");
+        const isIos = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+        return isIos && standalone;
+      }
+
       function openPdfViewerModal(title, blobUrl) {
         const staff = isStaffUser();
-        if (!staff && !isProtectedAndroidApp()) {
+        const ua = String(navigator.userAgent || "");
+        const isIos = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        if (!staff && !isProtectedAndroidApp() && !isIOSStandaloneApp()) {
           const apkHref = (typeof window.haGetApkUrl === "function" && window.haGetApkUrl()) || (OFFICIAL_URL + "HassanPlatform.apk");
+          const iosSet = (typeof window.haGetIosSettings === "function" && window.haGetIosSettings()) || { enabled: true, url: "" };
           const ov = document.createElement("div");
           ov.className = "ha-pdf-overlay";
-          ov.innerHTML = `
-            <div class="ha-pdf-box" style="max-width:480px;height:auto;padding:22px;text-align:center;">
-              <h3 style="color:var(--burgundy);margin-bottom:10px;">🔒 ملفّ PDF محميّ للتطبيق فقط</h3>
-              <p style="font-size:0.92rem;color:var(--muted);margin-bottom:16px;line-height:1.75;">
-                لحماية حقوق النشر ومنع التحميل وتصوير الشاشة، يُعرض ملفّ <strong>«${escapeHtml(title)}»</strong> حصريًّا داخل تطبيق الأندرويد المحميّ.
-              </p>
-              <a href="${escapeHtml(apkHref)}" class="btn btn-primary" style="width:100%;margin-bottom:10px;" download>📲 تحميل التطبيق الأساسيّ (APK)</a>
-              <button type="button" class="btn" id="haPdfCloseBtn" style="width:100%;">إغلاق</button>
-            </div>
-          `;
+          if (isIos) {
+            ov.innerHTML = `
+              <div class="ha-pdf-box" style="max-width:480px;height:auto;padding:22px;text-align:center;">
+                <h3 style="color:var(--burgundy);margin-bottom:10px;">🔒 ملفّ PDF محميّ للتطبيق فقط</h3>
+                <p style="font-size:0.92rem;color:var(--muted);margin-bottom:16px;line-height:1.75;">
+                  يُعرض ملفّ <strong>«${escapeHtml(title)}»</strong> داخل تطبيق المنصّة على الآيفون؛ ثبّت تطبيق الآيفون أوّلًا ثمّ افتح الملفّ من داخله.
+                </p>
+                ${iosSet.enabled ? `<button type="button" class="btn btn-primary" id="haPdfIosInstallBtn" style="width:100%;margin-bottom:10px;">🍎 تحميل وتثبيت تطبيق الآيفون (iOS)</button>` : ""}
+                <button type="button" class="btn" id="haPdfCloseBtn" style="width:100%;">إغلاق</button>
+              </div>
+            `;
+            const iosBtn = ov.querySelector("#haPdfIosInstallBtn");
+            if (iosBtn) iosBtn.addEventListener("click", () => {
+              ov.remove();
+              if (typeof window.haInstallApp === "function") window.haInstallApp();
+            });
+          } else {
+            ov.innerHTML = `
+              <div class="ha-pdf-box" style="max-width:480px;height:auto;padding:22px;text-align:center;">
+                <h3 style="color:var(--burgundy);margin-bottom:10px;">🔒 ملفّ PDF محميّ للتطبيق فقط</h3>
+                <p style="font-size:0.92rem;color:var(--muted);margin-bottom:16px;line-height:1.75;">
+                  لحماية حقوق النشر ومنع التحميل وتصوير الشاشة، يُعرض ملفّ <strong>«${escapeHtml(title)}»</strong> حصريًّا داخل تطبيق المنصّة المحميّ.
+                </p>
+                <a href="${escapeHtml(apkHref)}" class="btn btn-primary" style="width:100%;margin-bottom:10px;" download>📲 تحميل التطبيق الأساسيّ (APK)</a>
+                <button type="button" class="btn" id="haPdfCloseBtn" style="width:100%;">إغلاق</button>
+              </div>
+            `;
+          }
           ov.addEventListener("click", (e) => {
             if (e.target === ov || e.target.id === "haPdfCloseBtn") ov.remove();
           });
@@ -1332,7 +1362,12 @@
       }
 
       function findCourseMeta(courseId) {
-        return findOriginalCourse(courseId);
+        const orig = findOriginalCourse(courseId);
+        if (orig) return orig;
+        if (state.schoolLiveCoursesMap && state.schoolLiveCoursesMap[courseId]) {
+          return { stage: null, course: state.schoolLiveCoursesMap[courseId] };
+        }
+        return null;
       }
 
       function getFirstLiveCourse() {
@@ -1366,12 +1401,10 @@
       }
 
       function reloadToAiTab(courseId) {
-        const parts = [];
-        const cid = courseId || state.activeCourseId;
-        if (cid) parts.push(`course=${encodeURIComponent(cid)}`);
-        parts.push("tab=ai");
-        window.location.hash = `#${parts.join("&")}`;
-        window.location.reload();
+        if (courseId && courseId !== state.activeCourseId) {
+          state.activeCourseId = courseId;
+        }
+        switchTab("ai");
       }
 
       /* =====================================================================
@@ -1379,8 +1412,12 @@
          ===================================================================== */
       async function syncServerCourses() {
         if (!WORKER_BASE) return;
+        const curSes = (typeof window.haGetSession === "function" && window.haGetSession()) || null;
+        const activeTid = (curSes && curSes.tenantId) ? curSes.tenantId : "main";
+        state.lastSyncedTenant = activeTid;
+        if (activeTid !== "main") return;
         try {
-          const res = await fetch(`${WORKER_BASE}/api/pricing?t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(activeTid)}&t=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) return;
           const data = await res.json();
           const serverCourses = Array.isArray(data.courses) ? data.courses : [];
@@ -1388,6 +1425,7 @@
 
           const currency = data.currencyLabel || "ل.س";
           const newDynamicCourses = [];
+          const schoolLiveMap = {};
 
           serverCourses.forEach((sc) => {
             const cid = String(sc.course_id || "").trim();
@@ -1406,9 +1444,18 @@
               if (!Array.isArray(existing.course.badges) || !existing.course.badges.length || (existing.course.badges.length === 1 && existing.course.badges[0] === "قريبًا")) {
                 existing.course.badges = ["متاح الآن", priceBadge];
               }
+            } else if (/^g\d+[sl]?-f[12]-s\d+$/i.test(cid)) {
+              // ربط المقرّر المدرسيّ ببطاقته داخل صفّه وفصله مباشرةً
+              schoolLiveMap[cid] = {
+                id: cid,
+                title,
+                summary,
+                status: "live",
+                badges: ["متاح الآن", priceBadge]
+              };
             } else {
               // حصر المقرّرات المجّانيّة للزوّار داخل قسم «مجّانيّ للزوّار» فقط دون إضافتها إلى تبويب «المراحل»
-              if (sc.access_mode !== "free_all") {
+              if (sc.access_mode !== "free_all" && !cid.includes("__prof_")) {
                 newDynamicCourses.push({
                   id: cid,
                   title,
@@ -1419,6 +1466,7 @@
               }
             }
           });
+          state.schoolLiveCoursesMap = schoolLiveMap;
 
           if (newDynamicCourses.length) {
             let dynStage = CATALOG.stages.find((s) => s.id === "dynamic-uploaded-courses");
@@ -1465,10 +1513,12 @@
               if (res.status === 401 || res.status === 403) {
                 const errData = await res.json().catch(() => null);
                 const msg = (errData && (typeof errData.error === "string" ? errData.error : errData.error && errData.error.message)) || "هذا المقرّر محميّ؛ يرجى الدخول بكود تفعيل فعّال.";
-                throw new Error(msg);
+                const authErr = new Error(msg);
+                authErr.isAuthError = true;
+                throw authErr;
               }
             } catch (err) {
-              if (err && /كود|اشتراك|محميّ|إيقاف|انتهت|أجهزة/.test(err.message || "")) {
+              if (err && err.isAuthError) {
                 delete loadingPromises[id];
                 throw err;
               }
@@ -1553,8 +1603,12 @@
         updateHash();
 
         if ((tabName === "lessons" || tabName === "quizzes") && !state.activeCourse && !state.loadingCourse) {
-          const first = getFirstLiveCourse();
-          if (first) { openCourse(first.course.id, tabName); return; }
+          const curSes = (typeof window.haGetSession === "function" && window.haGetSession()) || null;
+          const isHosted = !!(curSes && curSes.tenantId && curSes.tenantId !== "main");
+          if (!isHosted) {
+            const first = getFirstLiveCourse();
+            if (first) { openCourse(first.course.id, tabName); return; }
+          }
         }
         if (tabName === "lessons") renderLessonsView();
         if (tabName === "quizzes") renderQuizzesView();
@@ -1608,7 +1662,7 @@
               <div class="courses-grid">
                 ${activeGrade.subjects.map((subj, idx) => {
                   const cid = `${activeGrade.id}-${sem}-s${idx + 1}`;
-                  const foundLive = findOriginalCourse(cid);
+                  const foundLive = findCourseMeta(cid);
                   const isLive = !!(foundLive && foundLive.course && foundLive.course.status === "live");
                   const fullTitle = `${activeGrade.name} (${sem === "f1" ? "ف1" : "ف2"}) — ${subj}`;
                   return `
@@ -2023,6 +2077,14 @@
               `;
             } else {
               lab.wrongLog.push({ question: q.question, chosenText: q.options[chosen], correctText: q.options[q.correct], explanation: q.explanation });
+              const curSesM = (typeof window.haGetSession === "function" && window.haGetSession()) || null;
+              if (WORKER_BASE && curSesM && !curSesM.isGuest) {
+                fetch(`${WORKER_BASE}/api/student/mistakes`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ questionText: q.question, studentAnswer: q.options[chosen], correctAnswer: q.options[q.correct] })
+                }).catch(() => {});
+              }
               fbEl.className = "feedback-box err";
               fbEl.innerHTML = `
                 <strong>🎯 فجوة معرفيّة مرصودة (${elapsedSec} ث):</strong> الصواب هو <strong>${escapeHtml(q.options[q.correct])}</strong>.
@@ -2069,6 +2131,7 @@
               <h2 class="section-title">${escapeHtml(course.title)}</h2>
               <span class="level-tag">${totalLessons} درسًا • ${(course.axes || []).length} محورًا</span>
             </div>
+            <div id="courseProfessorsBar" style="display:none;margin-bottom:12px;"></div>
             <div class="progress-wrap" style="margin-bottom:14px;">
               <div class="progress-meta"><span>تقدّم المذاكرة</span><span id="courseProgressLabel">${doneCount} / ${totalLessons} درسًا (${donePct}%)</span></div>
               <div class="progress-track"><div id="courseProgressFill" class="progress-fill" style="width:${donePct}%"></div></div>
@@ -2141,17 +2204,50 @@
           });
         }
         renderFilteredCourseContent();
-        loadCourseAttachments(course.id);
+        const baseCid = String(course.id || "").split("__prof_")[0];
+        const activeProfFromId = String(course.id || "").includes("__prof_") ? ("prof_" + String(course.id).split("__prof_")[1]) : "";
+        if (activeProfFromId) state.activeProfessorId = activeProfFromId;
+        loadCourseProfessorsBar(baseCid);
+        loadCourseAttachments(baseCid, state.activeProfessorId || "");
       }
 
-      async function loadCourseAttachments(courseId) {
+      async function loadCourseProfessorsBar(baseCourseId) {
+        const bar = document.getElementById("courseProfessorsBar");
+        if (!bar || !baseCourseId || !WORKER_BASE) return;
+        try {
+          const res = await fetch(`${WORKER_BASE}/api/course/professors?courseId=${encodeURIComponent(baseCourseId)}&t=${Date.now()}`, { cache: "no-store" });
+          const data = await res.json().catch(() => null);
+          const profs = (res.ok && data && data.ok && Array.isArray(data.professors)) ? data.professors : [];
+          state.activeCourseProfessors = profs;
+          if (!profs.length) { bar.style.display = "none"; return; }
+          bar.style.display = "block";
+          bar.innerHTML = `
+            <div style="font-size:0.84rem;font-weight:800;color:var(--burgundy-dark);margin-bottom:6px;">👨‍🏫 اختر الدكتور / الأستاذ لاستعراض مرفقاته وشروحاته:</div>
+            <div class="filter-chips" style="margin-bottom:0;">
+              <button type="button" class="chip ${!state.activeProfessorId ? "active" : ""}" data-prof-pick="">الكلّ / المقرّر الأساسيّ</button>
+              ${profs.map((p) => `<button type="button" class="chip ${state.activeProfessorId === p.id ? "active" : ""}" data-prof-pick="${escapeHtml(p.id)}">👨‍🏫 ${escapeHtml(p.professor_name)}</button>`).join("")}
+            </div>
+          `;
+          bar.querySelectorAll("[data-prof-pick]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const pid = btn.getAttribute("data-prof-pick") || "";
+              state.activeProfessorId = pid;
+              bar.querySelectorAll("[data-prof-pick]").forEach((x) => x.classList.toggle("active", x === btn));
+              loadCourseAttachments(baseCourseId, pid);
+            });
+          });
+        } catch (_) { bar.style.display = "none"; }
+      }
+
+      async function loadCourseAttachments(courseId, professorId = "") {
         const listEl = document.getElementById("attachmentsList");
         const jumpEl = document.getElementById("attJumpCount");
         const badgeEl = document.getElementById("attSectionBadge");
         if (!listEl || !courseId || !WORKER_BASE) return;
 
         try {
-          const res = await fetch(`${WORKER_BASE}/api/course/attachments?courseId=${encodeURIComponent(courseId)}&t=${Date.now()}`, { cache: "no-store" });
+          const profQ = professorId ? `&professorId=${encodeURIComponent(professorId)}` : "";
+          const res = await fetch(`${WORKER_BASE}/api/course/attachments?courseId=${encodeURIComponent(courseId)}${profQ}&t=${Date.now()}`, { cache: "no-store" });
           const data = await res.json().catch(() => null);
           const items = (res.ok && data && data.ok && Array.isArray(data.attachments)) ? data.attachments : [];
 
@@ -2832,6 +2928,14 @@
             feedbackEl.innerHTML = `<strong>⚠️ إجابة صحيحة لكن مع تردّد (${elapsedSec} ث، ${state.quizSwitches} تبديل):</strong> يُنصح بتثبيت هذه الفكرة.<br />${escapeHtml(q.explanation)}`;
           } else {
             state.quizWrongLog.push({ question: q.question, chosenText: q.options[chosen], correctText: q.options[q.correct], explanation: q.explanation });
+            const curSesQ = (typeof window.haGetSession === "function" && window.haGetSession()) || null;
+            if (WORKER_BASE && curSesQ && !curSesQ.isGuest) {
+              fetch(`${WORKER_BASE}/api/student/mistakes`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ questionText: q.question, studentAnswer: q.options[chosen], correctAnswer: q.options[q.correct] })
+              }).catch(() => {});
+            }
             feedbackEl.className = "feedback-box err";
             feedbackEl.innerHTML = `<strong>🎯 فجوة مرصودة (${elapsedSec} ث):</strong> الصواب هو <strong>${escapeHtml(q.options[q.correct])}</strong>.<br />${escapeHtml(q.explanation)}`;
           }
@@ -2985,7 +3089,23 @@
       syncServerCourses();
 
       window.haOpenCourse = openCourse;
-      window.addEventListener("ha:session", () => {
+      window.addEventListener("ha:session", (ev) => {
+        const s = ev && ev.detail;
+        if (!s) {
+          state.activeCourse = null;
+          state.activeCourseId = null;
+          state.activeProfessorId = "";
+          updateActiveCourseHeader();
+        } else {
+          const tid = s.tenantId || "main";
+          if (tid !== state.lastSyncedTenant) {
+            state.activeCourse = null;
+            state.activeCourseId = null;
+            state.activeProfessorId = "";
+            updateActiveCourseHeader();
+            if (tid === "main") syncServerCourses();
+          }
+        }
         renderPortal();
         if (state.activeCourse && state.activeTab === "lessons") {
           renderLessonsView();
@@ -3005,6 +3125,6 @@
       else if (params.tab && ["stages", "lessons", "quizzes", "ai"].includes(params.tab)) switchTab(params.tab);
     })();
   </script>
-<script src="features.js?v=4"></script>
+<script>document.write('<script src="features.js?v=' + Date.now() + '"><\/script>');</script>
 </body>
 </html>
