@@ -697,7 +697,8 @@
       urlStr.includes("/api/pricing") ||
       urlStr.includes("/api/teacher/apply") ||
       urlStr.includes("/api/teacher/plans") ||
-      urlStr.includes("/api/free-content");
+      urlStr.includes("/api/free-content") ||
+      urlStr.includes("/api/push/");
     const isWorkerReq = urlStr.startsWith(WORKER_BASE) && !isPublicEndpoint;
 
     if (urlStr.startsWith(WORKER_BASE)) {
@@ -1218,6 +1219,29 @@
       height: 100%; width: 0%; background: linear-gradient(90deg, #B8862D, #6B1D2F);
       transition: width 0.2s ease;
     }
+    .ha-install-app-btn {
+      appearance: none; border: 1px solid #F3D99B; background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+      color: #FFFDF9; font-family: inherit; font-size: 0.78rem; font-weight: 700;
+      padding: 4px 11px; border-radius: 8px; cursor: pointer;
+    }
+    .ha-push-cta-card {
+      background: linear-gradient(135deg, #FFFBF4 0%, #F9F2E2 100%);
+      border: 1.5px solid #B8862D; border-radius: 12px; padding: 12px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .ha-push-toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10090;
+      width: min(94vw, 440px); background: #4A1220; color: #FFFDF9;
+      border: 2px solid #DFC38A; border-radius: 14px; padding: 12px 15px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34); direction: rtl;
+      font-family: "Tajawal", Tahoma, Arial, sans-serif; cursor: pointer;
+      animation: haToastIn 0.25s ease;
+    }
+    @keyframes haToastIn { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .ha-gate-pwa-bar {
+      margin-top: 12px; padding-top: 10px; border-top: 1px dashed #DFD0BD;
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+    }
 
   `;
   document.head.appendChild(style);
@@ -1405,6 +1429,11 @@
           <button id="haTchBtn" class="ha-gate-btn" type="submit">إرسال طلب استضافة أستاذ</button>
         </form>
         <div id="haTchMsg" class="ha-gate-msg"></div>
+      </div>
+
+      <div class="ha-gate-pwa-bar" id="haGatePwaBar">
+        <button type="button" class="ha-staff-btn-sm ok" id="haGateInstallBtn" style="display:none;">📲 تثبيت التطبيق على الهاتف</button>
+        <button type="button" class="ha-staff-btn-sm" id="haGatePushBtn">🔔 تفعيل إشعارات الهاتف</button>
       </div>
     </div>
   `;
@@ -2047,6 +2076,238 @@
   // =====================================================================
   // نافذة إشعارات الطلّاب (🔔 الإشعارات)
   // =====================================================================
+  // =====================================================================
+  // نظام تثبيت التطبيق (PWA) + إشعارات الهاتف الفوريّة (Web Push + VAPID)
+  // =====================================================================
+  let swRegistration = null;
+  let deferredInstallPrompt = null;
+  let isPushSubscribed = false;
+  let notifPollTimer = null;
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  function isStandaloneApp() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
+
+  function sendTenantToSw(tenantId) {
+    try {
+      const tid = String(tenantId || "main").trim() || "main";
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "SET_TENANT", tenantId: tid });
+      } else if (swRegistration && swRegistration.active) {
+        swRegistration.active.postMessage({ type: "SET_TENANT", tenantId: tid });
+      }
+    } catch (_) {}
+  }
+
+  async function saveSubscriptionToServer(sub) {
+    if (!sub) return false;
+    const j = typeof sub.toJSON === "function" ? sub.toJSON() : {};
+    const keys = j.keys || {};
+    const headers = { "Content-Type": "application/json" };
+    const code = getSavedCode();
+    if (code) headers["X-Access-Code"] = code;
+    headers["X-Device-Id"] = getDeviceId();
+    const res = await origFetch(`${WORKER_BASE}/api/push/subscribe`, {
+      method: "POST",
+      cache: "no-store",
+      headers,
+      body: JSON.stringify({
+        endpoint: sub.endpoint,
+        p256dh: keys.p256dh || "",
+        auth: keys.auth || ""
+      })
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data && data.ok) {
+      isPushSubscribed = true;
+      sendTenantToSw(data.tenantId || (activeSession && activeSession.tenantId) || "main");
+      updatePushButtonsUI();
+      return true;
+    }
+    return false;
+  }
+
+  async function registerPlatformServiceWorker() {
+    if (!("serviceWorker" in navigator)) return null;
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      swRegistration = reg;
+      if (reg.pushManager) {
+        const existing = await reg.pushManager.getSubscription();
+        if (existing) {
+          isPushSubscribed = true;
+          saveSubscriptionToServer(existing).catch(() => {});
+        }
+      }
+      updatePushButtonsUI();
+      return reg;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function updatePushButtonsUI() {
+    const gatePushBtn = document.getElementById("haGatePushBtn");
+    const gateInstallBtn = document.getElementById("haGateInstallBtn");
+    const barInstallBtn = document.getElementById("haInstallAppBtn");
+
+    const canInstall = !!deferredInstallPrompt && !isStandaloneApp();
+    if (gateInstallBtn) gateInstallBtn.style.display = canInstall ? "inline-flex" : "none";
+    if (barInstallBtn) barInstallBtn.style.display = canInstall ? "inline-flex" : "none";
+
+    if (gatePushBtn) {
+      if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+        gatePushBtn.style.display = "none";
+      } else if (isPushSubscribed && Notification.permission === "granted") {
+        gatePushBtn.className = "ha-staff-btn-sm ok";
+        gatePushBtn.textContent = "✅ إشعارات الهاتف مفعّلة";
+      } else if (Notification.permission === "denied") {
+        gatePushBtn.className = "ha-staff-btn-sm del";
+        gatePushBtn.textContent = "🔕 الإشعارات محجوبة من إعدادات المتصفّح";
+      } else {
+        gatePushBtn.className = "ha-staff-btn-sm";
+        gatePushBtn.textContent = "🔔 تفعيل إشعارات الهاتف";
+      }
+    }
+  }
+
+  async function enablePushNotifications(showSuccessToast) {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+      alert("متصفّحك الحاليّ لا يدعم إشعارات الدفع. افتح المنصّة من متصفّح Chrome وثبّتها كتطبيق (PWA).");
+      return false;
+    }
+    if (!("PushManager" in window)) {
+      alert("للحصول على إشعارات الهاتف على iOS/Safari، اضغط «مشاركة ← إضافة إلى الشاشة الرئيسيّة» ثمّ افتح التطبيق وفعّل الإشعارات.");
+      return false;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        updatePushButtonsUI();
+        alert("لم يتمّ منح إذن الإشعارات. يمكنك تفعيله من إعدادات الموقع (أيقونة القفل بجانب الرابط) ← الأذونات ← الإشعارات.");
+        return false;
+      }
+
+      const reg = swRegistration || (await registerPlatformServiceWorker()) || (await navigator.serviceWorker.ready);
+      if (!reg || !reg.pushManager) {
+        alert("تعذّر تهيئة خدمة الإشعارات في الخلفيّة. تأكّد من رفع ملفّ sw.js إلى مستودع GitHub.");
+        return false;
+      }
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const keyRes = await origFetch(`${WORKER_BASE}/api/push/vapid-key?t=${Date.now()}`, { cache: "no-store" });
+        const keyData = await keyRes.json().catch(() => null);
+        if (!keyRes.ok || !keyData || !keyData.publicKey) {
+          throw new Error("تعذّر جلب مفتاح الإشعارات من الخادم (تأكّد من نشر worker-v3.js).");
+        }
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+        });
+      }
+
+      const ok = await saveSubscriptionToServer(sub);
+      if (ok && showSuccessToast) {
+        try {
+          await reg.showNotification("تمّ تفعيل الإشعارات بنجاح ✅", {
+            body: "ستصلك أحدث الدروس والتنبيهات من منصّة الأستاذ حسّان الحموي فورًا.",
+            icon: "/teacher.webp",
+            badge: "/teacher.webp",
+            dir: "rtl",
+            lang: "ar"
+          });
+        } catch (_) {}
+      }
+      return ok;
+    } catch (err) {
+      alert("تعذّر تفعيل الإشعارات: " + (err && err.message ? err.message : "حاول مجدّدًا من متصفّح Chrome."));
+      return false;
+    }
+  }
+
+  async function disablePushNotifications() {
+    try {
+      const reg = swRegistration || (await navigator.serviceWorker.getRegistration("/"));
+      if (reg && reg.pushManager) {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await origFetch(`${WORKER_BASE}/api/push/unsubscribe`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ endpoint: sub.endpoint })
+          }).catch(() => {});
+          await sub.unsubscribe().catch(() => {});
+        }
+      }
+      isPushSubscribed = false;
+      updatePushButtonsUI();
+    } catch (_) {}
+  }
+
+  async function triggerAppInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+      if (choice && choice.outcome === "accepted") {
+        deferredInstallPrompt = null;
+        updatePushButtonsUI();
+        // اقتراح تفعيل الإشعارات مباشرةً بعد التثبيت
+        if ("Notification" in window && Notification.permission === "default") {
+          setTimeout(() => enablePushNotifications(true), 1200);
+        }
+      }
+    } else {
+      alert("لتثبيت التطبيق:\n• على أندرويد (Chrome): اضغط النقاط الثلاث (⋮) ← «تثبيت التطبيق / الإضافة إلى الشاشة الرئيسيّة».\n• على آيفون (Safari): اضغط زرّ المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسيّة».");
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updatePushButtonsUI();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    updatePushButtonsUI();
+    if ("Notification" in window && Notification.permission === "default") {
+      setTimeout(() => enablePushNotifications(true), 1000);
+    }
+  });
+
+  function showLiveNotifToast(notif) {
+    if (!notif || !notif.title) return;
+    document.querySelectorAll(".ha-push-toast").forEach((el) => el.remove());
+    const toast = document.createElement("div");
+    toast.className = "ha-push-toast";
+    toast.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+        <strong style="color:#F3D99B;font-size:0.95rem;">🔔 ${escapeHtml(notif.title)}</strong>
+        <span style="font-size:0.78rem;opacity:0.8;">✕</span>
+      </div>
+      <div style="font-size:0.85rem;line-height:1.55;">${escapeHtml(String(notif.body || "").slice(0, 160))}</div>
+    `;
+    toast.addEventListener("click", () => {
+      toast.remove();
+      openNotifModal();
+    });
+    document.body.appendChild(toast);
+    setTimeout(() => { if (toast.parentNode) toast.remove(); }, 7500);
+  }
+
+  window.haEnablePush = () => enablePushNotifications(true);
+  window.haInstallApp = triggerAppInstall;
+
   const notifModal = document.createElement("div");
   notifModal.id = "haNotifModal";
   notifModal.className = "hidden";
@@ -2056,17 +2317,19 @@
         <h3>🔔 أحدث الإشعارات والأخبار</h3>
         <button type="button" class="ha-diag-close" id="haNotifCloseBtn">إغلاق ✕</button>
       </div>
+      <div id="haNotifPushBar"></div>
       <div id="haNotifBody"></div>
     </div>
   `;
 
   let cachedNotifications = [];
 
-  async function fetchNotificationsBadge() {
+  async function fetchNotificationsBadge(isBackgroundPoll) {
     try {
       const res = await fetch(`${WORKER_BASE}/api/notifications?t=${Date.now()}`);
       const data = await res.json().catch(() => null);
       if (data && data.ok && Array.isArray(data.notifications)) {
+        const prevTopId = cachedNotifications.length ? Number(cachedNotifications[0].id || 0) : 0;
         cachedNotifications = data.notifications;
         const lastSeenId = Number(localStorage.getItem("ha_last_notif_id") || 0);
         const unread = cachedNotifications.filter((n) => Number(n.id) > lastSeenId).length;
@@ -2075,14 +2338,54 @@
           badge.textContent = unread > 0 ? String(unread) : "";
           badge.style.display = unread > 0 ? "inline-block" : "none";
         }
+        const newTop = cachedNotifications[0];
+        if (isBackgroundPoll && newTop && Number(newTop.id || 0) > prevTopId && prevTopId > 0) {
+          showLiveNotifToast(newTop);
+        }
       }
     } catch (_) {}
+  }
+
+  function renderNotifPushBanner() {
+    const bar = document.getElementById("haNotifPushBar");
+    if (!bar) return;
+    const supported = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
+    if (!supported) {
+      bar.innerHTML = `<div class="ha-push-cta-card">
+        <div style="font-size:0.84rem;color:#4A1220;">📲 لتصلك الإشعارات خارج المتصفّح، افتح المنصّة من <strong>Chrome</strong> واختر «تثبيت التطبيق».</div>
+      </div>`;
+      return;
+    }
+    if (isPushSubscribed && Notification.permission === "granted") {
+      bar.innerHTML = `<div class="ha-push-cta-card" style="background:#E7F5ED;border-color:#89C8A6;">
+        <div style="font-size:0.85rem;color:#165E3B;font-weight:700;">✅ إشعارات الهاتف الفوريّة مفعّلة على هذا الجهاز!</div>
+        <button type="button" class="ha-staff-btn-sm del" id="haDisablePushModalBtn">إيقاف الإشعارات</button>
+      </div>`;
+      const disBtn = document.getElementById("haDisablePushModalBtn");
+      if (disBtn) disBtn.addEventListener("click", async () => {
+        await disablePushNotifications();
+        renderNotifPushBanner();
+      });
+    } else {
+      bar.innerHTML = `<div class="ha-push-cta-card">
+        <div style="font-size:0.85rem;color:#4A1220;"><strong>🔔 فعّل إشعارات الهاتف الفوريّة</strong><br><span style="font-size:0.78rem;color:#5F474C;">لتصلك التنبيهات والدروس الجديدة حتّى عند إغلاق التطبيق.</span></div>
+        <button type="button" class="ha-staff-btn-sm ok" id="haEnablePushModalBtn">تفعيل الآن</button>
+      </div>`;
+      const enBtn = document.getElementById("haEnablePushModalBtn");
+      if (enBtn) enBtn.addEventListener("click", async () => {
+        enBtn.disabled = true;
+        enBtn.textContent = "جارٍ التفعيل...";
+        await enablePushNotifications(true);
+        renderNotifPushBanner();
+      });
+    }
   }
 
   function openNotifModal() {
     if (!notifModal.parentNode) document.body.appendChild(notifModal);
     notifModal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
+    renderNotifPushBanner();
     const box = document.getElementById("haNotifBody");
     if (cachedNotifications.length) {
       const maxId = Math.max.apply(null, cachedNotifications.map((n) => Number(n.id) || 0));
@@ -2547,12 +2850,15 @@
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد إشعارات مرسلة بعد.</div>`;
 
       const targetSelect = d.role === "super_admin"
-        ? `<div class="ha-field"><label>الجمهور المستهدف</label><select id="stfNotifTarget" class="ha-select"><option value="main">جميع طلّاب المنصّة الأساسيّة</option>${(d.tenants || []).map((t) => `<option value="${escapeHtml(t.tenant_id)}">طلّاب: ${escapeHtml(t.platform_title)}</option>`).join("")}</select></div>`
+        ? `<div class="ha-field"><label>الجمهور المستهدف</label><select id="stfNotifTarget" class="ha-select"><option value="all">🌍 جميع مثبّتي التطبيق بالكامل</option><option value="main">🏫 طلّاب المنصّة الأساسيّة فقط</option>${(d.tenants || []).map((t) => `<option value="${escapeHtml(t.tenant_id)}">طلّاب: ${escapeHtml(t.platform_title)}</option>`).join("")}</select></div>`
         : "";
 
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
-          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">📢 إرسال إشعار جديد للطلّاب</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <span style="font-weight:800;color:#6B1D2F;">📢 إرسال إشعار فوريّ لكلّ مثبّتي التطبيق</span>
+            <span class="ha-free-tag">📱 ${Number(d.pushSubscribersCount || 0)} جهاز مشترك</span>
+          </div>
           ${targetSelect}
           <div class="ha-field"><label>عنوان الإشعار</label><input id="stfNotifTitle" class="ha-gate-input" placeholder="مثال: انضمام أستاذ جديد / إضافة دروس جديدة" /></div>
           <div class="ha-field"><label>نصّ الإشعار</label><textarea id="stfNotifBody" class="ha-textarea" placeholder="اكتب تفاصيل الإعلان هنا..."></textarea></div>
@@ -2580,8 +2886,13 @@
         });
         const out = await res.json().catch(() => null);
         msg.className = "ha-gate-msg " + (out && out.ok ? "ok" : "");
-        msg.textContent = (out && out.ok) ? "تمّ إرسال الإشعار بنجاح!" : ((out && out.error) || "فشل الإرسال.");
-        if (out && out.ok) loadStaffDashboard();
+        if (out && out.ok) {
+          const ps = out.pushStats || { total: 0, sent: 0 };
+          msg.textContent = `✅ تمّ نشر الإشعار وإرساله فوريًّا إلى ${ps.sent} جهازًا (من أصل ${ps.total} مشترك)!`;
+          loadStaffDashboard();
+        } else {
+          msg.textContent = (out && out.error) || "فشل الإرسال.";
+        }
       });
 
       bodyEl.querySelectorAll("[data-del-notif]").forEach((b) => {
@@ -3830,6 +4141,7 @@
       <span>🤖 المتبقّي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
       <button type="button" class="ha-free-open-btn" id="haOpenFreeBtn">🎁 مجّانيّ للزوّار</button>
       <button type="button" class="ha-notif-open-btn" id="haOpenNotifBtn">🔔 الإشعارات <span id="haNotifBadge" class="ha-notif-badge" style="display:none;"></span></button>
+      <button type="button" class="ha-install-app-btn" id="haInstallAppBtn" style="display:none;">📲 تثبيت التطبيق</button>
       ${canDiag ? `<button type="button" class="ha-diag-open-btn" id="haOpenDiagBtn">🧠 المختبر التشخيصيّ</button>` : ""}
       ${isStaff ? `<button type="button" class="ha-staff-open-btn" id="haOpenStaffBtn">⚙️ لوحة التحكّم</button>` : ""}
       <button type="button" class="ha-logout-btn" id="haLogoutBtn">تسجيل خروج</button>
@@ -3841,6 +4153,10 @@
     const notifBtn = document.getElementById("haOpenNotifBtn");
     if (notifBtn) notifBtn.addEventListener("click", openNotifModal);
 
+    const installBtn = document.getElementById("haInstallAppBtn");
+    if (installBtn) installBtn.addEventListener("click", triggerAppInstall);
+    updatePushButtonsUI();
+
     const diagBtn = document.getElementById("haOpenDiagBtn");
     if (diagBtn) diagBtn.addEventListener("click", openDiagnosticModal);
 
@@ -3848,7 +4164,15 @@
     if (staffBtn) staffBtn.addEventListener("click", openStaffModal);
 
     injectFreeNavButton();
-    fetchNotificationsBadge();
+    fetchNotificationsBadge(false);
+    if (!notifPollTimer) {
+      notifPollTimer = setInterval(() => {
+        if (activeSession && !document.hidden) fetchNotificationsBadge(true);
+      }, 60000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && activeSession) fetchNotificationsBadge(true);
+      });
+    }
 
     document.getElementById("haLogoutBtn").addEventListener("click", function () {
       if (!confirm("هل تريد تسجيل الخروج من هذا الكود؟")) return;
@@ -3901,6 +4225,10 @@
       applyTenantBranding(data.tenant || null);
       hideGate();
       renderStudentBar(data);
+      sendTenantToSw(data.tenantId || "main");
+      if (swRegistration && swRegistration.pushManager) {
+        swRegistration.pushManager.getSubscription().then((s) => { if (s) saveSubscriptionToServer(s); }).catch(() => {});
+      }
 
       const initialCourse = extractCourseFromUrl(window.location.hash);
       if (initialCourse) logCourseOpen(initialCourse);
@@ -3927,6 +4255,11 @@
 
   function initGate() {
     document.body.appendChild(gate);
+    registerPlatformServiceWorker();
+    const gInst = document.getElementById("haGateInstallBtn");
+    if (gInst) gInst.addEventListener("click", triggerAppInstall);
+    const gPush = document.getElementById("haGatePushBtn");
+    if (gPush) gPush.addEventListener("click", () => enablePushNotifications(true));
     document.body.style.overflow = "hidden";
     bindCountryFlagToggle("haVisCountry", "haVisFlag");
     function isTeacherSyriaSelected() {
