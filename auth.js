@@ -1144,8 +1144,7 @@
     }
     box.innerHTML = `<div style="text-align:center;color:#5F474C;padding:12px;">جارٍ تحميل مقرّرات ${escapeHtml(tenant.platformTitle || tenant.teacherName || "المنصّة")}...</div>`;
     try {
-      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(tenant.tenantId)}&t=${Date.now()}`, { cache: "no-store" });
-      const data = await res.json().catch(() => null);
+      const data = await getCachedPricing(tenant.tenantId, isStaffSession());
       const list = (data && data.ok && data.courses) || [];
       const attIdsSet = new Set((data && data.ok && Array.isArray(data.attachmentCourseIds)) ? data.attachmentCourseIds : []);
 
@@ -1384,9 +1383,31 @@
   function applyGateBranding(tenantInfo) {
     const gAv = gate.querySelector(".ha-gate-avatar");
     const gTitle = gate.querySelector(".ha-gate-title");
+    const gBadge = gate.querySelector(".ha-gate-badge");
+    const gTabs = gate.querySelector(".ha-gate-tabs");
+    const gTchTab = gate.querySelector('.ha-gate-tab[data-pane="teacher"]');
+    const gTchPane = gate.querySelector("#haPane-teacher");
+    const gLoginTab = gate.querySelector('.ha-gate-tab[data-pane="login"]');
+    const gLoginPane = gate.querySelector("#haPane-login");
+
     if (tenantInfo && tenantInfo.tenantId && tenantInfo.tenantId !== "main") {
       const tTitle = tenantInfo.platformTitle || ("منصّة " + (tenantInfo.teacherName || "الأستاذ"));
       if (gTitle) gTitle.textContent = tTitle;
+      if (gBadge) gBadge.textContent = "بوابة الدخول المخصّصة للطلبة والزوّار";
+      if (gTchTab) {
+        const wasActive = gTchTab.classList.contains("active");
+        gTchTab.style.display = "none";
+        gTchTab.classList.remove("active");
+        if (wasActive && gLoginTab && gLoginPane) {
+          gate.querySelectorAll(".ha-gate-tab").forEach((b) => b.classList.toggle("active", b === gLoginTab));
+          gate.querySelectorAll(".ha-gate-pane").forEach((p) => p.classList.toggle("active", p === gLoginPane));
+        }
+      }
+      if (gTchPane) {
+        gTchPane.classList.remove("active");
+        gTchPane.style.display = "none";
+      }
+      if (gTabs) gTabs.style.gridTemplateColumns = "repeat(3, 1fr)";
       if (gAv) {
         if (tenantInfo.showAvatar !== false && tenantInfo.avatarUrl) {
           gAv.src = tenantInfo.avatarUrl;
@@ -1398,6 +1419,10 @@
       }
     } else {
       if (gTitle) gTitle.textContent = "مِنَصَّةُ الأستاذِ حسَّان الحموي";
+      if (gBadge) gBadge.textContent = "بوابة الدخول المخصّصة للطلبة والزوّار والأساتذة";
+      if (gTchTab) gTchTab.style.display = "";
+      if (gTchPane) gTchPane.style.display = "";
+      if (gTabs) gTabs.style.gridTemplateColumns = "repeat(4, 1fr)";
       if (gAv) {
         gAv.src = DEFAULT_BRANDING.avatar;
         gAv.alt = "الأستاذ حسّان الحموي";
@@ -1492,7 +1517,7 @@
       urlStr.includes("/api/push/");
     const isWorkerReq = urlStr.startsWith(WORKER_BASE) && !isPublicEndpoint;
 
-    if (urlStr.startsWith(WORKER_BASE)) {
+    if (urlStr.startsWith(WORKER_BASE) && isWorkerReq) {
       init = Object.assign({ cache: "no-store" }, init);
     }
 
@@ -2049,14 +2074,14 @@
   gate.innerHTML = `
     <div class="ha-gate-card">
       <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="ha-gate-avatar" ${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? 'style="display:none;"' : ""} />
-      <div class="ha-gate-badge">بوابة الدخول المخصّصة للطلبة والزوّار والأساتذة</div>
+      <div class="ha-gate-badge">${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? "بوابة الدخول المخصّصة للطلبة والزوّار" : "بوابة الدخول المخصّصة للطلبة والزوّار والأساتذة"}</div>
       <h2 class="ha-gate-title">مِنَصَّةُ الأستاذِ حسَّان الحموي</h2>
 
-      <div class="ha-gate-tabs">
+      <div class="ha-gate-tabs" ${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? 'style="grid-template-columns:repeat(3,1fr);"' : ""}>
         <button type="button" class="ha-gate-tab active" data-pane="login">🔑 دخول</button>
         <button type="button" class="ha-gate-tab" data-pane="visitor">✉️ زائر</button>
         <button type="button" class="ha-gate-tab" data-pane="subscribe">💳 اشتراك</button>
-        <button type="button" class="ha-gate-tab" data-pane="teacher">👨‍🏫 أستاذ</button>
+        <button type="button" class="ha-gate-tab" data-pane="teacher" ${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? 'style="display:none;"' : ""}>👨‍🏫 أستاذ</button>
       </div>
 
       <!-- 1. دخول بالكود -->
@@ -2596,8 +2621,7 @@
 
   async function refreshFreePricingData() {
     try {
-      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=main&t=${Date.now()}`, { cache: "no-store" });
-      const data = await res.json().catch(() => null);
+      const data = await getCachedPricing("main", false);
       if (data && data.ok) pricingData = Object.assign(pricingData, data);
     } catch (_) {}
   }
@@ -2688,7 +2712,7 @@
       });
 
       try {
-        const res = await origFetch(`${WORKER_BASE}/api/free-content?category=blind&t=${Date.now()}`, { cache: "no-store" });
+        const res = await origFetch(`${WORKER_BASE}/api/free-content?category=blind`);
         const data = await res.json().catch(() => null);
         const items = (data && data.ok && data.items) || [];
         const listBox = document.getElementById("haBlindReadyList");
@@ -2729,7 +2753,7 @@
       let relItems = [];
       try {
         const [res] = await Promise.all([
-          origFetch(`${WORKER_BASE}/api/free-content?category=religion&t=${Date.now()}`, { cache: "no-store" }),
+          origFetch(`${WORKER_BASE}/api/free-content?category=religion`),
           refreshFreePricingData()
         ]);
         const data = await res.json().catch(() => null);
@@ -2917,12 +2941,26 @@
     } catch (_) {}
   }
 
-  async function saveSubscriptionToServer(sub) {
+  async function saveSubscriptionToServer(sub, forceSync) {
     if (!sub) return false;
+    const code = getSavedCode();
+    const tidNow = (activeSession && activeSession.tenantId) || "main";
+    const sig = `${sub.endpoint}|${code}|${tidNow}`;
+    if (!forceSync) {
+      try {
+        const lastSig = localStorage.getItem("ha_push_sync_sig") || "";
+        const lastTs = Number(localStorage.getItem("ha_push_sync_ts") || 0);
+        if (lastSig === sig && (Date.now() - lastTs) < 86400000) {
+          isPushSubscribed = true;
+          sendTenantToSw(tidNow);
+          updatePushButtonsUI();
+          return true;
+        }
+      } catch (_) {}
+    }
     const j = typeof sub.toJSON === "function" ? sub.toJSON() : {};
     const keys = j.keys || {};
     const headers = { "Content-Type": "application/json" };
-    const code = getSavedCode();
     if (code) headers["X-Access-Code"] = code;
     headers["X-Device-Id"] = getDeviceId();
     const res = await origFetch(`${WORKER_BASE}/api/push/subscribe`, {
@@ -2938,7 +2976,12 @@
     const data = await res.json().catch(() => null);
     if (res.ok && data && data.ok) {
       isPushSubscribed = true;
-      sendTenantToSw(data.tenantId || (activeSession && activeSession.tenantId) || "main");
+      const finalTid = data.tenantId || (activeSession && activeSession.tenantId) || "main";
+      try {
+        localStorage.setItem("ha_push_sync_sig", `${sub.endpoint}|${code}|${finalTid}`);
+        localStorage.setItem("ha_push_sync_ts", String(Date.now()));
+      } catch (_) {}
+      sendTenantToSw(finalTid);
       updatePushButtonsUI();
       return true;
     }
@@ -3056,7 +3099,7 @@
         });
       }
 
-      const ok = await saveSubscriptionToServer(sub);
+      const ok = await saveSubscriptionToServer(sub, true);
       if (ok && showSuccessToast) {
         try {
           await reg.showNotification("تمّ تفعيل الإشعارات بنجاح ✅", {
@@ -3226,18 +3269,23 @@
   `;
 
   let cachedNotifications = [];
+  let lastNotifFetchTs = 0;
 
-  async function fetchNotificationsBadge(isBackgroundPoll) {
+  async function fetchNotificationsBadge(isBackgroundPoll, forceNow) {
     const code = getSavedCode();
     if (!code) return;
+    const now = Date.now();
+    if (!forceNow && lastNotifFetchTs && (now - lastNotifFetchTs) < 600000) return;
+    lastNotifFetchTs = now;
     try {
-      const res = await origFetch(`${WORKER_BASE}/api/notifications?t=${Date.now()}`, {
-        cache: "no-store",
+      const res = await origFetch(`${WORKER_BASE}/api/notifications`, {
         headers: { "X-Access-Code": code, "X-Device-Id": getDeviceId() }
       });
       if (!res.ok) return;
       const data = await res.json().catch(() => null);
       if (data && data.ok && Array.isArray(data.notifications)) {
+        window.haLastNotifPayload = data;
+        try { window.dispatchEvent(new CustomEvent("ha:notifications", { detail: data })); } catch (_) {}
         const prevTopId = cachedNotifications.length ? Number(cachedNotifications[0].id || 0) : 0;
         cachedNotifications = data.notifications;
         const lastSeenId = Number(localStorage.getItem("ha_last_notif_id") || 0);
@@ -3291,6 +3339,7 @@
   }
 
   function openNotifModal() {
+    if ((Date.now() - lastNotifFetchTs) > 60000) fetchNotificationsBadge(false, true);
     if (!notifModal.parentNode) document.body.appendChild(notifModal);
     notifModal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
@@ -3353,6 +3402,7 @@
   }
 
   async function loadStaffDashboard() {
+    if (typeof window.haClearPricingCache === "function") window.haClearPricingCache();
     const bodyEl = document.getElementById("haStaffBody");
     const tabsEl = document.getElementById("haStaffTabs");
     if (bodyEl) bodyEl.innerHTML = `<div style="text-align:center;padding:18px;color:#5F474C;">جارٍ تحميل لوحة التحكّم...</div>`;
@@ -6029,11 +6079,49 @@
     updatePaymentBox();
   }
 
+  const pricingInFlight = {};
+  async function getCachedPricing(tenantId, forceFresh) {
+    const tParam = String(tenantId || "main").trim() || "main";
+    const sKey = "ha_pricing_cache_" + tParam;
+    if (!forceFresh) {
+      try {
+        const raw = sessionStorage.getItem(sKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.data && (Date.now() - Number(parsed.ts || 0)) < 300000) {
+            return parsed.data;
+          }
+        }
+      } catch (_) {}
+      if (pricingInFlight[tParam]) return pricingInFlight[tParam];
+    }
+    const url = `${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(tParam)}${forceFresh ? "&fresh=1" : ""}`;
+    const p = origFetch(url, forceFresh ? { cache: "no-store" } : {})
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && data.ok) {
+          try { sessionStorage.setItem(sKey, JSON.stringify({ ts: Date.now(), data })); } catch (_) {}
+        }
+        return data;
+      })
+      .catch(() => null)
+      .finally(() => { delete pricingInFlight[tParam]; });
+    if (!forceFresh) pricingInFlight[tParam] = p;
+    return p;
+  }
+  window.haGetCachedPricing = getCachedPricing;
+  window.haClearPricingCache = function () {
+    try {
+      Object.keys(sessionStorage).forEach((k) => {
+        if (k.startsWith("ha_pricing_cache_")) sessionStorage.removeItem(k);
+      });
+    } catch (_) {}
+  };
+
   async function loadPricingForGate() {
     const tParam = URL_TENANT_PARAM || "main";
     try {
-      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(tParam)}&t=${Date.now()}`, { cache: "no-store" });
-      const data = await res.json();
+      const data = await getCachedPricing(tParam, false);
       if (data && data.ok) {
         pricingData = Object.assign(pricingData, data);
         if (data.apkUrl) currentApkUrl = data.apkUrl;
@@ -6114,13 +6202,11 @@
     if (staffBtn) staffBtn.addEventListener("click", openStaffModal);
 
     injectFreeNavButton(isHosted);
-    fetchNotificationsBadge(false);
+    fetchNotificationsBadge(false, true);
     if (!notifPollTimer) {
-      notifPollTimer = setInterval(() => {
-        if (activeSession && !document.hidden) fetchNotificationsBadge(true);
-      }, 60000);
+      notifPollTimer = true;
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && activeSession) fetchNotificationsBadge(true);
+        if (!document.hidden && activeSession) fetchNotificationsBadge(true, false);
       });
     }
 
@@ -6257,11 +6343,16 @@
         }
       }
     }
+    let teacherPlansLoaded = false;
+    function loadTeacherPlansLazy() {
+      if (teacherPlansLoaded) return;
+      teacherPlansLoaded = true;
+      origFetch(`${WORKER_BASE}/api/teacher/plans`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d && d.ok) { teacherPlansData = d; renderTeacherPlansAndPayment(); } else { teacherPlansLoaded = false; } })
+        .catch(() => { teacherPlansLoaded = false; });
+    }
     bindCountryFlagToggle("haTchCountry", "haTchFlag", renderTeacherPlansAndPayment);
-    origFetch(`${WORKER_BASE}/api/teacher/plans?t=${Date.now()}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => { if (d && d.ok) { teacherPlansData = d; renderTeacherPlansAndPayment(); } })
-      .catch(() => {});
 
     gate.querySelectorAll("[data-tmode]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -6337,6 +6428,7 @@
         const target = tabBtn.dataset.pane;
         gate.querySelectorAll(".ha-gate-tab").forEach((b) => b.classList.toggle("active", b === tabBtn));
         gate.querySelectorAll(".ha-gate-pane").forEach((p) => p.classList.toggle("active", p.id === `haPane-${target}`));
+        if (target === "teacher") loadTeacherPlansLazy();
       });
     });
 

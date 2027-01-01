@@ -1046,14 +1046,9 @@
     الدروس والتطبيقات والاختبارات والبحث متاحة مجانًا مبدئيًّا وبلا حدّ للاستخدام • تُضاف المقرّرات والمراحل تباعًا.
   </footer>
 
-  <!-- تحميل فهرس المنصّة وبوابة الحماية بدون تخزين مؤقّت -->
-  <script>
-    (function () {
-      var v = Date.now();
-      document.write('<script src="catalog.js?v=' + v + '"><\/script>');
-      document.write('<script src="auth.js?v=' + v + '"><\/script>');
-    })();
-  </script>
+  <!-- تحميل فهرس المنصّة وبوابة الحماية مع إصدار ثابت للاستفادة من كاش المتصفّح وتخفيف الضغط -->
+  <script src="catalog.js?v=20270101-11"></script>
+  <script src="auth.js?v=20270101-11"></script>
 
   <script>
     (function () {
@@ -1417,9 +1412,15 @@
         state.lastSyncedTenant = activeTid;
         if (activeTid !== "main") return;
         try {
-          const res = await fetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(activeTid)}&t=${Date.now()}`, { cache: "no-store" });
-          if (!res.ok) return;
-          const data = await res.json();
+          let data = null;
+          if (typeof window.haGetCachedPricing === "function") {
+            data = await window.haGetCachedPricing(activeTid, false);
+          } else {
+            const res = await fetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(activeTid)}`);
+            if (!res.ok) return;
+            data = await res.json();
+          }
+          if (!data || !data.ok) return;
           const serverCourses = Array.isArray(data.courses) ? data.courses : [];
           if (!serverCourses.length) return;
 
@@ -2213,13 +2214,21 @@
         loadCourseAttachments(baseCid, state.activeProfessorId || "");
       }
 
+      const profsClientCache = {};
       async function loadCourseProfessorsBar(baseCourseId) {
         const bar = document.getElementById("courseProfessorsBar");
         if (!bar || !baseCourseId || !WORKER_BASE) return;
         try {
-          const res = await fetch(`${WORKER_BASE}/api/course/professors?courseId=${encodeURIComponent(baseCourseId)}&t=${Date.now()}`, { cache: "no-store" });
-          const data = await res.json().catch(() => null);
-          const profs = (res.ok && data && data.ok && Array.isArray(data.professors)) ? data.professors : [];
+          let profs = [];
+          const cached = profsClientCache[baseCourseId];
+          if (!isStaffUser() && cached && (Date.now() - cached.ts) < 120000) {
+            profs = cached.data;
+          } else {
+            const res = await fetch(`${WORKER_BASE}/api/course/professors?courseId=${encodeURIComponent(baseCourseId)}`);
+            const data = await res.json().catch(() => null);
+            profs = (res.ok && data && data.ok && Array.isArray(data.professors)) ? data.professors : [];
+            profsClientCache[baseCourseId] = { ts: Date.now(), data: profs };
+          }
           state.activeCourseProfessors = profs;
           if (!profs.length) { bar.style.display = "none"; return; }
           bar.style.display = "block";
@@ -3306,6 +3315,6 @@
       else if (params.tab && ["stages", "lessons", "quizzes", "ai"].includes(params.tab)) switchTab(params.tab);
     })();
   </script>
-<script>document.write('<script src="features.js?v=' + Date.now() + '"><\/script>');</script>
+<script src="features.js?v=20270101-11"></script>
 </body>
 </html>
