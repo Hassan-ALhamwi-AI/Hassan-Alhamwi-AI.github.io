@@ -553,14 +553,41 @@
     `;
   }
 
+  function toggleMainPlatformSections(hide, tenant) {
+    document.querySelectorAll(".ha-main-hidden").forEach((el) => el.classList.remove("ha-main-hidden"));
+    if (!hide) return;
+
+    const mainEl = document.querySelector("main") || document.body;
+    Array.from(mainEl.children).forEach((el) => {
+      if (!el || el.id === "haHostedTenantBox") return;
+      const txt = el.textContent || "";
+      if (/المراحل المدرسي|الصفّ الأوّل|الصف الأول|اختر صفّك|اختر صفك|المرحلة الجامعي|النحو - المستوى/.test(txt)) {
+        el.classList.add("ha-main-hidden");
+      }
+    });
+
+    // إخفاء تبويب «المراحل» وتبويب «المساعد الذكي» إن لم يكن مشمولًا في باقة الأستاذ
+    document.querySelectorAll("nav button, .nav-tabs button, .tabs button, [role='tablist'] button, a").forEach((btn) => {
+      const t = (btn.textContent || "").trim();
+      if (t === "المراحل" || t === "المراحل الدراسيّة") {
+        btn.classList.add("ha-main-hidden");
+      }
+      if (tenant && !tenant.allowAi && /المساعد الذكي/.test(t)) {
+        btn.classList.add("ha-main-hidden");
+      }
+    });
+  }
+
   async function renderHostedTenantWorkspace(tenant) {
     let box = document.getElementById("haHostedTenantBox");
     if (!tenant || !tenant.tenantId || tenant.tenantId === "main") {
       if (box) box.remove();
       document.body.classList.remove("ha-hosted-mode");
+      toggleMainPlatformSections(false, null);
       return;
     }
     document.body.classList.add("ha-hosted-mode");
+    toggleMainPlatformSections(true, tenant);
     const mainEl = document.querySelector("main") || document.body;
     if (!box) {
       box = document.createElement("section");
@@ -1102,7 +1129,7 @@
     .ha-staff-btn-sm { padding: 5px 10px; border-radius: 8px; border: 1px solid #DFD0BD; background: #EDE2D3; color: #2A191D; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; margin: 2px; }
     .ha-staff-btn-sm.ok { background: #165E3B; color: #fff; border-color: #10472C; }
     .ha-staff-btn-sm.del { background: #FBEAEC; color: #8E1F32; border-color: #DE93A0; }
-    body.ha-hosted-mode .stages-section, body.ha-hosted-mode #stagesView, body.ha-hosted-mode [data-main-only] { display: none !important; }
+    body.ha-hosted-mode .stages-section, body.ha-hosted-mode #stagesView, body.ha-hosted-mode [data-main-only], body.ha-hosted-mode .ha-main-hidden { display: none !important; }
     .ha-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
     .ha-mode-btn { padding: 9px 6px; border-radius: 10px; border: 1.5px solid #DFD0BD; background: #FBF7F0; color: #4A1220; font-weight: 800; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
     .ha-mode-btn.active { background: #6B1D2F; color: #FFFDF9; border-color: #6B1D2F; }
@@ -1815,13 +1842,17 @@
       };
 
       drawRel("");
-      document.getElementById("haRelFilters").querySelectorAll("[data-relsub]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.getElementById("haRelFilters").querySelectorAll("[data-relsub]").forEach((x) => x.classList.remove("ok"));
-          btn.classList.add("ok");
-          drawRel(btn.getAttribute("data-relsub"));
+      const relFiltersEl = document.getElementById("haRelFilters");
+      if (relFiltersEl) {
+        relFiltersEl.querySelectorAll("[data-relsub]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rf = document.getElementById("haRelFilters");
+            if (rf) rf.querySelectorAll("[data-relsub]").forEach((x) => x.classList.remove("ok"));
+            btn.classList.add("ok");
+            drawRel(btn.getAttribute("data-relsub"));
+          });
         });
-      });
+      }
       return;
     }
 
