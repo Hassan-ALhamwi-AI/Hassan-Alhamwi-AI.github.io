@@ -3260,6 +3260,132 @@
       return;
     }
 
+    function openEditTeacherPlanModal(opts) {
+      const old = document.getElementById("haEditPlanModal");
+      if (old) old.remove();
+      const plans = d.teacherPlans || [];
+      const m = document.createElement("div");
+      m.id = "haEditPlanModal";
+      m.style.cssText = "position:fixed;inset:0;z-index:10085;background:rgba(24,14,17,0.72);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:'Tajawal',Tahoma,Arial,sans-serif;";
+      const planOptions = `<option value="">— اختر باقة جاهزة لتعبئة الحقول تلقائيًّا (أو عدّل يدويًّا أدناه) —</option>` +
+        plans.map((p) => `<option value="${escapeHtml(p.id)}" ${opts.selectedPlanId === p.id ? "selected" : ""}>${escapeHtml(p.title)} (${p.is_free ? "مجّانيّة" : `${fmtNum(p.price_syp)} ل.س / ${fmtNum(p.price_usd)} $`} • ${p.duration_days || 30} يومًا)</option>`).join("");
+
+      m.innerHTML = `
+        <div class="ha-diag-box" style="max-width:520px;">
+          <div class="ha-diag-head">
+            <h3>💼 تعديل باقة: ${escapeHtml(opts.teacherName || "")}</h3>
+            <button type="button" class="ha-diag-close" id="haEpClose">إغلاق ✕</button>
+          </div>
+          <div class="ha-field">
+            <label for="haEpPreset">اختيار من باقات الأساتذة الجاهزة</label>
+            <select id="haEpPreset" class="ha-select">${planOptions}</select>
+          </div>
+          <div class="ha-field">
+            <label for="haEpName">اسم الباقة</label>
+            <input id="haEpName" class="ha-gate-input" value="${escapeHtml(opts.planName || "")}" placeholder="مثال: باقة VIP / تفاعليّة / أساسيّة" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="ha-field">
+              <label for="haEpPrice">السعر</label>
+              <input id="haEpPrice" type="number" min="0" step="0.5" class="ha-gate-input" value="${Number(opts.totalPrice || 0)}" />
+            </div>
+            <div class="ha-field">
+              <label for="haEpCur">العملة</label>
+              <select id="haEpCur" class="ha-select">
+                <option value="ل.س" ${(opts.currency || "ل.س") === "ل.س" ? "selected" : ""}>ل.س</option>
+                <option value="$" ${opts.currency === "$" ? "selected" : ""}>$</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 10px;font-size:0.86rem;">
+            <label style="cursor:pointer;"><input type="checkbox" id="haEpDiag" ${opts.allowDiag ? "checked" : ""} /> 🧠 تفعيل المختبر التشخيصيّ</label>
+            <label style="cursor:pointer;"><input type="checkbox" id="haEpAi" ${opts.allowAi ? "checked" : ""} /> 🤖 تفعيل المساعد الذكيّ</label>
+          </div>
+          <div class="ha-field">
+            <label for="haEpQuota">رصيد أسئلة الذكاء الشهريّ للمنصّة</label>
+            <input id="haEpQuota" type="number" min="0" class="ha-gate-input" value="${Number(opts.aiMonthlyQuota || 0)}" />
+          </div>
+          <div class="ha-staff-card" style="background:#FFFBF4;margin-bottom:10px;">
+            <label style="font-size:0.84rem;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="haEpUpdExp" /> تحديث تاريخ انتهاء الاستضافة (من اليوم)
+            </label>
+            <div id="haEpDaysWrap" style="display:none;margin-top:8px;">
+              <label for="haEpDays" style="font-size:0.8rem;">المدّة الجديدة بالأيّام (0 = مفتوح بلا انتهاء):</label>
+              <input id="haEpDays" type="number" min="0" class="ha-gate-input" value="30" />
+            </div>
+          </div>
+          <button type="button" class="ha-gate-btn" id="haEpSaveBtn">💾 حفظ وتطبيق الباقة الجديدة</button>
+          <div id="haEpMsg" class="ha-gate-msg"></div>
+        </div>
+      `;
+
+      m.addEventListener("click", (e) => {
+        if (e.target === m || e.target.id === "haEpClose") m.remove();
+      });
+      document.body.appendChild(m);
+
+      const presetSel = document.getElementById("haEpPreset");
+      const updExpCb = document.getElementById("haEpUpdExp");
+      const daysWrap = document.getElementById("haEpDaysWrap");
+      updExpCb.addEventListener("change", () => {
+        daysWrap.style.display = updExpCb.checked ? "block" : "none";
+      });
+
+      presetSel.addEventListener("change", () => {
+        const picked = plans.find((x) => x.id === presetSel.value);
+        if (!picked) return;
+        const cur = document.getElementById("haEpCur").value;
+        document.getElementById("haEpName").value = picked.title || "";
+        document.getElementById("haEpPrice").value = picked.is_free ? 0 : (cur === "$" ? Number(picked.price_usd || 0) : Number(picked.price_syp || 0));
+        document.getElementById("haEpDiag").checked = picked.allow_diag === 1;
+        document.getElementById("haEpAi").checked = picked.allow_ai === 1;
+        document.getElementById("haEpQuota").value = picked.allow_ai === 1 ? Number(picked.ai_monthly_quota || 1000) : 0;
+        document.getElementById("haEpDays").value = Number(picked.duration_days || 30);
+      });
+
+      document.getElementById("haEpSaveBtn").addEventListener("click", async function () {
+        const btn = this;
+        const msg = document.getElementById("haEpMsg");
+        const planName = document.getElementById("haEpName").value.trim();
+        if (!planName) { msg.textContent = "يرجى كتابة اسم الباقة."; return; }
+        btn.disabled = true;
+        msg.className = "ha-gate-msg info";
+        msg.textContent = "جارٍ حفظ التعديلات...";
+        try {
+          const r = await fetch(`${WORKER_BASE}/api/staff/teacher/update-plan`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              appId: opts.appId || 0,
+              tenantId: opts.tenantId || "",
+              planId: presetSel.value || "",
+              planName,
+              totalPrice: Number(document.getElementById("haEpPrice").value || 0),
+              currency: document.getElementById("haEpCur").value,
+              allowDiag: document.getElementById("haEpDiag").checked,
+              allowAi: document.getElementById("haEpAi").checked,
+              aiMonthlyQuota: Number(document.getElementById("haEpQuota").value || 0),
+              updateExpiry: updExpCb.checked,
+              days: Number(document.getElementById("haEpDays").value || 0)
+            })
+          });
+          const out = await r.json().catch(() => null);
+          if (out && out.ok) {
+            m.remove();
+            loadStaffDashboard();
+          } else {
+            msg.className = "ha-gate-msg";
+            msg.textContent = (out && out.error) || "فشل حفظ الباقة.";
+          }
+        } catch (_) {
+          msg.className = "ha-gate-msg";
+          msg.textContent = "تعذّر الاتصال بالخادم.";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
     if (staffCurrentTab === "apps" && d.role === "super_admin") {
       bodyEl.innerHTML = (d.teacherApps || []).map((a) => `
         <div class="ha-staff-card">
@@ -3281,10 +3407,38 @@
             ${a.cv_pdf_base64 ? `<a href="${escapeHtml(a.cv_pdf_base64)}" download="${escapeHtml(a.cv_pdf_name || "cv.pdf")}" class="ha-staff-btn-sm" style="text-decoration:none;">📄 تحميل السيرة PDF</a>` : ""}
             ${a.payment_proof_base64 ? `<button type="button" class="ha-staff-btn-sm" data-view-proof="${a.id}">🧾 معاينة الوصل</button>` : ""}
             ${a.status === "pending" ? `<button type="button" class="ha-staff-btn-sm ok" data-app-act="approve" data-app-id="${a.id}" data-app-type="${escapeHtml(a.app_type || "hosted")}">اعتماد وتفعيل</button><button type="button" class="ha-staff-btn-sm" data-app-act="reject" data-app-id="${a.id}">رفض</button>` : ""}
+            ${a.app_type !== "join" ? `<button type="button" class="ha-staff-btn-sm ok" data-app-edit-plan="${a.id}">💼 تعديل الباقة</button>` : ""}
             <button type="button" class="ha-staff-btn-sm del" data-app-act="delete" data-app-id="${a.id}">حذف</button>
           </div>
         </div>
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد طلبات أساتذة حاليًّا.</div>`;
+
+      bodyEl.querySelectorAll("[data-app-edit-plan]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = Number(b.getAttribute("data-app-edit-plan"));
+          const appItem = (d.teacherApps || []).find((x) => x.id === id);
+          if (!appItem) return;
+          let linkedTenant = null;
+          if (appItem.generated_code) {
+            const cRow = (d.codes || []).find((c) => c.code === appItem.generated_code);
+            if (cRow && cRow.tenant_id && cRow.tenant_id !== "main") {
+              linkedTenant = (d.tenants || []).find((t) => t.tenant_id === cRow.tenant_id) || null;
+            }
+          }
+          openEditTeacherPlanModal({
+            appId: appItem.id,
+            tenantId: linkedTenant ? linkedTenant.tenant_id : "",
+            teacherName: appItem.full_name,
+            selectedPlanId: appItem.selected_plan_id || "",
+            planName: (linkedTenant && linkedTenant.plan_name) || appItem.plan_text || "باقة أساسيّة",
+            totalPrice: Number(appItem.total_price || 0),
+            currency: appItem.currency || "ل.س",
+            allowDiag: linkedTenant ? linkedTenant.allow_diag === 1 : false,
+            allowAi: linkedTenant ? linkedTenant.allow_ai === 1 : false,
+            aiMonthlyQuota: linkedTenant ? Number(linkedTenant.ai_monthly_quota || 0) : 0
+          });
+        });
+      });
 
       bodyEl.querySelectorAll("[data-view-proof]").forEach((b) => {
         b.addEventListener("click", () => {
@@ -3394,20 +3548,24 @@
       });
 
       bodyEl.querySelectorAll("[data-ten-quota]").forEach((b) => {
-        b.addEventListener("click", async () => {
+        b.addEventListener("click", () => {
           const tid = b.getAttribute("data-ten-quota");
           const t = (d.tenants || []).find((x) => x.tenant_id === tid);
           if (!t) return;
-          const allowDiag = confirm("هل تشمل هذه المنصّة المختبر التشخيصيّ؟");
-          const allowAi = confirm("هل تشمل هذه المنصّة المساعد الذكيّ؟");
-          const quota = allowAi ? Number(prompt("حدّد عدد أسئلة الذكاء الشهريّ المخصّص لهذه المنصّة:", String(t.ai_monthly_quota || 1000)) || 0) : 0;
-          const planName = prompt("اسم الباقة (مثال: عاديّة / مختبر / ذكاء محدود / VIP):", t.plan_name || "VIP") || t.plan_name;
-          await fetch(`${WORKER_BASE}/api/staff/tenants/quota`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ tenantId: tid, allowDiag, allowAi, aiMonthlyQuota: quota, planName })
+          const tCodeRow = (d.codes || []).find((c) => c.tenant_id === tid && c.role === "teacher");
+          const linkedApp = tCodeRow ? (d.teacherApps || []).find((x) => x.generated_code === tCodeRow.code) : null;
+          openEditTeacherPlanModal({
+            appId: linkedApp ? linkedApp.id : 0,
+            tenantId: tid,
+            teacherName: t.teacher_name || t.platform_title,
+            selectedPlanId: linkedApp ? (linkedApp.selected_plan_id || "") : "",
+            planName: t.plan_name || "أساسيّة",
+            totalPrice: linkedApp ? Number(linkedApp.total_price || 0) : 0,
+            currency: linkedApp ? (linkedApp.currency || "ل.س") : "ل.س",
+            allowDiag: t.allow_diag === 1,
+            allowAi: t.allow_ai === 1,
+            aiMonthlyQuota: Number(t.ai_monthly_quota || 0)
           });
-          loadStaffDashboard();
         });
       });
       bodyEl.querySelectorAll("[data-ten-delete]").forEach((b) => {
@@ -3443,13 +3601,17 @@
           <div style="font-size:0.78rem;color:#5F474C;margin:4px 0;">
             المدّة: ${p.duration_days} يوم • تشخيص: ${p.allow_diag ? "نعم" : "لا"} • ذكاء: ${p.allow_ai ? p.ai_monthly_quota : "لا"}
           </div>
-          <button type="button" class="ha-staff-btn-sm del" data-del-tplan="${escapeHtml(p.id)}">حذف الباقة</button>
+          <div>
+            <button type="button" class="ha-staff-btn-sm ok" data-edit-tplan="${escapeHtml(p.id)}">✏️ تعديل الباقة</button>
+            <button type="button" class="ha-staff-btn-sm del" data-del-tplan="${escapeHtml(p.id)}">حذف الباقة</button>
+          </div>
         </div>
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد باقات استضافة مضافة بعد.</div>`;
 
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
-          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ إضافة / تعديل باقة استضافة للأساتذة (قوالب سريعة للباقات الأربع)</div>
+          <div id="tpFormHeading" style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ إضافة / تعديل باقة استضافة للأساتذة (قوالب سريعة للباقات الأربع)</div>
+          <input type="hidden" id="tpEditId" value="" />
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
             <button type="button" class="ha-staff-btn-sm" data-plan-preset="basic">1️⃣ باقة عاديّة (بدون مختبر/مساعد)</button>
             <button type="button" class="ha-staff-btn-sm" data-plan-preset="diag">2️⃣ باقة مع مختبر تشخيصيّ</button>
@@ -3468,7 +3630,10 @@
             <label><input type="checkbox" id="tpFree" /> 🎁 باقة مجّانيّة</label>
           </div>
           <div class="ha-field"><label>رصيد أسئلة الذكاء شهريًّا</label><input id="tpQuota" type="number" class="ha-gate-input" value="1000" min="0" /></div>
-          <button type="button" class="ha-gate-btn" id="tpSaveBtn">حفظ الباقة</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="ha-gate-btn" id="tpSaveBtn" style="flex:1;">حفظ الباقة</button>
+            <button type="button" class="ha-staff-btn-sm" id="tpCancelEditBtn" style="display:none;">إلغاء التعديل</button>
+          </div>
         </div>
         ${pList}
       `;
@@ -3499,6 +3664,43 @@
           }
         });
       });
+      const resetPlanForm = () => {
+        document.getElementById("tpEditId").value = "";
+        document.getElementById("tpFormHeading").textContent = "+ إضافة / تعديل باقة استضافة للأساتذة (قوالب سريعة للباقات الأربع)";
+        document.getElementById("tpSaveBtn").textContent = "حفظ الباقة";
+        document.getElementById("tpCancelEditBtn").style.display = "none";
+        document.getElementById("tpTitle").value = "";
+        document.getElementById("tpSyp").value = 0;
+        document.getElementById("tpUsd").value = 0;
+        document.getElementById("tpDays").value = 30;
+        document.getElementById("tpDiag").checked = false;
+        document.getElementById("tpAi").checked = false;
+        document.getElementById("tpFree").checked = false;
+        document.getElementById("tpQuota").value = 1000;
+      };
+      document.getElementById("tpCancelEditBtn").addEventListener("click", resetPlanForm);
+
+      bodyEl.querySelectorAll("[data-edit-tplan]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const pid = b.getAttribute("data-edit-tplan");
+          const p = (d.teacherPlans || []).find((x) => x.id === pid);
+          if (!p) return;
+          document.getElementById("tpEditId").value = p.id;
+          document.getElementById("tpFormHeading").textContent = "✏️ تعديل الباقة: " + p.title;
+          document.getElementById("tpSaveBtn").textContent = "💾 حفظ التعديلات على الباقة";
+          document.getElementById("tpCancelEditBtn").style.display = "inline-block";
+          document.getElementById("tpTitle").value = p.title || "";
+          document.getElementById("tpSyp").value = Number(p.price_syp || 0);
+          document.getElementById("tpUsd").value = Number(p.price_usd || 0);
+          document.getElementById("tpDays").value = Number(p.duration_days || 30);
+          document.getElementById("tpDiag").checked = p.allow_diag === 1;
+          document.getElementById("tpAi").checked = p.allow_ai === 1;
+          document.getElementById("tpFree").checked = p.is_free === 1;
+          document.getElementById("tpQuota").value = Number(p.ai_monthly_quota || 0);
+          document.getElementById("tpTitle").focus();
+        });
+      });
+
       document.getElementById("tpSaveBtn").addEventListener("click", async () => {
         const title = document.getElementById("tpTitle").value.trim();
         if (!title) { alert("أدخل اسم الباقة أوّلًا."); return; }
@@ -3506,6 +3708,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            id: document.getElementById("tpEditId").value.trim(),
             title,
             priceSyp: Number(document.getElementById("tpSyp").value || 0),
             priceUsd: Number(document.getElementById("tpUsd").value || 0),
