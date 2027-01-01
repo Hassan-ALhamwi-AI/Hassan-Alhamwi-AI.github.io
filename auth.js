@@ -23,6 +23,8 @@
   let activeSession = null;
   let lastLoggedCourse = "";
   let currentApkUrl = "https://hassan-alhamwi-ai-github-io.hassan23121998.workers.dev/HassanPlatform.apk";
+  let iosAppEnabled = true;
+  let iosAppUrl = "";
   const URL_TENANT_PARAM = (function () {
     try { return (new URLSearchParams(window.location.search).get("tenant") || "").trim(); } catch (_) { return ""; }
   })();
@@ -32,7 +34,15 @@
     const ua = String(navigator.userAgent || "");
     return /HassanPlatformApp|; wv\)/i.test(ua) || typeof window.AndroidApp !== "undefined";
   }
+  function isIOSDevice() {
+    const ua = String(navigator.userAgent || "");
+    return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function isAndroidDevice() {
+    return /Android/i.test(String(navigator.userAgent || ""));
+  }
   window.haGetApkUrl = function () { return currentApkUrl; };
+  window.haGetIosSettings = function () { return { enabled: iosAppEnabled, url: iosAppUrl }; };
 
   const THEME_PRESETS = [
     { name: "العنّابي والذهبيّ (الافتراضيّ)", p: "#6B1D2F", s: "#B8862D" },
@@ -541,11 +551,51 @@
   document.addEventListener("dragstart", function (e) {
     e.preventDefault();
   });
+  let lastCaptureLogTs = 0;
+  function logCaptureAttempt(reason) {
+    if (isStaffSession() || !activeSession) return;
+    const now = Date.now();
+    try {
+      document.body.style.transition = "filter 0.15s";
+      document.body.style.filter = "blur(14px)";
+      setTimeout(() => { document.body.style.filter = ""; }, 1600);
+    } catch (_) {}
+    if (now - lastCaptureLogTs < 5000) return;
+    lastCaptureLogTs = now;
+    const cid = extractCourseFromUrl(window.location.hash) || "الواجهة الرئيسيّة";
+    const devLabel = isIOSDevice() ? "iPhone/iOS" : (isAndroidDevice() ? "Android" : "متصفّح حاسوب");
+    const detail = `${reason} | الجهاز: ${devLabel} | الصفحة: ${cid}`;
+    try {
+      origFetch(`${WORKER_BASE}/api/log`, {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Access-Code": getSavedCode(),
+          "X-Device-Id": getDeviceId(),
+        },
+        body: JSON.stringify({ eventType: "capture_attempt", detail }),
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   document.addEventListener("keydown", function (e) {
+    if (isStaffSession()) return;
     const k = String(e.key || "").toLowerCase();
     const ctrl = e.ctrlKey || e.metaKey;
+    if (k === "printscreen" || e.keyCode === 44) {
+      e.preventDefault();
+      logCaptureAttempt("مفتاح تصوير الشاشة (PrintScreen)");
+      return;
+    }
+    if ((e.metaKey && e.shiftKey && ["3", "4", "5", "s"].includes(k)) || (e.ctrlKey && e.shiftKey && k === "s")) {
+      e.preventDefault();
+      logCaptureAttempt("اختصار تصوير شاشة (" + e.key + ")");
+      return;
+    }
     if (ctrl && ["p", "s", "u"].includes(k)) {
       e.preventDefault();
+      if (k === "p") logCaptureAttempt("محاولة طباعة/حفظ PDF (Ctrl+P)");
       return;
     }
     if (ctrl && ["c", "x", "a"].includes(k) && !isEditableTarget(e.target)) {
@@ -554,7 +604,18 @@
     }
     if (e.key === "F12" || (ctrl && e.shiftKey && ["i", "j", "c"].includes(k))) {
       e.preventDefault();
+      logCaptureAttempt("محاولة فتح أدوات المطوّر (DevTools)");
     }
+  });
+  document.addEventListener("keyup", function (e) {
+    if (isStaffSession()) return;
+    if (String(e.key || "").toLowerCase() === "printscreen" || e.keyCode === 44) {
+      logCaptureAttempt("مفتاح تصوير الشاشة (PrintScreen)");
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(""); } catch (_) {}
+    }
+  });
+  window.addEventListener("beforeprint", function () {
+    if (!isStaffSession()) logCaptureAttempt("محاولة طباعة الصفحة (beforeprint)");
   });
   // =====================================================================
   // تبديل الهويّة التلقائيّ للمستأجر (الأستاذ المستضاف) واستعادتها
@@ -606,23 +667,24 @@
 
   function toggleMainPlatformSections(hide, tenant) {
     document.querySelectorAll(".ha-main-hidden").forEach((el) => el.classList.remove("ha-main-hidden"));
-    if (!hide) return;
+    const stagesTabBtn = document.querySelector('.tab-btn[data-tab="stages"]');
+    if (!hide) {
+      if (stagesTabBtn) stagesTabBtn.textContent = "المراحل";
+      return;
+    }
 
-    const mainEl = document.querySelector("main") || document.body;
-    Array.from(mainEl.children).forEach((el) => {
-      if (!el || el.id === "haHostedTenantBox") return;
-      const txt = el.textContent || "";
-      if (/المراحل المدرسي|الصفّ الأوّل|الصف الأول|اختر صفّك|اختر صفك|المرحلة الجامعي|النحو - المستوى/.test(txt)) {
-        el.classList.add("ha-main-hidden");
-      }
-    });
+    const schoolHost = document.getElementById("schoolStagesHost");
+    const stagesGrid = document.getElementById("stagesGrid");
+    const portalHero = document.getElementById("portalHero");
+    if (schoolHost) schoolHost.classList.add("ha-main-hidden");
+    if (stagesGrid) stagesGrid.classList.add("ha-main-hidden");
+    if (portalHero) portalHero.classList.add("ha-main-hidden");
 
-    // إخفاء تبويب «المراحل» وتبويب «المساعد الذكي» إن لم يكن مشمولًا في باقة الأستاذ
-    document.querySelectorAll("nav button, .nav-tabs button, .tabs button, [role='tablist'] button, a").forEach((btn) => {
+    if (stagesTabBtn) stagesTabBtn.textContent = "🏫 مقرّراتي";
+
+    // إخفاء تبويب «المساعد الذكي» فقط إن لم يكن مشمولًا في باقة الأستاذ
+    document.querySelectorAll("nav button, .nav-tabs button, .tabs button, [role='tablist'] button").forEach((btn) => {
       const t = (btn.textContent || "").trim();
-      if (t === "المراحل" || t === "المراحل الدراسيّة") {
-        btn.classList.add("ha-main-hidden");
-      }
       if (tenant && !tenant.allowAi && /المساعد الذكي/.test(t)) {
         btn.classList.add("ha-main-hidden");
       }
@@ -639,13 +701,13 @@
     }
     document.body.classList.add("ha-hosted-mode");
     toggleMainPlatformSections(true, tenant);
-    const mainEl = document.querySelector("main") || document.body;
+    const stagesPanel = document.getElementById("tab-stages") || document.querySelector("main") || document.body;
     if (!box) {
       box = document.createElement("section");
       box.id = "haHostedTenantBox";
-      box.style.cssText = "max-width:1020px;margin:18px auto;padding:18px;background:#FFFDF9;border:2px solid " + escapeHtml(tenant.secondaryColor || "#B8862D") + ";border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.08);direction:rtl;";
-      if (mainEl.firstChild) mainEl.insertBefore(box, mainEl.firstChild);
-      else mainEl.appendChild(box);
+      box.style.cssText = "max-width:1020px;margin:0 auto 18px;padding:18px;background:#FFFDF9;border:2px solid " + escapeHtml(tenant.secondaryColor || "#B8862D") + ";border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.08);direction:rtl;";
+      if (stagesPanel.firstChild) stagesPanel.insertBefore(box, stagesPanel.firstChild);
+      else stagesPanel.appendChild(box);
     }
     box.innerHTML = `<div style="text-align:center;color:#5F474C;padding:12px;">جارٍ تحميل مقرّرات منصّة ${escapeHtml(tenant.teacherName || "الأستاذ")}...</div>`;
     try {
@@ -1466,6 +1528,12 @@
           <!-- قسم الباقة والدفع (يظهر للأستاذ المستضاف فقط) -->
           <div id="haTchHostedBlock">
             <div class="ha-field">
+              <label>قوالب الموادّ التي تريد تجهيزها في منصّتك المستقلّة (اختياريّ):</label>
+              <div class="ha-chip-wrap" id="haTchSubjectsBox">
+                ${KNOWN_COURSE_CATALOG.slice(0, 18).map((c) => `<label class="ha-chip"><input type="checkbox" class="ha-tch-subj-cb" value="${escapeHtml(c.id)}" /><span>${escapeHtml(c.label.replace(/\s*\([^)]+\)$/, ""))}</span></label>`).join("")}
+              </div>
+            </div>
+            <div class="ha-field">
               <label for="haTchPlanSelect">الباقة المفضّلة (مُحدّدة من الإدارة)</label>
               <select id="haTchPlanSelect" class="ha-select">
                 <option value="">جارٍ تحميل باقات الاستضافة...</option>
@@ -2083,12 +2151,19 @@
       }
       if (freeBundles.length) {
         html += `<div style="font-weight:800;color:#6B1D2F;margin:10px 0 6px;">🎁 الباقات المجّانيّة للزوّار</div>`;
-        html += freeBundles.map((b) => `
+        html += freeBundles.map((b) => {
+          const ids = String(b.course_ids || "").split(",").map((s) => s.trim()).filter(Boolean);
+          const btns = ids.map((cid) => {
+            const match = (pricingData.courses || []).find((c) => c.course_id === cid);
+            const lbl = match ? getArabicCourseTitle(match) : (COURSE_ARABIC_TITLES[cid] || cid);
+            return `<button type="button" class="ha-staff-btn-sm ok" data-open-free-course="${escapeHtml(cid)}">📖 ${escapeHtml(lbl)}</button>`;
+          }).join("");
+          return `
           <div class="ha-staff-card">
-            <strong>${escapeHtml(b.title)}</strong>
-            <div style="font-size:0.8rem;color:#5F474C;">المقرّرات: ${escapeHtml(b.course_ids)}</div>
-          </div>
-        `).join("");
+            <strong>🎁 ${escapeHtml(b.title)}</strong>
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">${btns || "<span style='font-size:0.8rem;color:#5F474C;'>لا توجد مقرّرات محدّدة</span>"}</div>
+          </div>`;
+        }).join("");
       }
       body.innerHTML = html || `<div style="text-align:center;color:#5F474C;padding:18px;">لا توجد مقرّرات مجّانيّة محدّدة حاليًّا (تأكّد من تعيين صلاحيّة المقرّر إلى «مجانيّ لجميع الزوّار» من لوحة الإدارة).</div>`;
       body.querySelectorAll("[data-open-free-course]").forEach((b) => {
@@ -2117,7 +2192,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.id = "haInjectedFreeNavBtn";
-      btn.className = refBtn.className.replace(/active/g, "").trim();
+      btn.className = refBtn.className.replace(/\bactive\b/g, "").trim();
       btn.textContent = "🎁 مجّانيّ للزوّار";
       btn.addEventListener("click", (e) => {
         e.preventDefault();
@@ -2217,14 +2292,39 @@
     const gateInstallBtn = document.getElementById("haGateInstallBtn");
     const barInstallBtn = document.getElementById("haInstallAppBtn");
 
-    const canInstall = !isProtectedAndroidApp() && !!currentApkUrl;
+    const onIos = isIOSDevice();
+    const onAndroid = isAndroidDevice();
+    let showInstall = false;
+    let btnLabelGate = "📲 تثبيت التطبيق على الهاتف";
+    let btnLabelBar = "📲 تثبيت التطبيق";
+
+    if (onIos) {
+      if (iosAppEnabled && !isStandaloneApp()) {
+        showInstall = true;
+        btnLabelGate = "🍎 تحميل تطبيق الآيفون (iOS)";
+        btnLabelBar = "🍎 تطبيق الآيفون (iOS)";
+      }
+    } else if (onAndroid) {
+      if (!isProtectedAndroidApp() && (!!currentApkUrl || !!deferredInstallPrompt)) {
+        showInstall = true;
+        btnLabelGate = currentApkUrl ? "📲 تحميل تطبيق الأندرويد (APK)" : "📲 تثبيت التطبيق";
+        btnLabelBar = currentApkUrl ? "📲 تحميل التطبيق (APK)" : "📲 تثبيت التطبيق";
+      }
+    } else {
+      if (!isStandaloneApp() && (!!deferredInstallPrompt || !!currentApkUrl)) {
+        showInstall = true;
+        btnLabelGate = deferredInstallPrompt ? "📲 تثبيت التطبيق على جهازك" : "📲 تحميل التطبيق (APK)";
+        btnLabelBar = deferredInstallPrompt ? "📲 تثبيت التطبيق" : "📲 تحميل التطبيق (APK)";
+      }
+    }
+
     if (gateInstallBtn) {
-      gateInstallBtn.style.display = canInstall ? "inline-flex" : "none";
-      gateInstallBtn.textContent = "📲 تحميل التطبيق الأساسيّ (APK)";
+      gateInstallBtn.style.display = showInstall ? "inline-flex" : "none";
+      gateInstallBtn.textContent = btnLabelGate;
     }
     if (barInstallBtn) {
-      barInstallBtn.style.display = canInstall ? "inline-flex" : "none";
-      barInstallBtn.textContent = "📲 تحميل التطبيق (APK)";
+      barInstallBtn.style.display = showInstall ? "inline-flex" : "none";
+      barInstallBtn.textContent = btnLabelBar;
     }
 
     if (gatePushBtn) {
@@ -2317,7 +2417,65 @@
     } catch (_) {}
   }
 
+  function showIosInstallGuideModal(profileDownloadUrl) {
+    const old = document.getElementById("haIosGuideModal");
+    if (old) old.remove();
+    const m = document.createElement("div");
+    m.id = "haIosGuideModal";
+    m.style.cssText = "position:fixed;inset:0;z-index:10080;background:rgba(24,14,17,0.75);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:'Tajawal',Tahoma,Arial,sans-serif;";
+    m.innerHTML = `
+      <div class="ha-diag-box" style="max-width:480px;">
+        <div class="ha-diag-head">
+          <h3>🍎 تثبيت تطبيق الآيفون (iOS)</h3>
+          <button type="button" class="ha-diag-close" id="haIosGuideClose">إغلاق ✕</button>
+        </div>
+        <p style="font-size:0.88rem;color:#4A1220;margin-bottom:10px;line-height:1.7;">
+          يمكنك تثبيت المنصّة كتطبيق كامل الشاشة على جهازك الآيفون بإحدى الطريقتَين:
+        </p>
+        <div class="ha-staff-card">
+          <strong>الطريقة الأولى (الأسرع — ملفّ التثبيت التلقائيّ):</strong>
+          <ol style="margin:6px 0 8px;padding-right:18px;font-size:0.84rem;line-height:1.75;color:#2A191D;">
+            <li>اضغط الزرّ أدناه واختر <strong>«السماح / Allow»</strong> لتنزيل ملفّ التطبيق.</li>
+            <li>افتح <strong>الإعدادات (Settings)</strong> في الآيفون ← ستجد خيار <strong>«تمّ تنزيل ملفّ التعريف»</strong> في الأعلى.</li>
+            <li>اضغط <strong>«تثبيت / Install»</strong> وسيظهر تطبيق المنصّة على شاشتك الرئيسيّة فورًا.</li>
+          </ol>
+          <a href="${escapeHtml(profileDownloadUrl)}" class="ha-gate-btn" style="margin-top:4px;">⬇️ تنزيل ملفّ تطبيق الآيفون الآن</a>
+        </div>
+        <div class="ha-staff-card" style="margin-bottom:0;">
+          <strong>الطريقة الثانية (من متصفّح Safari مباشرةً):</strong>
+          <div style="font-size:0.84rem;line-height:1.75;color:#2A191D;margin-top:4px;">
+            اضغط أيقونة <strong>المشاركة ⬆️</strong> أسفل Safari ← اختر <strong>«إضافة إلى الشاشة الرئيسيّة / Add to Home Screen»</strong> ← اضغط <strong>إضافة</strong>.
+          </div>
+        </div>
+      </div>
+    `;
+    m.addEventListener("click", (e) => {
+      if (e.target === m || e.target.id === "haIosGuideClose") m.remove();
+    });
+    document.body.appendChild(m);
+  }
+
   async function triggerAppInstall() {
+    if (isIOSDevice()) {
+      if (!iosAppEnabled) { alert("تحميل تطبيق الآيفون غير مفعّل حاليًّا من الإدارة."); return; }
+      const tid = (activeSession && activeSession.tenantId && activeSession.tenantId !== "main") ? activeSession.tenantId : URL_TENANT_PARAM;
+      const url = iosAppUrl || (`${WORKER_BASE}/api/ios/profile` + (tid ? `?tenant=${encodeURIComponent(tid)}` : ""));
+      if (iosAppUrl) {
+        window.open(iosAppUrl, "_blank", "noopener");
+      } else {
+        showIosInstallGuideModal(url);
+      }
+      return;
+    }
+    if (!isAndroidDevice() && deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        updatePushButtonsUI();
+        return;
+      } catch (_) {}
+    }
     if (currentApkUrl) {
       const aEl = document.createElement("a");
       aEl.href = currentApkUrl;
@@ -2327,6 +2485,13 @@
       document.body.appendChild(aEl);
       aEl.click();
       aEl.remove();
+    } else if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        updatePushButtonsUI();
+      } catch (_) {}
     } else {
       alert("رابط التطبيق غير مضبوط بعد من لوحة الإدارة.");
     }
@@ -2386,8 +2551,14 @@
   let cachedNotifications = [];
 
   async function fetchNotificationsBadge(isBackgroundPoll) {
+    const code = getSavedCode();
+    if (!code) return;
     try {
-      const res = await fetch(`${WORKER_BASE}/api/notifications?t=${Date.now()}`);
+      const res = await origFetch(`${WORKER_BASE}/api/notifications?t=${Date.now()}`, {
+        cache: "no-store",
+        headers: { "X-Access-Code": code, "X-Device-Id": getDeviceId() }
+      });
+      if (!res.ok) return;
       const data = await res.json().catch(() => null);
       if (data && data.ok && Array.isArray(data.notifications)) {
         const prevTopId = cachedNotifications.length ? Number(cachedNotifications[0].id || 0) : 0;
@@ -2524,6 +2695,9 @@
         { id: "courses", label: "📘 المقرّرات" },
         { id: "notifs", label: "📢 الإشعارات" }
       ];
+      if (data.role === "super_admin" || (data.tenantId && data.tenantId !== "main")) {
+        tabs.push({ id: "subreqs", label: `💳 طلبات الطلّاب (${(data.subRequests || []).filter((r) => r.status === "pending").length})` });
+      }
       if (data.tenantId && data.tenantId !== "main") {
         tabs.push({ id: "profile", label: "🎨 هويّة منصّتي" });
       }
@@ -2531,7 +2705,7 @@
         tabs.push({ id: "apps", label: `📋 طلبات الأساتذة (${(data.teacherApps || []).length})` });
         tabs.push({ id: "tenants", label: `🏫 المنصّات (${(data.tenants || []).length})` });
         tabs.push({ id: "plans", label: "💼 باقات الأساتذة" });
-        tabs.push({ id: "theme", label: "🎨 ألوان المنصّة وAPK" });
+        tabs.push({ id: "theme", label: "🎨 ألوان المنصّة والتطبيقات" });
         tabs.push({ id: "free", label: "🎁 المجّانيّ والدينيّ" });
       }
 
@@ -3012,6 +3186,15 @@
             ${t.shamcash_image ? `<img src="${escapeHtml(t.shamcash_image)}" style="max-width:130px;border-radius:8px;margin-top:6px;border:1px solid #DFD0BD;" />` : ""}
           </div>
           <div class="ha-field">
+            <label>قوالب الموادّ المعروضة في منصّتك المستقلّة:</label>
+            <div class="ha-chip-wrap" id="stfProfSubjectsBox">
+              ${KNOWN_COURSE_CATALOG.slice(0, 18).map((c) => {
+                const curList = String(t.selected_subjects || "").split(",").map((x) => x.trim());
+                return `<label class="ha-chip"><input type="checkbox" class="stf-prof-subj-cb" value="${escapeHtml(c.id)}" ${curList.includes(c.id) ? "checked" : ""} /><span>${escapeHtml(c.label.replace(/\s*\([^)]+\)$/, ""))}</span></label>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="ha-field">
             <label>رابط منصّتك المخصّص لطلّابك (يفتح واجهتك وموادّك حصرًا)</label>
             <div style="display:flex;gap:6px;">
               <input class="ha-gate-input" dir="ltr" readonly value="${escapeHtml(window.location.origin + "/?tenant=" + t.tenant_id)}" />
@@ -3066,7 +3249,8 @@
             secondaryColor: document.getElementById("stfProfSColor").value,
             whatsapp: document.getElementById("stfProfWa").value.trim(),
             shamcashNote: document.getElementById("stfProfNote").value.trim(),
-            shamcashImage: uploadedShamcash
+            shamcashImage: uploadedShamcash,
+            selectedSubjects: Array.from(bodyEl.querySelectorAll(".stf-prof-subj-cb:checked")).map((x) => x.value).join(",")
           })
         });
         const out = await res.json().catch(() => null);
@@ -3349,10 +3533,54 @@
       return;
     }
 
+    if (staffCurrentTab === "subreqs") {
+      const sReqs = d.subRequests || [];
+      bodyEl.innerHTML = sReqs.map((r) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <strong>👤 ${escapeHtml(r.student_name)}</strong>
+            <span class="${r.status === "approved" ? "ha-free-tag" : (r.status === "rejected" ? "ha-price-tag" : "ha-soon-tag")}">${r.status === "approved" ? "مفعّل" : (r.status === "rejected" ? "مرفوض" : "قيد المراجعة")}</span>
+          </div>
+          <div style="font-size:0.8rem;color:#5F474C;margin:4px 0;">
+            الهاتف: <span dir="ltr">${escapeHtml(r.phone)}</span> ${r.email ? `• البريد: <span dir="ltr">${escapeHtml(r.email)}</span>` : ""}
+            <br>المقرّرات: ${escapeHtml(r.course_ids)} • المدّة: ${r.duration_days || 30} يوم • المبلغ: ${fmtNum(r.total_price || 0)} ${escapeHtml(r.currency || "ل.س")}
+            ${r.shamcash_ref ? `<br>رقم الإشعار: ${escapeHtml(r.shamcash_ref)}` : ""}
+            ${r.generated_code ? `<br>الكود المفعّل: <strong>${escapeHtml(r.generated_code)}</strong>` : ""}
+          </div>
+          <div>
+            ${r.status === "pending" ? `<button type="button" class="ha-staff-btn-sm ok" data-sreq-act="approve" data-sreq-id="${r.id}" data-sreq-days="${r.duration_days || 30}">اعتماد وتوليد كود</button><button type="button" class="ha-staff-btn-sm" data-sreq-act="reject" data-sreq-id="${r.id}">رفض</button>` : ""}
+            <button type="button" class="ha-staff-btn-sm del" data-sreq-act="delete" data-sreq-id="${r.id}">حذف</button>
+          </div>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;padding:14px;">لا توجد طلبات اشتراك طلّاب حاليًّا.</div>`;
+
+      bodyEl.querySelectorAll("[data-sreq-act]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const act = b.getAttribute("data-sreq-act");
+          const id = Number(b.getAttribute("data-sreq-id"));
+          const payload = { id, action: act };
+          if (act === "approve") {
+            payload.days = Number(prompt("مدّة الاشتراك بالأيّام (0=مفتوح):", b.getAttribute("data-sreq-days") || "30") || 30);
+            payload.maxDevices = Number(prompt("الحدّ الأقصى للأجهزة:", "2") || 2);
+          } else if (!confirm("تأكيد الإجراء؟")) return;
+          const res = await fetch(`${WORKER_BASE}/api/staff/requests/action`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const out = await res.json().catch(() => null);
+          if (out && out.ok) {
+            if (out.code) alert("تمّ تفعيل الطالب وإرسال الكود! الكود: " + out.code);
+            loadStaffDashboard();
+          } else alert((out && out.error) || "فشل تنفيذ الإجراء.");
+        });
+      });
+      return;
+    }
+
     if (staffCurrentTab === "theme" && d.role === "super_admin") {
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
-          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">🎨 تغيير ألوان المنصّة بالكامل بكبسة زرّ (الرأس والتذييل والبطاقات والأزرار)</div>
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">🎨 تغيير ألوان المنصّة وتطبيقات الأندرويد والآيفون (iOS)</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
             ${THEME_PRESETS.map((pr) => `<button type="button" class="ha-staff-btn-sm" data-main-preset-p="${pr.p}" data-main-preset-s="${pr.s}" style="border-right:6px solid ${pr.p};">${escapeHtml(pr.name)}</button>`).join("")}
           </div>
@@ -3361,10 +3589,24 @@
             <div class="ha-field"><label>اللون الثانويّ (الذهبيّ/الإطارات)</label><input id="mainThemeS" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(d.themeSecondary || "#B8862D")}" /></div>
           </div>
           <div class="ha-field">
-            <label>📲 رابط تحميل التطبيق الأساسيّ (APK) للطلّاب</label>
+            <label>📲 رابط تحميل تطبيق الأندرويد (APK) للطلّاب</label>
             <input id="mainApkUrlInp" class="ha-gate-input" dir="ltr" value="${escapeHtml(d.apkUrl || currentApkUrl)}" placeholder="https://.../HassanPlatform.apk" />
           </div>
-          <button type="button" class="ha-gate-btn" id="saveMainThemeBtn">💾 حفظ وتطبيق الألوان ورابط التطبيق فورًا</button>
+          <div class="ha-staff-card" style="background:#FFFBF4;border:1.5px solid #B8862D;">
+            <div style="font-weight:800;color:#4A1220;margin-bottom:6px;">🍎 تطبيق أجهزة الآيفون (iOS)</div>
+            <div class="ha-field">
+              <label style="cursor:pointer;">
+                <input type="checkbox" id="mainIosEnabledCb" ${d.iosAppEnabled !== false ? "checked" : ""} />
+                <strong> تفعيل زرّ تحميل تطبيق الآيفون للطلّاب والزوّار</strong> (يمكنك إلغاؤه وتفعيله متى شئت)
+              </label>
+            </div>
+            <div class="ha-field">
+              <label>رابط تطبيق آيفون مخصّص (اختياريّ — اتركه فارغًا لإنشاء ملفّ iOS WebClip تلقائيًّا)</label>
+              <input id="mainIosUrlInp" class="ha-gate-input" dir="ltr" value="${escapeHtml(d.iosAppUrl || "")}" placeholder="اتركه فارغًا للتوليد التلقائيّ (.mobileconfig)" />
+            </div>
+            <button type="button" class="ha-staff-btn-sm ok" id="stfCreateIosAppBtn">🍎 إنشاء وتحميل ملفّ تطبيق الآيفون الآن (.mobileconfig)</button>
+          </div>
+          <button type="button" class="ha-gate-btn" id="saveMainThemeBtn">💾 حفظ وتطبيق الألوان وإعدادات التطبيقات فورًا</button>
           <div id="mainThemeMsg" class="ha-gate-msg"></div>
         </div>
       `;
@@ -3377,23 +3619,31 @@
           applyTenantThemeColors(p, s);
         });
       });
+      document.getElementById("stfCreateIosAppBtn").addEventListener("click", () => {
+        const customU = document.getElementById("mainIosUrlInp").value.trim();
+        window.open(customU || `${WORKER_BASE}/api/ios/profile`, "_blank");
+      });
       document.getElementById("saveMainThemeBtn").addEventListener("click", async () => {
         const p = document.getElementById("mainThemeP").value;
         const s = document.getElementById("mainThemeS").value;
         const apk = document.getElementById("mainApkUrlInp").value.trim();
+        const iosEn = document.getElementById("mainIosEnabledCb").checked;
+        const iosU = document.getElementById("mainIosUrlInp").value.trim();
         const msg = document.getElementById("mainThemeMsg");
         msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الحفظ...";
         const r = await fetch(`${WORKER_BASE}/api/staff/theme/save`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tenantId: "main", primaryColor: p, secondaryColor: s, apkUrl: apk })
+          body: JSON.stringify({ tenantId: "main", primaryColor: p, secondaryColor: s, apkUrl: apk, iosAppEnabled: iosEn, iosAppUrl: iosU })
         });
         const out = await r.json().catch(() => null);
         if (out && out.ok) {
           applyTenantThemeColors(p, s);
           if (apk) currentApkUrl = apk;
+          iosAppEnabled = iosEn;
+          iosAppUrl = iosU;
           updatePushButtonsUI();
-          msg.className = "ha-gate-msg ok"; msg.textContent = "✅ تمّ حفظ وتطبيق الألوان ورابط التطبيق على المنصّة بالكامل!";
+          msg.className = "ha-gate-msg ok"; msg.textContent = "✅ تمّ حفظ وتطبيق الألوان وإعدادات الأندرويد والآيفون بنجاح!";
         } else {
           msg.className = "ha-gate-msg"; msg.textContent = (out && out.error) || "فشل الحفظ.";
         }
@@ -3491,6 +3741,10 @@
         <button type="button" class="ha-diag-tab" data-atab="audio">🎧 صوت / رابط</button>
         <button type="button" class="ha-diag-tab" data-atab="code">💻 كود المقرّر</button>
         <button type="button" class="ha-diag-tab" data-atab="profs">👨‍🏫 الدكاترة</button>
+      </div>
+      <div class="ha-field" id="haAttProfWrap" style="display:none;margin-bottom:8px;">
+        <label for="haAttProfSelect">👨‍🏫 ربط المرفق بدكتور / أستاذ محدّد (اختياريّ):</label>
+        <select id="haAttProfSelect" class="ha-select"><option value="">— عامّ للمقرّر كاملًا —</option></select>
       </div>
       <div id="haAttFormArea"></div>
       <div class="ha-up-prog-wrap" id="haAttProgWrap"><div class="ha-up-prog-fill" id="haAttProgFill"></div></div>
@@ -3598,6 +3852,27 @@
     }
   }
 
+  function getSelectedAttProfessorId() {
+    const el = document.getElementById("haAttProfSelect");
+    return el ? String(el.value || "").trim() : "";
+  }
+  async function loadAttModalProfessors(courseId) {
+    const wrap = document.getElementById("haAttProfWrap");
+    const sel = document.getElementById("haAttProfSelect");
+    if (!wrap || !sel) return;
+    try {
+      const r = await fetch(`${WORKER_BASE}/api/course/professors?courseId=${encodeURIComponent(courseId)}&t=${Date.now()}`);
+      const d = await r.json().catch(() => null);
+      const list = (d && d.ok && d.professors) || [];
+      if (list.length) {
+        wrap.style.display = "block";
+        sel.innerHTML = `<option value="">— عامّ للمقرّر كاملًا —</option>` + list.map((p) => `<option value="${escapeHtml(p.id)}">👨‍🏫 ${escapeHtml(p.professor_name)}</option>`).join("");
+      } else {
+        wrap.style.display = "none";
+        sel.innerHTML = `<option value="">— عامّ للمقرّر كاملًا —</option>`;
+      }
+    } catch (_) { wrap.style.display = "none"; }
+  }
   async function uploadAttachmentBlob({ courseId, title, attType, blob, fileName, mimeType, note }) {
     const MAX_BYTES = 14 * 1024 * 1024;
     if (!blob || !blob.size) throw new Error("الملفّ فارغ.");
@@ -3620,6 +3895,7 @@
         fileName: fileName || "file",
         sizeBytes: u8.length,
         note: note || "",
+        professorId: getSelectedAttProfessorId(),
         chunksCount: totalChunks,
         firstChunk: firstB64
       })
@@ -4047,7 +4323,7 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 courseId: attCtx.courseId, title, attType: "link",
-                externalUrl: extUrl, note, chunksCount: 0
+                externalUrl: extUrl, note, professorId: getSelectedAttProfessorId(), chunksCount: 0
               })
             });
             const d = await r.json().catch(() => null);
@@ -4095,7 +4371,7 @@
           } else {
             const r = await fetch(`${WORKER_BASE}/api/staff/attachments/init`, {
               method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ courseId: attCtx.courseId, title, attType: "video", externalUrl: extUrl, chunksCount: 0 })
+              body: JSON.stringify({ courseId: attCtx.courseId, title, attType: "video", externalUrl: extUrl, professorId: getSelectedAttProfessorId(), chunksCount: 0 })
             });
             const d = await r.json().catch(() => null);
             if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || "فشل الحفظ.");
@@ -4151,7 +4427,7 @@
           }
           const r = await fetch(`${WORKER_BASE}/api/staff/course/save`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ courseId: targetCid, payload: quickPayload, title: profName ? `${attCtx.courseTitle} — ${profName}` : attCtx.courseTitle, price: 0, accessMode: "paid" })
+            body: JSON.stringify({ courseId: targetCid, payload: quickPayload, title: profName ? `${attCtx.courseTitle} — ${profName}` : attCtx.courseTitle, price: 0, accessMode: "paid", preserveSettings: true })
           });
           const out = await r.json().catch(() => null);
           if (out && out.ok) {
@@ -4223,7 +4499,7 @@
         box.innerHTML = `<div style="text-align:center;padding:10px;color:#5F474C;">لا توجد مرفقات مرفوعة لهذا المقرّر بعد.</div>`;
         return;
       }
-      const iconMap = { pdf: "📄", image: "🖼️", audio: "🎧", recording: "🎙️", link: "🔗" };
+      const iconMap = { pdf: "📄", image: "🖼️", audio: "🎧", recording: "🎙️", video: "🎬", link: "🔗" };
       box.innerHTML = list.map((it) => `
         <div class="ha-staff-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding:9px 11px;">
           <div>
@@ -4272,6 +4548,7 @@
     attachModal.querySelectorAll("[data-atab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-atab") === "record"));
     renderAttTab();
     loadAttExistingList();
+    loadAttModalProfessors(attCtx.courseId);
   }
 
   function closeAttachmentsUploader() {
@@ -4433,28 +4710,30 @@
         <span class="ha-price-tag" id="haAiPriceTag">${fmtNum(aiInit)} ${escapeHtml(cur)}</span>
       </label>`;
 
-    html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🏫 باقة السنة الكاملة (المراحل المدرسيّة الـ 15)</div>`;
-    SCHOOL_GRADES_15.forEach((g) => {
-      html += `
-        <div class="ha-sub-item disabled">
-          <span class="ha-sub-item-left"><input type="checkbox" disabled /><span>باقة السنة الكاملة — ${escapeHtml(g)}</span></span>
-          <span class="ha-soon-tag">قريبًا</span>
-        </div>`;
-    });
+    if (!activeGateTenantInfo) {
+      html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🏫 باقة السنة الكاملة (المراحل المدرسيّة الـ 15)</div>`;
+      SCHOOL_GRADES_15.forEach((g) => {
+        html += `
+          <div class="ha-sub-item disabled">
+            <span class="ha-sub-item-left"><input type="checkbox" disabled /><span>باقة السنة الكاملة — ${escapeHtml(g)}</span></span>
+            <span class="ha-soon-tag">قريبًا</span>
+          </div>`;
+      });
 
-    html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🎓 باقة الفصل الكامل (المرحلة الجامعيّة)</div>`;
-    UNI_SEMESTERS.forEach((s) => {
-      html += `
-        <div class="ha-sub-item disabled">
-          <span class="ha-sub-item-left"><input type="checkbox" disabled /><span>باقة الفصل الكامل — ${escapeHtml(s)}</span></span>
-          <span class="ha-soon-tag">قريبًا</span>
-        </div>`;
-    });
+      html += `<div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🎓 باقة الفصل الكامل (المرحلة الجامعيّة)</div>`;
+      UNI_SEMESTERS.forEach((s) => {
+        html += `
+          <div class="ha-sub-item disabled">
+            <span class="ha-sub-item-left"><input type="checkbox" disabled /><span>باقة الفصل الكامل — ${escapeHtml(s)}</span></span>
+            <span class="ha-soon-tag">قريبًا</span>
+          </div>`;
+      });
 
-    html += `
-      <div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🌍 مقرّر اللغة الأجنبيّة الموحّد — جامعة دمشق</div>
-      <div class="ha-sub-item disabled"><span class="ha-sub-item-left"><input type="checkbox" disabled /><span>اللغة الأجنبيّة الموحّدة — اللغة الإنكليزيّة</span></span><span class="ha-soon-tag">قريبًا</span></div>
-      <div class="ha-sub-item disabled"><span class="ha-sub-item-left"><input type="checkbox" disabled /><span>اللغة الأجنبيّة الموحّدة — اللغة الفرنسيّة</span></span><span class="ha-soon-tag">قريبًا</span></div>`;
+      html += `
+        <div style="font-size:0.78rem;font-weight:800;color:#6B1D2F;margin-top:6px;">🌍 مقرّر اللغة الأجنبيّة الموحّد — جامعة دمشق</div>
+        <div class="ha-sub-item disabled"><span class="ha-sub-item-left"><input type="checkbox" disabled /><span>اللغة الأجنبيّة الموحّدة — اللغة الإنكليزيّة</span></span><span class="ha-soon-tag">قريبًا</span></div>
+        <div class="ha-sub-item disabled"><span class="ha-sub-item-left"><input type="checkbox" disabled /><span>اللغة الأجنبيّة الموحّدة — اللغة الفرنسيّة</span></span><span class="ha-soon-tag">قريبًا</span></div>`;
+    }
 
     listEl.innerHTML = html;
     listEl.querySelectorAll("input[type='checkbox']").forEach((cb) => cb.addEventListener("change", updateTotalPrice));
@@ -4475,12 +4754,22 @@
       if (data && data.ok) {
         pricingData = Object.assign(pricingData, data);
         if (data.apkUrl) currentApkUrl = data.apkUrl;
+        if (typeof data.iosAppEnabled === "boolean") iosAppEnabled = data.iosAppEnabled;
+        if (typeof data.iosAppUrl === "string") iosAppUrl = data.iosAppUrl;
         if (data.tenantInfo) {
           activeGateTenantInfo = data.tenantInfo;
           pricingData.shamcashImage = data.tenantInfo.shamcashImage || "";
           pricingData.shamcashNote = data.tenantInfo.shamcashNote || "";
           const gTitle = gate.querySelector(".ha-gate-title");
           if (gTitle) gTitle.textContent = data.tenantInfo.platformTitle || ("منصّة " + data.tenantInfo.teacherName);
+          const waSubBtn = gate.querySelector("#haPane-subscribe .wa-green");
+          if (waSubBtn && data.tenantInfo.whatsapp) {
+            const digits = cleanWaDigits(data.tenantInfo.whatsapp);
+            if (digits) {
+              waSubBtn.href = `https://wa.me/${digits}`;
+              waSubBtn.textContent = `📲 إرسال الوصل لواتساب الأستاذ (${data.tenantInfo.whatsapp})`;
+            }
+          }
           applyTenantThemeColors(data.tenantInfo.primaryColor, data.tenantInfo.secondaryColor);
         } else if (data.themePrimary) {
           applyTenantThemeColors(data.themePrimary, data.themeSecondary);
@@ -4599,6 +4888,8 @@
       activeSession = data;
       notifySessionChange();
       if (data.apkUrl) currentApkUrl = data.apkUrl;
+      if (typeof data.iosAppEnabled === "boolean") iosAppEnabled = data.iosAppEnabled;
+      if (typeof data.iosAppUrl === "string") iosAppUrl = data.iosAppUrl;
       applyTenantBranding(data.tenant || null);
       if (!data.tenant && data.themePrimary) {
         applyTenantThemeColors(data.themePrimary, data.themeSecondary);
@@ -4867,6 +5158,7 @@
             includeAi,
             aiDailyLimit,
             shamcashRef: document.getElementById("haSubRef").value.trim(),
+            tenantId: URL_TENANT_PARAM || "main",
           }),
         });
         const data = await res.json().catch(() => null);
@@ -4922,6 +5214,7 @@
             currency: isSy ? "ل.س" : "$",
             paymentProofBase64: teacherAppMode === "hosted" ? teacherPayProofBase64 : "",
             paymentRef: teacherAppMode === "hosted" ? document.getElementById("haTchPayRef").value.trim() : "",
+            selectedSubjects: teacherAppMode === "hosted" ? Array.from(document.querySelectorAll(".ha-tch-subj-cb:checked")).map((c) => c.value).join(",") : "",
           }),
         });
         const data = await res.json().catch(() => null);
