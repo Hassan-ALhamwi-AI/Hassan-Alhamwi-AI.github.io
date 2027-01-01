@@ -122,6 +122,249 @@
     { id: "uni-y4-s2", label: "الجامعة — السنة الرابعة / الفصل الثاني (uni-y4-s2)" }
   ];
 
+  function parseSelectedSubjects(raw) {
+    const str = String(raw || "").trim();
+    if (!str) return [];
+    if (str.startsWith("[")) {
+      try {
+        const arr = JSON.parse(str);
+        if (Array.isArray(arr)) {
+          return arr
+            .filter((x) => x && (x.id || x.title))
+            .map((x) => ({
+              id: String(x.id || ("sub-" + Math.random().toString(36).slice(2, 7))).trim(),
+              title: String(x.title || x.id).trim()
+            }));
+        }
+      } catch (_) {}
+    }
+    return str.split(",").map((s) => s.trim()).filter(Boolean).map((sid) => {
+      const cat = KNOWN_COURSE_CATALOG.find((x) => x.id === sid);
+      return { id: sid, title: cat ? cat.label.replace(/\s*\([^)]+\)$/, "") : sid };
+    });
+  }
+
+  function getMainPlatformSubjectGroups(curriculumFromDash) {
+    const irabItems = [
+      { id: "irab-level1", title: "النحو - المستوى الأوّل" },
+      { id: "irab-level2", title: "النحو - المستوى الثاني" },
+      { id: "irab-level3", title: "النحو - المستوى الثالث" }
+    ];
+
+    const fallbackSchool = [
+      { id: "g1",   name: "الصفّ الأوّل",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+      { id: "g2",   name: "الصفّ الثاني",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+      { id: "g3",   name: "الصفّ الثالث",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+      { id: "g4",   name: "الصفّ الرابع",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة"] },
+      { id: "g5",   name: "الصفّ الخامس",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g6",   name: "الصفّ السادس",         subjects: ["اللغة العربيّة", "الرياضيّات", "العلوم", "اللغة الإنكليزيّة", "الدراسات الاجتماعيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g7",   name: "الصفّ السابع",         subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء والكيمياء", "علم الأحياء والأرض", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التاريخ", "الجغرافيا", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g8",   name: "الصفّ الثامن",         subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء والكيمياء", "علم الأحياء والأرض", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التاريخ", "الجغرافيا", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g9",   name: "الصفّ التاسع",         subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء والكيمياء", "علم الأحياء والأرض", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التاريخ", "الجغرافيا", "التربية الدينيّة"] },
+      { id: "g10s", name: "الصفّ العاشر (العلميّ)", subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء", "الكيمياء", "علم الأحياء", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g10l", name: "الصفّ العاشر (الأدبيّ)", subjects: ["اللغة العربيّة", "التاريخ", "الجغرافيا", "الفلسفة والعلوم الإنسانيّة", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g11s", name: "الحادي عشر (العلميّ)",  subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء", "الكيمياء", "علم الأحياء", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g11l", name: "الحادي عشر (الأدبيّ)",  subjects: ["اللغة العربيّة", "التاريخ", "الجغرافيا", "الفلسفة والعلوم الإنسانيّة", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة", "المعلوماتيّة"] },
+      { id: "g12s", name: "البكالوريا (العلميّ)",  subjects: ["اللغة العربيّة", "الرياضيّات", "الفيزياء", "الكيمياء", "علم الأحياء", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة"] },
+      { id: "g12l", name: "البكالوريا (الأدبيّ)",  subjects: ["اللغة العربيّة", "التاريخ", "الجغرافيا", "الفلسفة والعلوم الإنسانيّة", "اللغة الإنكليزيّة", "اللغة الفرنسيّة", "التربية الدينيّة"] }
+    ];
+    const schoolGrades = (Array.isArray(curriculumFromDash) && curriculumFromDash.length) ? curriculumFromDash : fallbackSchool;
+
+    const uniYears = [];
+    const catStages = (window.PLATFORM_CATALOG && Array.isArray(window.PLATFORM_CATALOG.stages)) ? window.PLATFORM_CATALOG.stages : [];
+    const uniStage = catStages.find((s) => Array.isArray(s.years) && s.years.length);
+    if (uniStage) {
+      uniStage.years.forEach((y) => {
+        const items = [];
+        (y.semesters || []).forEach((sem) => {
+          (sem.courses || []).forEach((c) => {
+            if (Array.isArray(c.branches) && c.branches.length) {
+              c.branches.forEach((br) => {
+                items.push({ id: br.id, title: `${y.title} (${sem.title}) — ${c.title}: ${br.title}` });
+              });
+            } else {
+              items.push({ id: c.id, title: `${y.title} (${sem.title}) — ${c.title}` });
+            }
+          });
+        });
+        uniYears.push({ id: y.id, title: y.title, items });
+      });
+    }
+    uniYears.push({
+      id: "uni-unified-lang",
+      title: "اللغة الأجنبيّة الموحّدة — جامعة دمشق",
+      items: [
+        { id: "uni-unified-en", title: "اللغة الأجنبيّة الموحّدة — اللغة الإنكليزيّة" },
+        { id: "uni-unified-fr", title: "اللغة الأجنبيّة الموحّدة — اللغة الفرنسيّة" }
+      ]
+    });
+
+    return { irabItems, schoolGrades, uniYears };
+  }
+
+  function mountMainSubjectsPicker(containerEl, initialRaw, curriculumFromDash) {
+    const groups = getMainPlatformSubjectGroups(curriculumFromDash);
+    const selectedMap = new Map();
+    parseSelectedSubjects(initialRaw).forEach((it) => selectedMap.set(it.id, it.title));
+
+    containerEl.innerHTML = `
+      <div style="border:1px solid #DFD0BD;border-radius:10px;padding:10px;background:#FFFDF9;">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="ha-staff-btn-sm ok" data-sp-tab="school">🏫 المراحل المدرسيّة</button>
+          <button type="button" class="ha-staff-btn-sm" data-sp-tab="uni">🏛️ المرحلة الجامعيّة</button>
+          <button type="button" class="ha-staff-btn-sm" data-sp-tab="irab">📘 النحو والإعراب</button>
+        </div>
+        <div data-sp-pane="school">
+          <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;">
+            <select class="ha-select" data-sp-grade>
+              ${groups.schoolGrades.map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join("")}
+            </select>
+            <select class="ha-select" data-sp-sem style="width:auto;">
+              <option value="f1">ف1</option>
+              <option value="f2">ف2</option>
+            </select>
+          </div>
+          <div style="margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="ha-staff-btn-sm ok" data-sp-add-all-grade>+ تحديد كلّ موادّ هذا الصفّ والفصل</button>
+          </div>
+          <div class="ha-chip-wrap" data-sp-school-chips></div>
+        </div>
+        <div data-sp-pane="uni" style="display:none;">
+          <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+            <select class="ha-select" data-sp-uni-year style="flex:1;">
+              ${groups.uniYears.map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.title)}</option>`).join("")}
+            </select>
+            <button type="button" class="ha-staff-btn-sm ok" data-sp-add-all-uni>+ تحديد كلّ مقرّرات السنة</button>
+          </div>
+          <div class="ha-chip-wrap" data-sp-uni-chips></div>
+        </div>
+        <div data-sp-pane="irab" style="display:none;">
+          <div class="ha-chip-wrap" data-sp-irab-chips></div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <input type="text" class="ha-gate-input" data-sp-custom-inp placeholder="➕ أو أضف اسم مادّة إضافيّة غير موجودة..." />
+          <button type="button" class="ha-staff-btn-sm ok" data-sp-custom-btn style="white-space:nowrap;">إضافة</button>
+        </div>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #DFD0BD;">
+          <div style="font-size:0.8rem;font-weight:800;color:#6B1D2F;margin-bottom:5px;">
+            الموادّ المحدّدة (ستُنشأ فارغةً ليضع الأستاذ/المؤسّسة ملفّاته فيها) — العدد: <span data-sp-count>0</span>
+          </div>
+          <div class="ha-chip-wrap" data-sp-selected-list style="background:#FBF7F0;"></div>
+        </div>
+      </div>
+    `;
+
+    const gradeSel = containerEl.querySelector("[data-sp-grade]");
+    const semSel = containerEl.querySelector("[data-sp-sem]");
+    const schoolChipsEl = containerEl.querySelector("[data-sp-school-chips]");
+    const uniSel = containerEl.querySelector("[data-sp-uni-year]");
+    const uniChipsEl = containerEl.querySelector("[data-sp-uni-chips]");
+    const irabChipsEl = containerEl.querySelector("[data-sp-irab-chips]");
+    const selListEl = containerEl.querySelector("[data-sp-selected-list]");
+    const cntEl = containerEl.querySelector("[data-sp-count]");
+
+    function renderSelectedBar() {
+      cntEl.textContent = String(selectedMap.size);
+      if (!selectedMap.size) {
+        selListEl.innerHTML = `<span style="font-size:0.78rem;color:#5F474C;">لم تُحدَّد أيّ مادّة بعد.</span>`;
+        return;
+      }
+      selListEl.innerHTML = Array.from(selectedMap.entries()).map(([id, title]) => `
+        <span class="ha-chip" style="background:#E7F5ED;border-color:#89C8A6;color:#165E3B;">
+          <span>📘 ${escapeHtml(title)}</span>
+          <button type="button" data-sp-rm="${escapeHtml(id)}" style="border:none;background:transparent;color:#8E1F32;font-weight:800;cursor:pointer;padding:0 3px;">✕</button>
+        </span>
+      `).join("");
+      selListEl.querySelectorAll("[data-sp-rm]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedMap.delete(btn.getAttribute("data-sp-rm"));
+          syncAllPanes();
+        });
+      });
+    }
+
+    function drawChipItems(targetEl, items) {
+      targetEl.innerHTML = items.map((it) => `
+        <label class="ha-chip">
+          <input type="checkbox" data-sp-item-id="${escapeHtml(it.id)}" data-sp-item-title="${escapeHtml(it.title)}" ${selectedMap.has(it.id) ? "checked" : ""} />
+          <span>${escapeHtml(it.title)}</span>
+        </label>
+      `).join("");
+      targetEl.querySelectorAll("input[data-sp-item-id]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const id = cb.getAttribute("data-sp-item-id");
+          const title = cb.getAttribute("data-sp-item-title");
+          if (cb.checked) selectedMap.set(id, title);
+          else selectedMap.delete(id);
+          renderSelectedBar();
+        });
+      });
+    }
+
+    function getCurrentSchoolItems() {
+      const g = groups.schoolGrades.find((x) => x.id === gradeSel.value) || groups.schoolGrades[0];
+      const sem = semSel.value === "f2" ? "f2" : "f1";
+      const semTxt = sem === "f1" ? "ف1" : "ف2";
+      return (g.subjects || []).map((subj, idx) => ({
+        id: `${g.id}-${sem}-s${idx + 1}`,
+        title: `${g.name} (${semTxt}) — ${subj}`
+      }));
+    }
+
+    function getCurrentUniItems() {
+      const y = groups.uniYears.find((x) => x.id === uniSel.value) || groups.uniYears[0];
+      return (y && y.items) || [];
+    }
+
+    function syncAllPanes() {
+      drawChipItems(schoolChipsEl, getCurrentSchoolItems());
+      drawChipItems(uniChipsEl, getCurrentUniItems());
+      drawChipItems(irabChipsEl, groups.irabItems);
+      renderSelectedBar();
+    }
+
+    containerEl.querySelectorAll("[data-sp-tab]").forEach((tb) => {
+      tb.addEventListener("click", () => {
+        const t = tb.getAttribute("data-sp-tab");
+        containerEl.querySelectorAll("[data-sp-tab]").forEach((b) => b.classList.toggle("ok", b === tb));
+        containerEl.querySelectorAll("[data-sp-pane]").forEach((p) => {
+          p.style.display = p.getAttribute("data-sp-pane") === t ? "block" : "none";
+        });
+      });
+    });
+
+    gradeSel.addEventListener("change", () => drawChipItems(schoolChipsEl, getCurrentSchoolItems()));
+    semSel.addEventListener("change", () => drawChipItems(schoolChipsEl, getCurrentSchoolItems()));
+    uniSel.addEventListener("change", () => drawChipItems(uniChipsEl, getCurrentUniItems()));
+
+    containerEl.querySelector("[data-sp-add-all-grade]").addEventListener("click", () => {
+      getCurrentSchoolItems().forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-add-all-uni]").addEventListener("click", () => {
+      getCurrentUniItems().forEach((it) => selectedMap.set(it.id, it.title));
+      syncAllPanes();
+    });
+    containerEl.querySelector("[data-sp-custom-btn]").addEventListener("click", () => {
+      const inp = containerEl.querySelector("[data-sp-custom-inp]");
+      const title = inp.value.trim();
+      if (!title) return;
+      const id = "sub-" + Math.random().toString(36).slice(2, 7);
+      selectedMap.set(id, title);
+      inp.value = "";
+      renderSelectedBar();
+    });
+
+    syncAllPanes();
+
+    return {
+      getJson() {
+        const arr = Array.from(selectedMap.entries()).map(([id, title]) => ({ id, title }));
+        return arr.length ? JSON.stringify(arr) : "";
+      }
+    };
+  }
+
   let teacherPlansData = { plans: [], shamcashImage: "", shamcashNote: "", bankAccountInfo: "" };
   let teacherCvPdfBase64 = "";
   let teacherCvPdfName = "";
@@ -665,11 +908,21 @@
     `;
   }
 
+  function syncNavTabsColumns() {
+    const navTabs = document.querySelector(".nav-tabs");
+    if (!navTabs) return;
+    const visibleCount = Array.from(navTabs.children).filter((el) => !el.classList.contains("ha-main-hidden") && el.style.display !== "none").length;
+    if (visibleCount > 0) navTabs.style.gridTemplateColumns = `repeat(${visibleCount}, 1fr)`;
+  }
+
   function toggleMainPlatformSections(hide, tenant) {
     document.querySelectorAll(".ha-main-hidden").forEach((el) => el.classList.remove("ha-main-hidden"));
     const stagesTabBtn = document.querySelector('.tab-btn[data-tab="stages"]');
+    const backBtn = document.getElementById("backToPortalBtn");
     if (!hide) {
       if (stagesTabBtn) stagesTabBtn.textContent = "المراحل";
+      if (backBtn) backBtn.textContent = "→ بوابة المراحل";
+      syncNavTabsColumns();
       return;
     }
 
@@ -680,7 +933,12 @@
     if (stagesGrid) stagesGrid.classList.add("ha-main-hidden");
     if (portalHero) portalHero.classList.add("ha-main-hidden");
 
+    // إزالة زرّ «مجّانيّ للزوّار» بالكامل من منصّات الأساتذة المستضافين
+    const freeNavBtn = document.getElementById("haInjectedFreeNavBtn");
+    if (freeNavBtn) freeNavBtn.remove();
+
     if (stagesTabBtn) stagesTabBtn.textContent = "🏫 مقرّراتي";
+    if (backBtn) backBtn.textContent = "→ مقرّراتي";
 
     // إخفاء تبويب «المساعد الذكي» فقط إن لم يكن مشمولًا في باقة الأستاذ
     document.querySelectorAll("nav button, .nav-tabs button, .tabs button, [role='tablist'] button").forEach((btn) => {
@@ -689,6 +947,7 @@
         btn.classList.add("ha-main-hidden");
       }
     });
+    syncNavTabsColumns();
   }
 
   async function renderHostedTenantWorkspace(tenant) {
@@ -709,38 +968,47 @@
       if (stagesPanel.firstChild) stagesPanel.insertBefore(box, stagesPanel.firstChild);
       else stagesPanel.appendChild(box);
     }
-    box.innerHTML = `<div style="text-align:center;color:#5F474C;padding:12px;">جارٍ تحميل مقرّرات منصّة ${escapeHtml(tenant.teacherName || "الأستاذ")}...</div>`;
+    box.innerHTML = `<div style="text-align:center;color:#5F474C;padding:12px;">جارٍ تحميل مقرّرات ${escapeHtml(tenant.platformTitle || tenant.teacherName || "المنصّة")}...</div>`;
     try {
       const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(tenant.tenantId)}&t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json().catch(() => null);
       const list = (data && data.ok && data.courses) || [];
+      const attIdsSet = new Set((data && data.ok && Array.isArray(data.attachmentCourseIds)) ? data.attachmentCourseIds : []);
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #EADECF;padding-bottom:10px;margin-bottom:14px;">
           <div>
             <h2 style="margin:0;color:${escapeHtml(tenant.primaryColor || "#6B1D2F")};font-size:1.3rem;">🏫 ${escapeHtml(tenant.platformTitle || "منصّة الأستاذ")}</h2>
-            <div style="font-size:0.86rem;color:#5F474C;">مرحبًا بك في منصّة الأستاذ ${escapeHtml(tenant.teacherName || "")} المستقلّة — جميع المقرّرات أدناه خاصّة بهذه المنصّة فقط.</div>
+            <div style="font-size:0.86rem;color:#5F474C;">مرحبًا بك لدى ${escapeHtml(tenant.teacherName || "")} — جميع المقرّرات أدناه خاصّة بهذه المنصّة فقط.</div>
           </div>
-          ${tenant.whatsapp ? `<a href="https://wa.me/${escapeHtml(cleanWaDigits(tenant.whatsapp))}" target="_blank" rel="noopener" class="ha-gate-btn wa-green" style="width:auto;margin:0;padding:7px 14px;">📲 تواصل مع الأستاذ</a>` : ""}
+          ${tenant.whatsapp ? `<a href="https://wa.me/${escapeHtml(cleanWaDigits(tenant.whatsapp))}" target="_blank" rel="noopener" class="ha-gate-btn wa-green" style="width:auto;margin:0;padding:7px 14px;">📲 تواصل مباشر</a>` : ""}
         </div>
         ${(function () {
           const uploadedMap = new Map(list.map((c) => [c.course_id, c]));
-          const selectedRaw = String(tenant.selectedSubjects || "").split(",").map((s) => s.trim()).filter(Boolean);
+          const selectedItems = parseSelectedSubjects(tenant.selectedSubjects);
           const cards = [...list];
-          selectedRaw.forEach((sid) => {
+          selectedItems.forEach((item) => {
+            const sid = item.id;
             const scopedId = sid.startsWith(tenant.tenantId + "-") ? sid : (tenant.tenantId + "-" + sid);
             if (!uploadedMap.has(scopedId) && !uploadedMap.has(sid)) {
-              const cat = KNOWN_COURSE_CATALOG.find((x) => x.id === sid);
-              cards.push({ course_id: scopedId, title: cat ? cat.label.replace(/\s*\([^)]+\)$/, "") : sid, summary: "قالب مادّة فارغ جاهز لرفع ملفّاتك ودروسك الخاصّة.", _empty: true });
+              const hasAtts = attIdsSet.has(scopedId);
+              cards.push({
+                course_id: scopedId,
+                title: item.title,
+                summary: hasAtts
+                  ? "مقرّر يحتوي على مرفقات وملفّات مرفوعة جاهزة للتصفّح."
+                  : (isStaffSession() ? "قالب مادّة فارغ — اضغط زرّ الإدارة أدناه لرفع ملفّاتك ودروسك الخاصّة." : "لم تُرفع ملفّات لهذه المادّة بعد."),
+                _empty: !hasAtts
+              });
             }
           });
-          if (!cards.length) return `<div style="text-align:center;color:#5F474C;padding:18px;">لم يقم الأستاذ برفع مقرّرات بعد.</div>`;
+          if (!cards.length) return `<div style="text-align:center;color:#5F474C;padding:18px;">لم تُرفع مقرّرات في هذه المنصّة بعد.</div>`;
           return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + cards.map((c) => `
             <div style="background:#FBF7F0;border:1px solid #DFD0BD;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
               <div>
                 <strong style="color:#2A191D;font-size:1rem;">📘 ${escapeHtml(c.title || c.course_id)}</strong>
                 ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
               </div>
-              ${!c._empty ? `<button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">فتح المقرّر</button>` : `<span class="ha-soon-tag" style="text-align:center;">قالب فارغ — بانتظار رفع المحتوى</span>`}
+              ${!c._empty ? `<button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">📖 فتح المقرّر والمرفقات</button>` : `<span class="ha-soon-tag" style="text-align:center;">قالب فارغ — بانتظار رفع الملفّات</span>`}
               ${isStaffSession() ? `<button type="button" class="ha-gate-btn wa-green" style="margin-top:0;" data-hosted-att-id="${escapeHtml(c.course_id)}" data-hosted-att-title="${escapeHtml(c.title || c.course_id)}">⚙️ إدارة المادّة / الدكاترة / رفع ملفّات</button>` : ""}
             </div>
           `).join("") + `</div>`;
@@ -748,7 +1016,9 @@
       `;
       box.querySelectorAll("[data-hosted-att-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          openAttachmentsUploader(btn.getAttribute("data-hosted-att-id"), btn.getAttribute("data-hosted-att-title"));
+          openAttachmentsUploader(btn.getAttribute("data-hosted-att-id"), btn.getAttribute("data-hosted-att-title"), () => {
+            renderHostedTenantWorkspace(tenant);
+          });
         });
       });
     } catch (_) {
@@ -1942,6 +2212,7 @@
   }
 
   function openFreeModal(initialTab) {
+    if (activeSession && activeSession.tenantId && activeSession.tenantId !== "main") return;
     if (!freeModal.parentNode) document.body.appendChild(freeModal);
     freeModal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
@@ -2184,8 +2455,14 @@
     }
   });
 
-  function injectFreeNavButton() {
-    if (document.getElementById("haInjectedFreeNavBtn")) return;
+  function injectFreeNavButton(isHosted) {
+    const existing = document.getElementById("haInjectedFreeNavBtn");
+    if (isHosted) {
+      if (existing) existing.remove();
+      syncNavTabsColumns();
+      return;
+    }
+    if (existing) { syncNavTabsColumns(); return; }
     const candidates = Array.from(document.querySelectorAll("nav button, .nav-tabs button, .tabs button, [role='tablist'] button"));
     const refBtn = candidates.find((el) => /المراحل|الدروس|الاختبارات|المساعد الذكي/.test(el.textContent || ""));
     if (refBtn && refBtn.parentNode) {
@@ -2199,9 +2476,7 @@
         openFreeModal("religion");
       });
       refBtn.parentNode.appendChild(btn);
-      if (refBtn.parentNode.classList && refBtn.parentNode.classList.contains("nav-tabs")) {
-        refBtn.parentNode.style.gridTemplateColumns = "repeat(5, 1fr)";
-      }
+      syncNavTabsColumns();
     }
   }
 
@@ -2756,12 +3031,11 @@
 
     // للمنصّة المستضافة: إظهار قوالب الموادّ المختارة الخاصّة بها فقط إن وُجدت
     if (!isSuper && d.tenantId && d.tenantId !== "main" && d.tenant && d.tenant.selected_subjects) {
-      String(d.tenant.selected_subjects).split(",").map((s) => s.trim()).filter(Boolean).forEach((sid) => {
+      parseSelectedSubjects(d.tenant.selected_subjects).forEach((item) => {
+        const sid = item.id;
         const scopedId = sid.startsWith(d.tenantId + "-") ? sid : `${d.tenantId}-${sid}`;
         if (!map.has(scopedId) && !map.has(sid)) {
-          const cat = KNOWN_COURSE_CATALOG.find((x) => x.id === sid);
-          const cleanTitle = cat ? cat.label.replace(/\s*\([^)]+\)$/, "") : sid;
-          map.set(scopedId, `${cleanTitle} (${scopedId})`);
+          map.set(scopedId, `${item.title} (${scopedId})`);
         }
       });
     }
@@ -3211,13 +3485,8 @@
             ${t.shamcash_image ? `<img src="${escapeHtml(t.shamcash_image)}" style="max-width:130px;border-radius:8px;margin-top:6px;border:1px solid #DFD0BD;" />` : ""}
           </div>
           <div class="ha-field">
-            <label>قوالب الموادّ المعروضة في منصّتك المستقلّة:</label>
-            <div class="ha-chip-wrap" id="stfProfSubjectsBox">
-              ${KNOWN_COURSE_CATALOG.slice(0, 18).map((c) => {
-                const curList = String(t.selected_subjects || "").split(",").map((x) => x.trim());
-                return `<label class="ha-chip"><input type="checkbox" class="stf-prof-subj-cb" value="${escapeHtml(c.id)}" ${curList.includes(c.id) ? "checked" : ""} /><span>${escapeHtml(c.label.replace(/\s*\([^)]+\)$/, ""))}</span></label>`;
-              }).join("")}
-            </div>
+            <label>قوالب الموادّ الفارغة المعروضة في منصّتك المستقلّة (يمكنك إضافة أو إزالة أيّ مادّة):</label>
+            <div id="stfProfSubjectsMount"></div>
           </div>
           <div class="ha-field">
             <label>رابط منصّتك المخصّص لطلّابك (يفتح واجهتك وموادّك حصرًا)</label>
@@ -3233,6 +3502,7 @@
           <div id="stfProfMsg" class="ha-gate-msg"></div>
         </div>
       `;
+      const profSubsPicker = mountMainSubjectsPicker(document.getElementById("stfProfSubjectsMount"), t.selected_subjects || "", d.curriculum);
       document.getElementById("stfProfAvatarFile").addEventListener("change", (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
@@ -3275,7 +3545,7 @@
             whatsapp: document.getElementById("stfProfWa").value.trim(),
             shamcashNote: document.getElementById("stfProfNote").value.trim(),
             shamcashImage: uploadedShamcash,
-            selectedSubjects: Array.from(bodyEl.querySelectorAll(".stf-prof-subj-cb:checked")).map((x) => x.value).join(",")
+            selectedSubjects: profSubsPicker.getJson()
           })
         });
         const out = await res.json().catch(() => null);
@@ -3512,25 +3782,254 @@
     }
 
     if (staffCurrentTab === "tenants" && d.role === "super_admin") {
-      bodyEl.innerHTML = (d.tenants || []).map((t) => `
+      const openCreateTenantModal = () => {
+        const old = document.getElementById("haCreateTenantModal");
+        if (old) old.remove();
+        const plans = d.teacherPlans || [];
+        const planOpts = `<option value="">— تخصيص يدويّ (أو اختر باقة جاهزة) —</option>` +
+          plans.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)} (${p.is_free ? "مجّانيّة" : `${fmtNum(p.price_syp)} ل.س`} • ${p.duration_days || 30} يومًا)</option>`).join("");
+
+        const m = document.createElement("div");
+        m.id = "haCreateTenantModal";
+        m.style.cssText = "position:fixed;inset:0;z-index:10088;background:rgba(24,14,17,0.74);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:'Tajawal',Tahoma,Arial,sans-serif;";
+        m.innerHTML = `
+          <div class="ha-diag-box" style="max-width:680px;max-height:92vh;overflow-y:auto;">
+            <div class="ha-diag-head">
+              <h3>🏫 إنشاء منصّة مباشرة لأستاذ أو مؤسّسة (بدون طلب)</h3>
+              <button type="button" class="ha-diag-close" id="haCtClose">إغلاق ✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="ha-field">
+                <label for="haCtName">اسم الأستاذ أو المؤسّسة (إجباريّ)</label>
+                <input id="haCtName" class="ha-gate-input" placeholder="مثال: أ. سعيد محمد أو معهد النور" />
+              </div>
+              <div class="ha-field">
+                <label for="haCtTitle">اسم المنصّة</label>
+                <input id="haCtTitle" class="ha-gate-input" placeholder="مثال: منصّة أ. سعيد محمد التعليميّة" />
+              </div>
+              <div class="ha-field">
+                <label for="haCtWa">رقم الواتساب (اختياريّ)</label>
+                <input id="haCtWa" class="ha-gate-input" dir="ltr" placeholder="+9639..." />
+              </div>
+              <div class="ha-field">
+                <label for="haCtEmail">البريد الإلكترونيّ (اختياريّ — يُرسل عليه الكود والرابط)</label>
+                <input id="haCtEmail" type="email" class="ha-gate-input" dir="ltr" placeholder="example@gmail.com" />
+              </div>
+            </div>
+            <div class="ha-field">
+              <label for="haCtPlanPreset">اختيار باقة جاهزة (اختياريّ)</label>
+              <select id="haCtPlanPreset" class="ha-select">${planOpts}</select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              <div class="ha-field"><label for="haCtPlanName">اسم الباقة</label><input id="haCtPlanName" class="ha-gate-input" value="VIP" /></div>
+              <div class="ha-field"><label for="haCtDays">المدّة بالأيّام (0=مفتوح)</label><input id="haCtDays" type="number" min="0" class="ha-gate-input" value="30" /></div>
+              <div class="ha-field"><label for="haCtQuota">رصيد الذكاء الشهريّ</label><input id="haCtQuota" type="number" min="0" class="ha-gate-input" value="1000" /></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin:6px 0 10px;font-size:0.84rem;">
+              <label style="cursor:pointer;"><input type="checkbox" id="haCtDiag" checked /> 🧠 تفعيل المختبر التشخيصيّ</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="haCtAi" checked /> 🤖 تفعيل المساعد الذكيّ</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="haCtShowAv" /> 🖼️ إظهار الصورة الشخصيّة</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="haCtNotif" /> 📢 إرسال إشعار ترحيبيّ للطلّاب</label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="ha-field"><label for="haCtPColor">اللون الأساسيّ</label><input id="haCtPColor" type="color" class="ha-gate-input" style="height:40px;padding:3px;" value="#6B1D2F" /></div>
+              <div class="ha-field"><label for="haCtSColor">اللون الثانويّ</label><input id="haCtSColor" type="color" class="ha-gate-input" style="height:40px;padding:3px;" value="#B8862D" /></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+              ${THEME_PRESETS.map((pr) => `<button type="button" class="ha-staff-btn-sm" data-ct-p="${pr.p}" data-ct-s="${pr.s}" style="border-right:5px solid ${pr.p};">${escapeHtml(pr.name)}</button>`).join("")}
+            </div>
+            <div class="ha-field">
+              <label>📚 حدّد أسماء الموادّ من المنصّة الأساسيّة (تُنشأ فارغةً ليضع الأستاذ/المؤسّسة ملفّاته فيها):</label>
+              <div id="haCtSubjectsMount"></div>
+            </div>
+            <button type="button" class="ha-gate-btn" id="haCtSubmitBtn">✅ إنشاء المنصّة وتوليد كود الدخول فورًا</button>
+            <div id="haCtMsg" class="ha-gate-msg"></div>
+          </div>
+        `;
+        m.addEventListener("click", (e) => {
+          if (e.target === m || e.target.id === "haCtClose") m.remove();
+        });
+        document.body.appendChild(m);
+
+        const ctPicker = mountMainSubjectsPicker(document.getElementById("haCtSubjectsMount"), "", d.curriculum);
+        const nameInp = document.getElementById("haCtName");
+        const titleInp = document.getElementById("haCtTitle");
+        let titleTouched = false;
+        titleInp.addEventListener("input", () => { titleTouched = !!titleInp.value.trim(); });
+        nameInp.addEventListener("input", () => {
+          if (!titleTouched && nameInp.value.trim()) {
+            titleInp.value = `منصّة ${nameInp.value.trim()} التعليميّة`;
+          }
+        });
+
+        m.querySelectorAll("[data-ct-p]").forEach((pb) => {
+          pb.addEventListener("click", () => {
+            document.getElementById("haCtPColor").value = pb.getAttribute("data-ct-p");
+            document.getElementById("haCtSColor").value = pb.getAttribute("data-ct-s");
+          });
+        });
+
+        document.getElementById("haCtPlanPreset").addEventListener("change", (e) => {
+          const picked = plans.find((x) => x.id === e.target.value);
+          if (!picked) return;
+          document.getElementById("haCtPlanName").value = picked.title || "";
+          document.getElementById("haCtDays").value = Number(picked.duration_days || 30);
+          document.getElementById("haCtDiag").checked = picked.allow_diag === 1;
+          document.getElementById("haCtAi").checked = picked.allow_ai === 1;
+          document.getElementById("haCtQuota").value = picked.allow_ai === 1 ? Number(picked.ai_monthly_quota || 1000) : 0;
+        });
+
+        document.getElementById("haCtSubmitBtn").addEventListener("click", async function () {
+          const btn = this;
+          const msg = document.getElementById("haCtMsg");
+          const teacherName = nameInp.value.trim();
+          if (!teacherName) { msg.textContent = "أدخل اسم الأستاذ أو المؤسّسة أوّلًا."; return; }
+          btn.disabled = true;
+          msg.className = "ha-gate-msg info";
+          msg.textContent = "جارٍ إنشاء المنصّة وتوليد الكود...";
+          try {
+            const res = await fetch(`${WORKER_BASE}/api/staff/tenants/create`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                teacherName,
+                platformTitle: titleInp.value.trim() || `منصّة ${teacherName} التعليميّة`,
+                whatsapp: document.getElementById("haCtWa").value.trim(),
+                email: document.getElementById("haCtEmail").value.trim(),
+                planName: document.getElementById("haCtPlanName").value.trim(),
+                days: Number(document.getElementById("haCtDays").value || 0),
+                allowDiag: document.getElementById("haCtDiag").checked,
+                allowAi: document.getElementById("haCtAi").checked,
+                aiMonthlyQuota: Number(document.getElementById("haCtQuota").value || 0),
+                primaryColor: document.getElementById("haCtPColor").value,
+                secondaryColor: document.getElementById("haCtSColor").value,
+                showAvatar: document.getElementById("haCtShowAv").checked,
+                sendWelcomeNotif: document.getElementById("haCtNotif").checked,
+                selectedSubjects: ctPicker.getJson()
+              })
+            });
+            const out = await res.json().catch(() => null);
+            if (out && out.ok) {
+              const box = m.querySelector(".ha-diag-box");
+              box.innerHTML = `
+                <div class="ha-diag-head">
+                  <h3>✅ تمّ إنشاء المنصّة بنجاح!</h3>
+                  <button type="button" class="ha-diag-close" id="haCtDoneClose">إغلاق ✕</button>
+                </div>
+                <div class="ha-staff-card" style="background:#E7F5ED;border-color:#89C8A6;">
+                  <div style="font-weight:800;color:#165E3B;margin-bottom:6px;">🏫 ${escapeHtml(out.platformTitle)}</div>
+                  <div style="font-size:0.86rem;margin-bottom:8px;">
+                    <strong>كود الدخول للأستاذ / المؤسّسة:</strong><br>
+                    <code style="font-size:1.05rem;background:#fff;padding:4px 10px;border-radius:8px;display:inline-block;margin-top:4px;">${escapeHtml(out.code)}</code>
+                    <button type="button" class="ha-staff-btn-sm ok" id="haCtCopyCode">نسخ الكود</button>
+                  </div>
+                  <div style="font-size:0.84rem;">
+                    <strong>رابط المنصّة المخصّص للطلّاب:</strong><br>
+                    <input class="ha-gate-input" dir="ltr" readonly value="${escapeHtml(out.platformLink)}" style="margin-top:4px;" />
+                    <button type="button" class="ha-staff-btn-sm ok" id="haCtCopyLink" style="margin-top:6px;">نسخ الرابط</button>
+                  </div>
+                  ${out.emailSent ? `<div style="margin-top:8px;font-size:0.8rem;color:#165E3B;font-weight:700;">✉️ تمّ إرسال الكود والرابط تلقائيًّا إلى البريد الإلكترونيّ.</div>` : ""}
+                </div>
+              `;
+              document.getElementById("haCtDoneClose").addEventListener("click", () => { m.remove(); loadStaffDashboard(); });
+              document.getElementById("haCtCopyCode").addEventListener("click", async () => {
+                try { await navigator.clipboard.writeText(out.code); alert("تمّ نسخ الكود: " + out.code); } catch (_) { prompt("انسخ الكود:", out.code); }
+              });
+              document.getElementById("haCtCopyLink").addEventListener("click", async () => {
+                try { await navigator.clipboard.writeText(out.platformLink); alert("تمّ نسخ الرابط!"); } catch (_) { prompt("انسخ الرابط:", out.platformLink); }
+              });
+              loadStaffDashboard();
+            } else {
+              msg.className = "ha-gate-msg";
+              msg.textContent = (out && out.error) || "فشل إنشاء المنصّة.";
+            }
+          } catch (_) {
+            msg.className = "ha-gate-msg";
+            msg.textContent = "تعذّر الاتصال بالخادم.";
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      };
+
+      const openEditTenantSubjectsModal = (tenantObj) => {
+        const old = document.getElementById("haEditTenSubsModal");
+        if (old) old.remove();
+        const m = document.createElement("div");
+        m.id = "haEditTenSubsModal";
+        m.style.cssText = "position:fixed;inset:0;z-index:10088;background:rgba(24,14,17,0.74);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:'Tajawal',Tahoma,Arial,sans-serif;";
+        m.innerHTML = `
+          <div class="ha-diag-box" style="max-width:660px;max-height:92vh;overflow-y:auto;">
+            <div class="ha-diag-head">
+              <h3>📚 تعديل الموادّ الفارغة — ${escapeHtml(tenantObj.platform_title)}</h3>
+              <button type="button" class="ha-diag-close" id="haEtsClose">إغلاق ✕</button>
+            </div>
+            <p style="font-size:0.84rem;color:#5F474C;margin:0 0 10px;">الموادّ المحدّدة تظهر فارغةً في منصّة الأستاذ/المؤسّسة ليقوم برفع ملفّاته ودروسه فيها بنفسه دون أن يرى ملفّات المنصّة الأساسيّة.</p>
+            <div id="haEtsMount"></div>
+            <button type="button" class="ha-gate-btn" id="haEtsSave" style="margin-top:10px;">💾 حفظ موادّ المنصّة</button>
+            <div id="haEtsMsg" class="ha-gate-msg"></div>
+          </div>
+        `;
+        m.addEventListener("click", (e) => {
+          if (e.target === m || e.target.id === "haEtsClose") m.remove();
+        });
+        document.body.appendChild(m);
+        const picker = mountMainSubjectsPicker(document.getElementById("haEtsMount"), tenantObj.selected_subjects || "", d.curriculum);
+        document.getElementById("haEtsSave").addEventListener("click", async function () {
+          this.disabled = true;
+          const msg = document.getElementById("haEtsMsg");
+          msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الحفظ...";
+          try {
+            const r = await fetch(`${WORKER_BASE}/api/staff/tenants/subjects`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ tenantId: tenantObj.tenant_id, selectedSubjects: picker.getJson() })
+            });
+            const out = await r.json().catch(() => null);
+            if (out && out.ok) { m.remove(); loadStaffDashboard(); }
+            else { msg.className = "ha-gate-msg"; msg.textContent = (out && out.error) || "فشل الحفظ."; }
+          } finally { this.disabled = false; }
+        });
+      };
+
+      const createBarHtml = `
+        <div class="ha-staff-card" style="background:#FFFBF4;border:1.5px solid #B8862D;text-align:center;">
+          <button type="button" class="ha-gate-btn" id="stfOpenCreateTenantBtn">➕ إنشاء منصّة مباشرة لأستاذ أو مؤسّسة (بدون تقديم طلب)</button>
+        </div>
+      `;
+
+      bodyEl.innerHTML = createBarHtml + ((d.tenants || []).map((t) => {
+        const subCount = parseSelectedSubjects(t.selected_subjects).length;
+        return `
         <div class="ha-staff-card">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <strong>${escapeHtml(t.platform_title)}</strong>
             <span class="${t.active ? "ha-free-tag" : "ha-price-tag"}">${t.active ? "فعّالة" : "موقوفة"}</span>
           </div>
           <div style="font-size:0.8rem;color:#5F474C;margin:4px 0;">
-            الأستاذ: ${escapeHtml(t.teacher_name)} • الباقة: ${escapeHtml(t.plan_name)} • المعرّف: ${escapeHtml(t.tenant_id)}
-            <br>تشخيص: ${t.allow_diag ? "نعم" : "لا"} • ذكاء: ${t.allow_ai ? `${t.ai_used_month || 0}/${t.ai_monthly_quota}` : "لا"}
+            الأستاذ / المؤسّسة: ${escapeHtml(t.teacher_name)} • الباقة: ${escapeHtml(t.plan_name)} • المعرّف: ${escapeHtml(t.tenant_id)}
+            <br>تشخيص: ${t.allow_diag ? "نعم" : "لا"} • ذكاء: ${t.allow_ai ? `${t.ai_used_month || 0}/${t.ai_monthly_quota}` : "لا"} • الموادّ المخصّصة: <strong>${subCount}</strong>
             <br>الألوان: <span style="display:inline-block;width:14px;height:14px;background:${escapeHtml(t.primary_color || "#6B1D2F")};vertical-align:middle;border-radius:3px;"></span> / <span style="display:inline-block;width:14px;height:14px;background:${escapeHtml(t.secondary_color || "#B8862D")};vertical-align:middle;border-radius:3px;"></span> • الصورة: ${t.show_avatar === 0 ? "مخفيّة" : "ظاهرة"}
           </div>
           <div style="margin-top:6px;">
             <button type="button" class="ha-staff-btn-sm ${t.active ? "del" : "ok"}" data-ten-toggle="${escapeHtml(t.tenant_id)}" data-next="${t.active ? "0" : "1"}">${t.active ? "إيقاف المنصّة" : "تفعيل المنصّة"}</button>
+            <button type="button" class="ha-staff-btn-sm ok" data-ten-subs="${escapeHtml(t.tenant_id)}">📚 تعديل موادّ المنصّة</button>
             <button type="button" class="ha-staff-btn-sm" data-ten-edit="${escapeHtml(t.tenant_id)}">🎨 تعديل الألوان والهويّة</button>
             <button type="button" class="ha-staff-btn-sm ok" data-ten-quota="${escapeHtml(t.tenant_id)}">🤖 تخصيص الباقة ورصيد الذكاء</button>
             <button type="button" class="ha-staff-btn-sm del" data-ten-delete="${escapeHtml(t.tenant_id)}" data-ten-title="${escapeHtml(t.platform_title)}">🗑️ حذف المنصّة نهائيًّا</button>
           </div>
         </div>
-      `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد منصّات مستضافة بعد.</div>`;
+      `;
+      }).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد منصّات مستضافة بعد.</div>`);
+
+      document.getElementById("stfOpenCreateTenantBtn").addEventListener("click", openCreateTenantModal);
+      bodyEl.querySelectorAll("[data-ten-subs]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const tid = b.getAttribute("data-ten-subs");
+          const t = (d.tenants || []).find((x) => x.tenant_id === tid);
+          if (t) openEditTenantSubjectsModal(t);
+        });
+      });
 
       bodyEl.querySelectorAll("[data-ten-toggle]").forEach((b) => {
         b.addEventListener("click", async () => {
@@ -5022,6 +5521,7 @@
     const startTxt = session.isGuest ? "زائر" : fmtDate(session.createdAt);
     const endTxt = session.isGuest ? "تصفّح" : (session.expiresAt ? fmtDate(session.expiresAt) : "مفتوح");
     const isStaff = ["super_admin", "supervisor", "teacher"].includes(session.role);
+    const isHosted = !!(session.tenantId && session.tenantId !== "main");
     const canDiag = !session.tenant || session.tenant.allowDiag;
 
     bar.innerHTML = `
@@ -5032,7 +5532,7 @@
       <span>⏳ الانتهاء: <strong>${escapeHtml(endTxt)}</strong></span>
       <span>•</span>
       <span>🤖 المتبقّي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
-      <button type="button" class="ha-free-open-btn" id="haOpenFreeBtn">🎁 مجّانيّ للزوّار</button>
+      ${!isHosted ? `<button type="button" class="ha-free-open-btn" id="haOpenFreeBtn">🎁 مجّانيّ للزوّار</button>` : ""}
       <button type="button" class="ha-notif-open-btn" id="haOpenNotifBtn">🔔 الإشعارات <span id="haNotifBadge" class="ha-notif-badge" style="display:none;"></span></button>
       <button type="button" class="ha-install-app-btn" id="haInstallAppBtn" style="display:none;">📲 تثبيت التطبيق</button>
       ${canDiag ? `<button type="button" class="ha-diag-open-btn" id="haOpenDiagBtn">🧠 المختبر التشخيصيّ</button>` : ""}
@@ -5056,7 +5556,7 @@
     const staffBtn = document.getElementById("haOpenStaffBtn");
     if (staffBtn) staffBtn.addEventListener("click", openStaffModal);
 
-    injectFreeNavButton();
+    injectFreeNavButton(isHosted);
     fetchNotificationsBadge(false);
     if (!notifPollTimer) {
       notifPollTimer = setInterval(() => {
