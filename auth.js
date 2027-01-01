@@ -2739,13 +2739,33 @@
 
   function buildAllKnownCourseList(d) {
     const map = new Map();
-    KNOWN_COURSE_CATALOG.forEach((x) => map.set(x.id, x.label));
+    const isSuper = d.role === "super_admin";
+
+    if (isSuper) {
+      KNOWN_COURSE_CATALOG.forEach((x) => map.set(x.id, x.label));
+    }
+
     (d.courses || []).forEach((c) => {
-      if (!map.has(c.course_id)) map.set(c.course_id, `${c.title || c.course_id} (${c.course_id})`);
+      map.set(c.course_id, `${c.title || c.course_id} (${c.course_id})`);
     });
+
     (d.customSubjects || []).forEach((cs) => {
+      if (!isSuper && cs.tenant_id && cs.tenant_id !== (d.tenantId || "main")) return;
       if (!map.has(cs.id)) map.set(cs.id, `${cs.title} (${cs.id})`);
     });
+
+    // للمنصّة المستضافة: إظهار قوالب الموادّ المختارة الخاصّة بها فقط إن وُجدت
+    if (!isSuper && d.tenantId && d.tenantId !== "main" && d.tenant && d.tenant.selected_subjects) {
+      String(d.tenant.selected_subjects).split(",").map((s) => s.trim()).filter(Boolean).forEach((sid) => {
+        const scopedId = sid.startsWith(d.tenantId + "-") ? sid : `${d.tenantId}-${sid}`;
+        if (!map.has(scopedId) && !map.has(sid)) {
+          const cat = KNOWN_COURSE_CATALOG.find((x) => x.id === sid);
+          const cleanTitle = cat ? cat.label.replace(/\s*\([^)]+\)$/, "") : sid;
+          map.set(scopedId, `${cleanTitle} (${scopedId})`);
+        }
+      });
+    }
+
     return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
   }
 
@@ -2760,8 +2780,11 @@
         ? `<div class="ha-field"><label>الدور</label><select id="stfRole" class="ha-select"><option value="student">طالب</option><option value="supervisor">مشرف / أستاذ منضمّ</option><option value="teacher">أستاذ مستضاف</option></select></div>`
         : "";
       const aiAllow = d.tenant ? d.tenant.allow_ai === 1 : true;
-      const chipsHtml = `<label class="ha-chip"><input type="checkbox" id="stfAllCoursesCb" checked /><span>كلّ المقرّرات (all)</span></label>` +
-        allKnown.map((item) => `<label class="ha-chip"><input type="checkbox" class="stf-cid-cb" value="${escapeHtml(item.id)}" disabled /><span>${escapeHtml(item.label)}</span></label>`).join("");
+      const allLabelText = (d.tenantId && d.tenantId !== "main") ? "كلّ مقرّرات منصّتي (all)" : "كلّ المقرّرات (all)";
+      const chipsHtml = `<label class="ha-chip"><input type="checkbox" id="stfAllCoursesCb" checked /><span>${allLabelText}</span></label>` +
+        (allKnown.length
+          ? allKnown.map((item) => `<label class="ha-chip"><input type="checkbox" class="stf-cid-cb" value="${escapeHtml(item.id)}" disabled /><span>${escapeHtml(item.label)}</span></label>`).join("")
+          : `<span class="ha-empty-courses-hint" style="font-size:0.78rem;color:#5F474C;padding:4px 6px;">لا توجد مقرّرات مرفوعة في منصّتك بعد؛ ارفع مقرّراتك من تبويب «المقرّرات» أو أضف مادّة أدناه.</span>`);
 
       const codesHtml = (d.codes || []).map((c) => `
         <div class="ha-staff-card">
@@ -2828,6 +2851,8 @@
           allCb.checked = false;
           syncCbs();
           const box = document.getElementById("stfCoursesChipBox");
+          const emptyHint = box.querySelector(".ha-empty-courses-hint");
+          if (emptyHint) emptyHint.remove();
           const lbl = document.createElement("label");
           lbl.className = "ha-chip";
           lbl.innerHTML = `<input type="checkbox" class="stf-cid-cb" value="${escapeHtml(out.id)}" checked /><span>${escapeHtml(out.title)} (${escapeHtml(out.id)})</span>`;
