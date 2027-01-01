@@ -711,6 +711,114 @@
     .app-title { font-size: 1.02rem; font-weight: 800; color: var(--burgundy-dark); margin-bottom: 6px; }
     .app-prompt { font-family: "Amiri", "Tajawal", serif; font-size: 1.16rem; color: var(--burgundy); background: #FFFFFF; border: 1px dashed var(--gold-light); padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; line-height: 1.95; }
 
+    .course-card-att-wrap {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .course-att-btn {
+      width: 100%;
+      font-size: 0.82rem;
+      padding: 7px 10px;
+    }
+    .attachments-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 12px;
+    }
+    .att-card {
+      background: #FBF7F0;
+      border: 1px solid #E5D6BE;
+      border-right: 4px solid var(--burgundy);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .att-card.type-recording, .att-card.type-audio { border-right-color: #165E3B; }
+    .att-card.type-image { border-right-color: var(--gold); }
+    .att-card.type-link { border-right-color: #1E6B7B; }
+    .att-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .att-title { font-size: 0.98rem; font-weight: 800; color: var(--burgundy-dark); line-height: 1.5; }
+    .att-meta { font-size: 0.78rem; color: var(--muted); }
+    .att-note { font-size: 0.86rem; color: var(--ink); line-height: 1.65; }
+    .att-media-host { margin-top: 2px; }
+    .att-media-host img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      background: #FFFDF9;
+      border: 1px solid #E5D6BE;
+      border-radius: 8px;
+      cursor: zoom-in;
+      display: block;
+    }
+    .att-media-host audio { width: 100%; margin-top: 4px; }
+    .att-speed-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .att-speed-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--burgundy-dark);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .att-speed-btn.active { background: var(--burgundy); color: #fff; border-color: var(--burgundy); }
+    .att-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+    .ha-pdf-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10060;
+      background: rgba(24, 14, 17, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      direction: rtl;
+    }
+    .ha-pdf-box {
+      width: 100%;
+      max-width: 960px;
+      height: 90vh;
+      background: #FFFDF9;
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+    }
+    .ha-pdf-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--burgundy-dark);
+      color: #FFFDF9;
+      border-bottom: 2px solid var(--gold);
+    }
+    .ha-pdf-frame { flex: 1; width: 100%; border: none; background: #EDE2D3; }
+
     .faq-item { border-bottom: 1px solid var(--beige-surface); padding: 12px 0; }
     .faq-item:last-child { border-bottom: none; padding-bottom: 0; }
     .faq-q { font-weight: 800; color: var(--burgundy); margin-bottom: 4px; font-size: 0.99rem; }
@@ -1002,6 +1110,62 @@
       };
 
       const loadingPromises = {};
+      const attBlobCache = {};
+
+      function isStaffUser() {
+        return typeof window.haIsStaff === "function" && !!window.haIsStaff();
+      }
+
+      function fmtAttBytes(b) {
+        const n = Number(b || 0);
+        if (!n) return "";
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+        return (n / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      async function fetchAttachmentBlobUrl(attId, fallbackMime) {
+        if (attBlobCache[attId]) return attBlobCache[attId];
+        const res = await fetch(`${WORKER_BASE}/api/course/attachment/file?id=${encodeURIComponent(attId)}`, { cache: "no-store" });
+        if (!res.ok) {
+          const d = await res.json().catch(() => null);
+          throw new Error((d && d.error) || "تعذّر تحميل الملفّ.");
+        }
+        const rawBlob = await res.blob();
+        const typedBlob = (!rawBlob.type && fallbackMime) ? new Blob([rawBlob], { type: fallbackMime }) : rawBlob;
+        const url = URL.createObjectURL(typedBlob);
+        attBlobCache[attId] = url;
+        return url;
+      }
+
+      function openPdfViewerModal(title, blobUrl) {
+        const ov = document.createElement("div");
+        ov.className = "ha-pdf-overlay";
+        ov.innerHTML = `
+          <div class="ha-pdf-box">
+            <div class="ha-pdf-head">
+              <strong style="font-size:0.96rem;">📄 ${escapeHtml(title)}</strong>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <a href="${escapeHtml(blobUrl)}" target="_blank" rel="noopener" class="btn btn-gold" style="padding:5px 11px;font-size:0.82rem;">📂 فتح بملء الشاشة / قارئ PDF</a>
+                <button type="button" class="btn" id="haPdfCloseBtn" style="padding:5px 11px;font-size:0.82rem;">إغلاق ✕</button>
+              </div>
+            </div>
+            <iframe class="ha-pdf-frame" src="${escapeHtml(blobUrl)}" title="${escapeHtml(title)}"></iframe>
+          </div>
+        `;
+        ov.addEventListener("click", (e) => {
+          if (e.target === ov || e.target.id === "haPdfCloseBtn") ov.remove();
+        });
+        document.body.appendChild(ov);
+      }
+
+      function openImageZoomModal(src, caption) {
+        const ov = document.createElement("div");
+        ov.className = "ha-img-zoom-overlay";
+        ov.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(caption || "")}" /><p>${escapeHtml(caption || "")} (اضغط للإغلاق)</p>`;
+        ov.addEventListener("click", () => ov.remove());
+        document.body.appendChild(ov);
+      }
 
       function getStorageKey(prefix, courseId) { return `ha_platform_${prefix}_${courseId}`; }
       function loadCompletedSet(courseId) {
@@ -1430,6 +1594,11 @@
             <div class="badges-row" style="margin-bottom:0;">
               ${(course.badges || []).map((b) => `<span class="meta-badge">${escapeHtml(b)}</span>`).join("")}
             </div>
+            ${isLive && isStaffUser() ? `
+              <div class="course-card-att-wrap">
+                <button type="button" class="btn btn-gold course-att-btn" data-att-course="${escapeHtml(course.id)}" data-att-title="${escapeHtml(course.title)}">📎 رفع PDF / صورة / تسجيل مباشر</button>
+              </div>
+            ` : ""}
           </article>
         `;
       }
@@ -1528,6 +1697,20 @@
           btn.addEventListener("click", () => {
             state.selectedStageYears[btn.dataset.stageId] = btn.dataset.yearId;
             renderPortal();
+          });
+        });
+
+        gridEl.querySelectorAll("[data-att-course]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const cid = btn.dataset.attCourse;
+            const cTitle = btn.dataset.attTitle || cid;
+            if (typeof window.haOpenAttachmentsUploader === "function") {
+              window.haOpenAttachmentsUploader(cid, cTitle, () => {
+                if (state.activeCourseId === cid) loadCourseAttachments(cid);
+              });
+            }
           });
         });
 
@@ -1809,6 +1992,7 @@
               <a href="#lessonsListAnchor" class="chip" style="text-decoration:none;">الدروس</a>
               <a href="#appsSectionAnchor" class="chip" style="text-decoration:none;">التطبيقات المحلولة (${(course.applications || []).length})</a>
               <a href="#faqSectionAnchor" class="chip" style="text-decoration:none;">الأسئلة السريعة (${(course.faqs || []).length})</a>
+              <a href="#attachmentsSectionAnchor" class="chip" style="text-decoration:none;">📎 المرفقات والصوتيّات (<span id="attJumpCount">0</span>)</a>
             </div>
           </div>
           <div id="lessonsListAnchor"></div>
@@ -1822,6 +2006,17 @@
           <div id="faqSection" class="card">
             <div class="section-head"><h2 class="section-title">الأسئلة السريعة (س وج)</h2><span class="level-tag">إجابات فورية جاهزة</span></div>
             <div id="faqList"></div>
+          </div>
+          <div id="attachmentsSectionAnchor"></div>
+          <div id="attachmentsSection" class="card">
+            <div class="section-head">
+              <h2 class="section-title">📎 مرفقات وصوتيّات المقرّر</h2>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="level-tag" id="attSectionBadge">PDF • صور • تسجيلات</span>
+                ${isStaffUser() ? `<button type="button" class="btn btn-primary" id="openCourseAttUploaderBtn">➕ رفع PDF / صورة / تسجيل مباشر</button>` : ""}
+              </div>
+            </div>
+            <div id="attachmentsList"><div style="text-align:center;color:var(--muted);padding:12px;">جارٍ تحميل المرفقات...</div></div>
           </div>
         `;
 
@@ -1837,7 +2032,202 @@
           renderFilteredCourseContent();
         });
         document.getElementById("collapseAllBtn").addEventListener("click", () => { state.openLessons.clear(); renderFilteredCourseContent(); });
+        const upBtn = document.getElementById("openCourseAttUploaderBtn");
+        if (upBtn) {
+          upBtn.addEventListener("click", () => {
+            if (typeof window.haOpenAttachmentsUploader === "function") {
+              window.haOpenAttachmentsUploader(course.id, course.shortTitle || course.title, () => loadCourseAttachments(course.id));
+            }
+          });
+        }
         renderFilteredCourseContent();
+        loadCourseAttachments(course.id);
+      }
+
+      async function loadCourseAttachments(courseId) {
+        const listEl = document.getElementById("attachmentsList");
+        const jumpEl = document.getElementById("attJumpCount");
+        const badgeEl = document.getElementById("attSectionBadge");
+        if (!listEl || !courseId || !WORKER_BASE) return;
+
+        try {
+          const res = await fetch(`${WORKER_BASE}/api/course/attachments?courseId=${encodeURIComponent(courseId)}&t=${Date.now()}`, { cache: "no-store" });
+          const data = await res.json().catch(() => null);
+          const items = (res.ok && data && data.ok && Array.isArray(data.attachments)) ? data.attachments : [];
+
+          if (jumpEl) jumpEl.textContent = String(items.length);
+          if (badgeEl) badgeEl.textContent = items.length ? `${items.length} مرفق` : "PDF • صور • تسجيلات";
+
+          if (!items.length) {
+            listEl.innerHTML = isStaffUser()
+              ? `<div class="empty-state"><p style="margin-bottom:10px;">لم تُرفَع مرفقات أو تسجيلات صوتيّة لهذا المقرّر بعد.</p><button type="button" class="btn btn-primary" id="emptyUploadAttBtn">➕ رفع PDF / صورة / ملفّ صوتيّ أو تسجيل مباشر</button></div>`
+              : `<div style="text-align:center;color:var(--muted);padding:12px;font-size:0.9rem;">لا توجد مرفقات أو تسجيلات صوتيّة إضافيّة لهذا المقرّر حاليًّا.</div>`;
+            const eb = document.getElementById("emptyUploadAttBtn");
+            if (eb) {
+              eb.addEventListener("click", () => {
+                const c = state.activeCourse;
+                if (typeof window.haOpenAttachmentsUploader === "function") {
+                  window.haOpenAttachmentsUploader(courseId, (c && (c.shortTitle || c.title)) || courseId, () => loadCourseAttachments(courseId));
+                }
+              });
+            }
+            return;
+          }
+
+          const typeLabel = {
+            pdf: "📄 ملفّ PDF",
+            image: "🖼️ صورة",
+            audio: "🎧 ملفّ صوتيّ",
+            recording: "🎙️ تسجيل مباشر للأستاذ",
+            link: "🔗 رابط مرفق"
+          };
+
+          listEl.innerHTML = `<div class="attachments-grid">` + items.map((it) => {
+            const metaParts = [typeLabel[it.att_type] || "📎 مرفق"];
+            if (it.size_bytes) metaParts.push(fmtAttBytes(it.size_bytes));
+            if (it.created_at) metaParts.push(String(it.created_at).slice(0, 10));
+
+            let actionBtn = "";
+            if (it.att_type === "pdf") {
+              actionBtn = `<button type="button" class="btn btn-primary" data-att-view-pdf="${escapeHtml(it.id)}" data-att-name="${escapeHtml(it.title)}">📖 فتح وقراءة PDF</button>`;
+            } else if (it.att_type === "image") {
+              actionBtn = `<button type="button" class="btn btn-gold" data-att-view-img="${escapeHtml(it.id)}" data-att-name="${escapeHtml(it.title)}" data-att-mime="${escapeHtml(it.mime_type || "image/webp")}">🔍 عرض الصورة بالحجم الكامل</button>`;
+            } else if (it.att_type === "audio" || it.att_type === "recording") {
+              actionBtn = `<button type="button" class="btn btn-ok" data-att-play-audio="${escapeHtml(it.id)}" data-att-mime="${escapeHtml(it.mime_type || "audio/webm")}">▶️ تشغيل الصوت</button>`;
+            } else if (it.att_type === "link" && it.external_url) {
+              actionBtn = `<a href="${escapeHtml(it.external_url)}" target="_blank" rel="noopener" class="btn btn-primary">🔗 فتح الرابط المرفق</a>`;
+            }
+
+            return `
+              <div class="att-card type-${escapeHtml(it.att_type)}" data-att-card="${escapeHtml(it.id)}">
+                <div class="att-card-head">
+                  <div>
+                    <div class="att-title">${escapeHtml(it.title)}</div>
+                    <div class="att-meta">${escapeHtml(metaParts.join(" • "))}</div>
+                  </div>
+                </div>
+                ${it.note ? `<div class="att-note">${escapeHtml(it.note)}</div>` : ""}
+                <div class="att-media-host" data-att-media="${escapeHtml(it.id)}"></div>
+                <div class="att-actions">
+                  ${actionBtn}
+                  ${isStaffUser() ? `<button type="button" class="btn" style="background:var(--err-bg);color:var(--err-ink);border-color:var(--err-border);" data-att-delete="${escapeHtml(it.id)}">🗑️ حذف</button>` : ""}
+                </div>
+              </div>
+            `;
+          }).join("") + `</div>`;
+
+          // تحميل معاينات الصور تلقائيًّا داخل البطاقات
+          items.filter((x) => x.att_type === "image").forEach((imgItem) => {
+            const host = listEl.querySelector(`[data-att-media="${CSS.escape(imgItem.id)}"]`);
+            if (!host) return;
+            host.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);">جارٍ تحميل الصورة...</div>`;
+            fetchAttachmentBlobUrl(imgItem.id, imgItem.mime_type || "image/webp")
+              .then((url) => {
+                host.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(imgItem.title)}" loading="lazy" />`;
+                const imEl = host.querySelector("img");
+                if (imEl) imEl.addEventListener("click", () => openImageZoomModal(url, imgItem.title));
+              })
+              .catch(() => { host.innerHTML = ""; });
+          });
+
+          // أزرار فتح PDF
+          listEl.querySelectorAll("[data-att-view-pdf]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.dataset.attViewPdf;
+              const name = btn.dataset.attName || "ملفّ PDF";
+              const origTxt = btn.textContent;
+              btn.disabled = true;
+              btn.textContent = "⏳ جارٍ تحميل PDF...";
+              try {
+                const url = await fetchAttachmentBlobUrl(id, "application/pdf");
+                openPdfViewerModal(name, url);
+              } catch (err) {
+                alert(err.message || "تعذّر فتح الملفّ.");
+              } finally {
+                btn.disabled = false;
+                btn.textContent = origTxt;
+              }
+            });
+          });
+
+          // أزرار تكبير الصور
+          listEl.querySelectorAll("[data-att-view-img]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.dataset.attViewImg;
+              const name = btn.dataset.attName || "";
+              const mime = btn.dataset.attMime || "image/webp";
+              btn.disabled = true;
+              try {
+                const url = await fetchAttachmentBlobUrl(id, mime);
+                openImageZoomModal(url, name);
+              } catch (err) {
+                alert(err.message || "تعذّر تحميل الصورة.");
+              } finally {
+                btn.disabled = false;
+              }
+            });
+          });
+
+          // أزرار تشغيل الصوتيّات والتسجيلات المباشرة
+          listEl.querySelectorAll("[data-att-play-audio]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = btn.dataset.attPlayAudio;
+              const mime = btn.dataset.attMime || "audio/webm";
+              const host = listEl.querySelector(`[data-att-media="${CSS.escape(id)}"]`);
+              btn.disabled = true;
+              btn.textContent = "⏳ جارٍ تحميل الصوت...";
+              try {
+                const url = await fetchAttachmentBlobUrl(id, mime);
+                if (host) {
+                  host.innerHTML = `
+                    <audio controls autoplay src="${escapeHtml(url)}"></audio>
+                    <div class="att-speed-row">
+                      <span>السرعة:</span>
+                      <button type="button" class="att-speed-btn active" data-spd="1">1x</button>
+                      <button type="button" class="att-speed-btn" data-spd="1.25">1.25x</button>
+                      <button type="button" class="att-speed-btn" data-spd="1.5">1.5x</button>
+                      <button type="button" class="att-speed-btn" data-spd="2">2x</button>
+                    </div>
+                  `;
+                  const au = host.querySelector("audio");
+                  host.querySelectorAll(".att-speed-btn").forEach((sb) => {
+                    sb.addEventListener("click", () => {
+                      if (au) au.playbackRate = Number(sb.dataset.spd || 1);
+                      host.querySelectorAll(".att-speed-btn").forEach((x) => x.classList.toggle("active", x === sb));
+                    });
+                  });
+                }
+                btn.style.display = "none";
+              } catch (err) {
+                btn.disabled = false;
+                btn.textContent = "▶️ تشغيل الصوت";
+                alert(err.message || "تعذّر تشغيل التسجيل الصوتيّ.");
+              }
+            });
+          });
+
+          // أزرار حذف المرفقات للأستاذ/الإدارة
+          listEl.querySelectorAll("[data-att-delete]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              if (!confirm("هل تريد حذف هذا المرفق نهائيًّا من المقرّر؟")) return;
+              const id = btn.dataset.attDelete;
+              const r = await fetch(`${WORKER_BASE}/api/staff/attachments/delete`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id })
+              });
+              const out = await r.json().catch(() => null);
+              if (out && out.ok) {
+                delete attBlobCache[id];
+                loadCourseAttachments(courseId);
+              } else {
+                alert((out && out.error) || "تعذّر حذف المرفق.");
+              }
+            });
+          });
+        } catch (_) {
+          listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:10px;font-size:0.86rem;">لا توجد مرفقات متاحة حاليًّا.</div>`;
+        }
       }
 
       function renderFilteredCourseContent() {
@@ -2443,6 +2833,12 @@
       syncServerCourses();
 
       window.haOpenCourse = openCourse;
+      window.addEventListener("ha:session", () => {
+        renderPortal();
+        if (state.activeCourse && state.activeTab === "lessons") {
+          renderLessonsView();
+        }
+      });
       window.addEventListener("hashchange", () => {
         const p = readHash();
         if (p.course && p.course !== state.activeCourseId) {

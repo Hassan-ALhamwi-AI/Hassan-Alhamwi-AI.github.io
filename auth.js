@@ -495,6 +495,13 @@
   function isStaffSession() {
     return !!(activeSession && ["super_admin", "teacher", "supervisor"].includes(activeSession.role));
   }
+  function notifySessionChange() {
+    try {
+      window.dispatchEvent(new CustomEvent("ha:session", { detail: activeSession }));
+    } catch (_) {}
+  }
+  window.haGetSession = function () { return activeSession; };
+  window.haIsStaff = function () { return isStaffSession(); };
   function isEditableTarget(el) {
     if (isStaffSession()) return true;
     if (!el) return false;
@@ -616,9 +623,15 @@
               ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
             </div>
             <button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">فتح المقرّر</button>
+            ${isStaffSession() ? `<button type="button" class="ha-gate-btn wa-green" style="margin-top:0;" data-hosted-att-id="${escapeHtml(c.course_id)}" data-hosted-att-title="${escapeHtml(c.title || c.course_id)}">📎 رفع PDF / صورة / تسجيل</button>` : ""}
           </div>
         `).join("") + `</div>` : `<div style="text-align:center;color:#5F474C;padding:18px;">لم يقم الأستاذ برفع مقرّرات بعد.</div>`}
       `;
+      box.querySelectorAll("[data-hosted-att-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openAttachmentsUploader(btn.getAttribute("data-hosted-att-id"), btn.getAttribute("data-hosted-att-title"));
+        });
+      });
     } catch (_) {
       box.innerHTML = `<div style="text-align:center;color:#8E1F32;">تعذّر تحميل مقرّرات المنصّة.</div>`;
     }
@@ -709,6 +722,7 @@
         if (msg && !String(msg).includes("النطاق")) {
           clearCode();
           activeSession = null;
+          notifySessionChange();
           resetToMainBranding();
           showGate(String(msg));
         }
@@ -1159,6 +1173,51 @@
     .ha-blind-btn.stop { background: #CE1126; color: #fff; border-color: #fff; }
     .ha-chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: #FFFDF9; border: 1px solid #DFD0BD; border-radius: 9px; max-height: 160px; overflow-y: auto; }
     .ha-chip { display: inline-flex; align-items: center; gap: 5px; background: #F6EFE6; border: 1px solid #DFD0BD; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    #haAttachModal {
+      position: fixed; inset: 0; z-index: 10002; background: rgba(42, 25, 29, 0.72);
+      display: flex; align-items: center; justify-content: center; padding: 12px; direction: rtl;
+      font-family: "Tajawal", Tahoma, Arial, sans-serif;
+    }
+    #haAttachModal.hidden { display: none; }
+    .ha-rec-panel {
+      background: #241317; color: #FFFDF9; border: 2px solid #B8862D; border-radius: 14px;
+      padding: 16px; text-align: center; margin-bottom: 12px;
+    }
+    .ha-rec-timer {
+      font-size: 2rem; font-weight: 800; letter-spacing: 2px; color: #F3D99B; margin: 6px 0; direction: ltr;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .ha-rec-dot {
+      width: 14px; height: 14px; border-radius: 50%; background: #CE1126; display: inline-block;
+      opacity: 0.25; transition: opacity 0.2s;
+    }
+    .ha-rec-dot.live { opacity: 1; animation: haRecPulse 1s infinite; }
+    @keyframes haRecPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.45; } }
+    .ha-rec-meter-wrap {
+      width: 100%; height: 10px; background: rgba(255,255,255,0.14); border-radius: 999px;
+      overflow: hidden; margin: 10px 0 12px;
+    }
+    .ha-rec-meter-fill {
+      height: 100%; width: 4%; background: linear-gradient(90deg, #16A34A, #FACC15, #EF4444);
+      transition: width 0.08s linear;
+    }
+    .ha-rec-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .ha-rec-btn {
+      padding: 9px 15px; border-radius: 10px; border: 1.5px solid #F3D99B; font-family: inherit;
+      font-size: 0.88rem; font-weight: 800; cursor: pointer;
+    }
+    .ha-rec-btn.start { background: #CE1126; color: #fff; border-color: #ff9aa5; }
+    .ha-rec-btn.pause { background: #B8862D; color: #141418; }
+    .ha-rec-btn.stop { background: #FFFDF9; color: #4A1220; }
+    .ha-rec-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ha-up-prog-wrap {
+      width: 100%; height: 12px; background: #EDE2D3; border-radius: 999px; overflow: hidden;
+      border: 1px solid #DFD0BD; margin: 8px 0; display: none;
+    }
+    .ha-up-prog-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #B8862D, #6B1D2F);
+      transition: width 0.2s ease;
+    }
 
   `;
   document.head.appendChild(style);
@@ -2301,6 +2360,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong>${escapeHtml(c.title)}</strong>
             <div>
+              <button type="button" class="ha-staff-btn-sm ok" data-stf-att-course="${escapeHtml(c.course_id)}" data-stf-att-title="${escapeHtml(c.title)}">📎 مرفقات وصوتيّات</button>
               <button type="button" class="ha-staff-btn-sm" data-stf-edit-course="${escapeHtml(c.course_id)}">✏️ تعديل الدروس</button>
               <button type="button" class="ha-staff-btn-sm del" data-stf-del-course="${escapeHtml(c.course_id)}">حذف</button>
             </div>
@@ -2431,6 +2491,12 @@
         } else {
           msg.className = "ha-gate-msg"; msg.textContent = (out && out.error) || "فشل الحفظ.";
         }
+      });
+
+      bodyEl.querySelectorAll("[data-stf-att-course]").forEach((b) => {
+        b.addEventListener("click", () => {
+          openAttachmentsUploader(b.getAttribute("data-stf-att-course"), b.getAttribute("data-stf-att-title"));
+        });
       });
 
       bodyEl.querySelectorAll("[data-stf-edit-course]").forEach((b) => {
@@ -2877,6 +2943,686 @@
       renderStaffTab();
     }
   });
+
+  // =====================================================================
+  // رافع مرفقات المقرّرات (PDF • صور • ملفّات صوتيّة • تسجيل مباشر • روابط)
+  // =====================================================================
+  const attachModal = document.createElement("div");
+  attachModal.id = "haAttachModal";
+  attachModal.className = "hidden";
+  attachModal.innerHTML = `
+    <div class="ha-diag-box" style="max-width:740px;">
+      <div class="ha-diag-head">
+        <h3 id="haAttModalTitle">📎 مرفقات وصوتيّات المقرّر</h3>
+        <button type="button" class="ha-diag-close" id="haAttCloseBtn">إغلاق ✕</button>
+      </div>
+      <div class="ha-diag-tabs" id="haAttTabs">
+        <button type="button" class="ha-diag-tab active" data-atab="record">🎙️ تسجيل مباشر</button>
+        <button type="button" class="ha-diag-tab" data-atab="pdf">📄 رفع PDF</button>
+        <button type="button" class="ha-diag-tab" data-atab="image">🖼️ رفع صور</button>
+        <button type="button" class="ha-diag-tab" data-atab="audio">🎧 صوت / رابط</button>
+      </div>
+      <div id="haAttFormArea"></div>
+      <div class="ha-up-prog-wrap" id="haAttProgWrap"><div class="ha-up-prog-fill" id="haAttProgFill"></div></div>
+      <div id="haAttMsg" class="ha-gate-msg"></div>
+      <div style="border-top:1px dashed #DFD0BD;margin-top:14px;padding-top:12px;">
+        <div style="font-weight:800;color:#4A1220;margin-bottom:8px;">📂 المرفقات المرفوعة حاليًّا في هذا المقرّر:</div>
+        <div id="haAttExistingList" style="color:#5F474C;font-size:0.86rem;">جارٍ التحميل...</div>
+      </div>
+    </div>
+  `;
+
+  let attCtx = { courseId: "", courseTitle: "", tab: "record", onChanged: null };
+  let recState = {
+    recorder: null,
+    stream: null,
+    chunks: [],
+    blob: null,
+    blobUrl: "",
+    mimeType: "",
+    timerId: null,
+    elapsedSec: 0,
+    paused: false,
+    audioCtx: null,
+    rafId: null
+  };
+
+  function fmtBytes(b) {
+    const n = Number(b || 0);
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function fmtMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+  }
+
+  function bytesToBase64(u8) {
+    let bin = "";
+    const step = 8192;
+    for (let i = 0; i < u8.length; i += step) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + step, u8.length)));
+    }
+    return btoa(bin);
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve) => {
+      if (!file || !String(file.type || "").startsWith("image/") || file.type === "image/gif") {
+        resolve({ blob: file, mimeType: file.type || "image/jpeg", fileName: file.name || "image.jpg" });
+        return;
+      }
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const maxDim = 1600;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((outBlob) => {
+            URL.revokeObjectURL(url);
+            if (outBlob && outBlob.size < file.size) {
+              const outName = (file.name || "image").replace(/\.[^.]+$/, "") + ".webp";
+              resolve({ blob: outBlob, mimeType: outBlob.type || "image/webp", fileName: outName });
+            } else {
+              resolve({ blob: file, mimeType: file.type || "image/jpeg", fileName: file.name || "image.jpg" });
+            }
+          }, "image/webp", 0.82);
+        } catch (_) {
+          URL.revokeObjectURL(url);
+          resolve({ blob: file, mimeType: file.type || "image/jpeg", fileName: file.name || "image.jpg" });
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve({ blob: file, mimeType: file.type || "image/jpeg", fileName: file.name || "image.jpg" });
+      };
+      img.src = url;
+    });
+  }
+
+  function setAttProgress(pct, msgText, cls) {
+    const wrap = document.getElementById("haAttProgWrap");
+    const fill = document.getElementById("haAttProgFill");
+    const msg = document.getElementById("haAttMsg");
+    if (wrap && fill) {
+      if (pct == null) { wrap.style.display = "none"; fill.style.width = "0%"; }
+      else { wrap.style.display = "block"; fill.style.width = Math.min(100, Math.max(0, pct)) + "%"; }
+    }
+    if (msg && msgText !== undefined) {
+      msg.className = "ha-gate-msg" + (cls ? " " + cls : "");
+      msg.textContent = msgText;
+    }
+  }
+
+  async function uploadAttachmentBlob({ courseId, title, attType, blob, fileName, mimeType, note }) {
+    const MAX_BYTES = 14 * 1024 * 1024;
+    if (!blob || !blob.size) throw new Error("الملفّ فارغ.");
+    if (blob.size > MAX_BYTES) {
+      throw new Error("حجم الملفّ (" + fmtBytes(blob.size) + ") يتجاوز الحدّ الأقصى (14 MB). استخدم تبويب «صوت / رابط» لوضع رابط Google Drive.");
+    }
+    const CHUNK_RAW = 330 * 1024; // مضاعف للعدد 3 لضبط التشفير base64 بدقّة
+    const buf = await blob.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const totalChunks = Math.max(1, Math.ceil(u8.length / CHUNK_RAW));
+
+    setAttProgress(5, `جارٍ رفع «${title}» (الجزء 1 من ${totalChunks})...`, "info");
+    const firstB64 = bytesToBase64(u8.subarray(0, Math.min(CHUNK_RAW, u8.length)));
+    const initRes = await fetch(`${WORKER_BASE}/api/staff/attachments/init`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        courseId, title, attType,
+        mimeType: mimeType || blob.type || "application/octet-stream",
+        fileName: fileName || "file",
+        sizeBytes: u8.length,
+        note: note || "",
+        chunksCount: totalChunks,
+        firstChunk: firstB64
+      })
+    });
+    const initData = await initRes.json().catch(() => null);
+    if (!initRes.ok || !initData || !initData.ok) {
+      throw new Error((initData && initData.error) || "فشل بدء رفع الملفّ.");
+    }
+
+    const attId = initData.id;
+    try {
+      for (let i = 1; i < totalChunks; i++) {
+        const start = i * CHUNK_RAW;
+        const end = Math.min(start + CHUNK_RAW, u8.length);
+        const pct = Math.round(((i + 0.5) / totalChunks) * 100);
+        setAttProgress(pct, `جارٍ رفع «${title}» (${pct}% — الجزء ${i + 1} من ${totalChunks})...`, "info");
+        const cRes = await fetch(`${WORKER_BASE}/api/staff/attachments/chunk`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            attachmentId: attId,
+            chunkIndex: i,
+            chunkData: bytesToBase64(u8.subarray(start, end))
+          })
+        });
+        const cData = await cRes.json().catch(() => null);
+        if (!cRes.ok || !cData || !cData.ok) {
+          throw new Error((cData && cData.error) || "تعذّر رفع أحد أجزاء الملفّ.");
+        }
+      }
+      setAttProgress(100, `✅ تمّ رفع «${title}» وحفظه في المقرّر بنجاح!`, "ok");
+      return attId;
+    } catch (err) {
+      fetch(`${WORKER_BASE}/api/staff/attachments/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: attId })
+      }).catch(() => {});
+      throw err;
+    }
+  }
+
+  function cleanupLiveRecorder(keepBlob) {
+    if (recState.timerId) { clearInterval(recState.timerId); recState.timerId = null; }
+    if (recState.rafId) { cancelAnimationFrame(recState.rafId); recState.rafId = null; }
+    if (recState.audioCtx) { try { recState.audioCtx.close(); } catch (_) {} recState.audioCtx = null; }
+    if (recState.recorder && recState.recorder.state !== "inactive") {
+      try { recState.recorder.stop(); } catch (_) {}
+    }
+    if (recState.stream) {
+      try { recState.stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      recState.stream = null;
+    }
+    recState.recorder = null;
+    recState.paused = false;
+    if (!keepBlob) {
+      if (recState.blobUrl) { try { URL.revokeObjectURL(recState.blobUrl); } catch (_) {} }
+      recState.blob = null;
+      recState.blobUrl = "";
+      recState.chunks = [];
+      recState.elapsedSec = 0;
+    }
+  }
+
+  function getBestAudioMime() {
+    if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+    const prefs = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+    for (const m of prefs) {
+      try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (_) {}
+    }
+    return "";
+  }
+
+  function renderAttTab() {
+    cleanupLiveRecorder(false);
+    setAttProgress(null, "");
+    const area = document.getElementById("haAttFormArea");
+    if (!area) return;
+
+    if (attCtx.tab === "record") {
+      area.innerHTML = `
+        <div class="ha-field">
+          <label for="haRecTitle">عنوان التسجيل الصوتيّ</label>
+          <input id="haRecTitle" class="ha-gate-input" placeholder="مثال: شرح صوتيّ — ملاحظات مهمّة على المقرّر" />
+        </div>
+        <div class="ha-field">
+          <label for="haRecNote">ملاحظة مرافقة للطالب (اختياريّ)</label>
+          <input id="haRecNote" class="ha-gate-input" placeholder="مثال: استمع لهذا التوجيه قبل حلّ الاختبار" />
+        </div>
+        <div class="ha-rec-panel">
+          <div style="font-size:0.86rem;color:#F3E7D3;">سجّل صوتك مباشرةً من الميكروفون وارفعه فورًا داخل هذا المقرّر</div>
+          <div class="ha-rec-timer"><span class="ha-rec-dot" id="haRecDot"></span><span id="haRecClock">00:00</span></div>
+          <div class="ha-rec-meter-wrap"><div class="ha-rec-meter-fill" id="haRecMeter"></div></div>
+          <div class="ha-rec-actions">
+            <button type="button" class="ha-rec-btn start" id="haRecStartBtn">🔴 بدء التسجيل المباشر</button>
+            <button type="button" class="ha-rec-btn pause" id="haRecPauseBtn" disabled>⏸️ إيقاف مؤقّت</button>
+            <button type="button" class="ha-rec-btn stop" id="haRecStopBtn" disabled>⏹️ إنهاء التسجيل</button>
+          </div>
+          <div id="haRecPreviewWrap" style="display:none;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(243,217,155,0.4);">
+            <audio id="haRecPreviewAudio" controls style="width:100%;margin-bottom:8px;"></audio>
+            <div id="haRecSizeInfo" style="font-size:0.8rem;color:#F3D99B;margin-bottom:8px;"></div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <button type="button" class="ha-gate-btn" id="haRecUploadBtn" style="width:auto;padding:9px 18px;">⬆️ رفع ونشر التسجيل في المقرّر</button>
+              <button type="button" class="ha-rec-btn stop" id="haRecResetBtn">🔄 إعادة التسجيل</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const startBtn = document.getElementById("haRecStartBtn");
+      const pauseBtn = document.getElementById("haRecPauseBtn");
+      const stopBtn = document.getElementById("haRecStopBtn");
+      const dot = document.getElementById("haRecDot");
+      const clock = document.getElementById("haRecClock");
+      const meter = document.getElementById("haRecMeter");
+      const prevWrap = document.getElementById("haRecPreviewWrap");
+      const prevAudio = document.getElementById("haRecPreviewAudio");
+      const sizeInfo = document.getElementById("haRecSizeInfo");
+
+      startBtn.addEventListener("click", async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setAttProgress(null, "المتصفّح لا يدعم التسجيل المباشر أو يتطلّب رابط HTTPS آمن.", "");
+          return;
+        }
+        try {
+          cleanupLiveRecorder(false);
+          prevWrap.style.display = "none";
+          setAttProgress(null, "يرجى السماح بالوصول إلى الميكروفون...", "info");
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+          recState.stream = stream;
+          const mime = getBestAudioMime();
+          recState.mimeType = mime || "audio/webm";
+          const opts = mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 };
+          let mr;
+          try { mr = new MediaRecorder(stream, opts); } catch (_) { mr = new MediaRecorder(stream); }
+          recState.recorder = mr;
+          recState.chunks = [];
+          recState.elapsedSec = 0;
+          recState.paused = false;
+
+          mr.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) recState.chunks.push(ev.data);
+          };
+          mr.onstop = () => {
+            const finalMime = mr.mimeType || recState.mimeType || "audio/webm";
+            recState.mimeType = finalMime;
+            recState.blob = new Blob(recState.chunks, { type: finalMime });
+            if (recState.blobUrl) URL.revokeObjectURL(recState.blobUrl);
+            recState.blobUrl = URL.createObjectURL(recState.blob);
+            prevAudio.src = recState.blobUrl;
+            sizeInfo.textContent = `المدّة: ${fmtMMSS(recState.elapsedSec)} • الحجم: ${fmtBytes(recState.blob.size)}`;
+            prevWrap.style.display = "block";
+            dot.classList.remove("live");
+            meter.style.width = "4%";
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            stopBtn.disabled = true;
+            if (recState.stream) { recState.stream.getTracks().forEach((t) => t.stop()); recState.stream = null; }
+            setAttProgress(null, "تمّ التسجيل! يمكنك الاستماع إليه ثمّ الضغط على «رفع ونشر التسجيل».", "ok");
+          };
+
+          // مؤشّر مستوى الصوت المباشر
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              const actx = new AudioCtx();
+              recState.audioCtx = actx;
+              const src = actx.createMediaStreamSource(stream);
+              const an = actx.createAnalyser();
+              an.fftSize = 256;
+              src.connect(an);
+              const dataArr = new Uint8Array(an.frequencyBinCount);
+              const tickMeter = () => {
+                if (!recState.audioCtx) return;
+                if (!recState.paused) {
+                  an.getByteTimeDomainData(dataArr);
+                  let sum = 0;
+                  for (let i = 0; i < dataArr.length; i++) {
+                    const v = (dataArr[i] - 128) / 128;
+                    sum += v * v;
+                  }
+                  const rms = Math.sqrt(sum / dataArr.length);
+                  meter.style.width = Math.min(100, Math.max(5, Math.round(rms * 380))) + "%";
+                }
+                recState.rafId = requestAnimationFrame(tickMeter);
+              };
+              tickMeter();
+            }
+          } catch (_) {}
+
+          mr.start(1000);
+          dot.classList.add("live");
+          clock.textContent = "00:00";
+          recState.timerId = setInterval(() => {
+            if (!recState.paused) {
+              recState.elapsedSec++;
+              clock.textContent = fmtMMSS(recState.elapsedSec);
+            }
+          }, 1000);
+
+          startBtn.disabled = true;
+          pauseBtn.disabled = false;
+          pauseBtn.textContent = "⏸️ إيقاف مؤقّت";
+          stopBtn.disabled = false;
+          setAttProgress(null, "🔴 جارٍ التسجيل الآن...", "info");
+        } catch (err) {
+          cleanupLiveRecorder(false);
+          setAttProgress(null, "تعذّر تشغيل الميكروفون. تأكّد من منح الإذن للمتصفّح: " + (err.message || ""), "");
+        }
+      });
+
+      pauseBtn.addEventListener("click", () => {
+        if (!recState.recorder) return;
+        if (recState.recorder.state === "recording") {
+          recState.recorder.pause();
+          recState.paused = true;
+          dot.classList.remove("live");
+          pauseBtn.textContent = "▶️ متابعة التسجيل";
+          setAttProgress(null, "التسجيل متوقّف مؤقّتًا...", "info");
+        } else if (recState.recorder.state === "paused") {
+          recState.recorder.resume();
+          recState.paused = false;
+          dot.classList.add("live");
+          pauseBtn.textContent = "⏸️ إيقاف مؤقّت";
+          setAttProgress(null, "🔴 جارٍ متابعة التسجيل...", "info");
+        }
+      });
+
+      stopBtn.addEventListener("click", () => {
+        if (recState.timerId) { clearInterval(recState.timerId); recState.timerId = null; }
+        if (recState.rafId) { cancelAnimationFrame(recState.rafId); recState.rafId = null; }
+        if (recState.audioCtx) { try { recState.audioCtx.close(); } catch (_) {} recState.audioCtx = null; }
+        if (recState.recorder && recState.recorder.state !== "inactive") {
+          recState.recorder.stop();
+        }
+      });
+
+      document.getElementById("haRecResetBtn").addEventListener("click", () => {
+        cleanupLiveRecorder(false);
+        prevWrap.style.display = "none";
+        clock.textContent = "00:00";
+        setAttProgress(null, "");
+      });
+
+      document.getElementById("haRecUploadBtn").addEventListener("click", async function () {
+        if (!recState.blob) return;
+        const btn = this;
+        const title = document.getElementById("haRecTitle").value.trim() || ("تسجيل صوتيّ — " + fmtMMSS(recState.elapsedSec));
+        const note = document.getElementById("haRecNote").value.trim();
+        const ext = recState.mimeType.includes("mp4") ? "m4a" : (recState.mimeType.includes("ogg") ? "ogg" : "webm");
+        btn.disabled = true;
+        try {
+          await uploadAttachmentBlob({
+            courseId: attCtx.courseId,
+            title,
+            attType: "recording",
+            blob: recState.blob,
+            fileName: "recording-" + Date.now() + "." + ext,
+            mimeType: recState.mimeType || "audio/webm",
+            note
+          });
+          cleanupLiveRecorder(false);
+          prevWrap.style.display = "none";
+          document.getElementById("haRecTitle").value = "";
+          document.getElementById("haRecNote").value = "";
+          clock.textContent = "00:00";
+          loadAttExistingList();
+          if (typeof attCtx.onChanged === "function") attCtx.onChanged();
+        } catch (err) {
+          setAttProgress(null, err.message || "فشل رفع التسجيل.", "");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
+    if (attCtx.tab === "pdf") {
+      area.innerHTML = `
+        <div class="ha-field">
+          <label for="haPdfFile">اختر ملفّ PDF من جهازك (حدّ أقصى 14 MB)</label>
+          <input id="haPdfFile" type="file" accept=".pdf,application/pdf" class="ha-gate-input" />
+        </div>
+        <div class="ha-field">
+          <label for="haPdfTitle">عنوان ملفّ PDF</label>
+          <input id="haPdfTitle" class="ha-gate-input" placeholder="مثال: ملخّص القواعد + أسئلة دورات PDF" />
+        </div>
+        <div class="ha-field">
+          <label for="haPdfNote">ملاحظة للطالب (اختياريّ)</label>
+          <input id="haPdfNote" class="ha-gate-input" placeholder="مثال: يشمل جداول المقارنة كاملةً" />
+        </div>
+        <button type="button" class="ha-gate-btn" id="haPdfUploadBtn">⬆️ رفع ملفّ PDF إلى المقرّر</button>
+      `;
+      const fInp = document.getElementById("haPdfFile");
+      fInp.addEventListener("change", () => {
+        const f = fInp.files && fInp.files[0];
+        if (f && !document.getElementById("haPdfTitle").value.trim()) {
+          document.getElementById("haPdfTitle").value = f.name.replace(/\.pdf$/i, "");
+        }
+      });
+      document.getElementById("haPdfUploadBtn").addEventListener("click", async function () {
+        const f = fInp.files && fInp.files[0];
+        if (!f) { setAttProgress(null, "يرجى اختيار ملفّ PDF أوّلًا.", ""); return; }
+        const btn = this;
+        const title = document.getElementById("haPdfTitle").value.trim() || f.name;
+        const note = document.getElementById("haPdfNote").value.trim();
+        btn.disabled = true;
+        try {
+          await uploadAttachmentBlob({
+            courseId: attCtx.courseId, title, attType: "pdf",
+            blob: f, fileName: f.name, mimeType: "application/pdf", note
+          });
+          fInp.value = "";
+          document.getElementById("haPdfTitle").value = "";
+          document.getElementById("haPdfNote").value = "";
+          loadAttExistingList();
+          if (typeof attCtx.onChanged === "function") attCtx.onChanged();
+        } catch (err) {
+          setAttProgress(null, err.message || "فشل رفع ملفّ PDF.", "");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
+    if (attCtx.tab === "image") {
+      area.innerHTML = `
+        <div class="ha-field">
+          <label for="haImgFiles">اختر صورة أو عدّة صور (تُضغط تلقائيًّا لتسريع التصفّح)</label>
+          <input id="haImgFiles" type="file" accept="image/*" multiple class="ha-gate-input" />
+        </div>
+        <div class="ha-field">
+          <label for="haImgTitle">عنوان الصورة / المجموعة</label>
+          <input id="haImgTitle" class="ha-gate-input" placeholder="مثال: لوحة توضيحيّة / صورة السبّورة" />
+        </div>
+        <div class="ha-field">
+          <label for="haImgNote">ملاحظة للطالب (اختياريّ)</label>
+          <input id="haImgNote" class="ha-gate-input" placeholder="مثال: اضغط على الصورة لتكبيرها" />
+        </div>
+        <button type="button" class="ha-gate-btn" id="haImgUploadBtn">⬆️ رفع الصور إلى المقرّر</button>
+      `;
+      const fInp = document.getElementById("haImgFiles");
+      document.getElementById("haImgUploadBtn").addEventListener("click", async function () {
+        const files = Array.from(fInp.files || []);
+        if (!files.length) { setAttProgress(null, "يرجى اختيار صورة واحدة على الأقلّ.", ""); return; }
+        const btn = this;
+        const baseTitle = document.getElementById("haImgTitle").value.trim();
+        const note = document.getElementById("haImgNote").value.trim();
+        btn.disabled = true;
+        try {
+          for (let i = 0; i < files.length; i++) {
+            const rawF = files[i];
+            const t = baseTitle
+              ? (files.length > 1 ? `${baseTitle} (${i + 1})` : baseTitle)
+              : rawF.name.replace(/\.[^.]+$/, "");
+            setAttProgress(5, `جارٍ ضغط وتجهيز الصورة ${i + 1} من ${files.length}...`, "info");
+            const comp = await compressImageFile(rawF);
+            await uploadAttachmentBlob({
+              courseId: attCtx.courseId, title: t, attType: "image",
+              blob: comp.blob, fileName: comp.fileName, mimeType: comp.mimeType, note
+            });
+          }
+          fInp.value = "";
+          document.getElementById("haImgTitle").value = "";
+          document.getElementById("haImgNote").value = "";
+          loadAttExistingList();
+          if (typeof attCtx.onChanged === "function") attCtx.onChanged();
+        } catch (err) {
+          setAttProgress(null, err.message || "فشل رفع الصورة.", "");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
+    if (attCtx.tab === "audio") {
+      area.innerHTML = `
+        <div class="ha-field">
+          <label for="haAudFile">رفع ملفّ صوتيّ جاهز من جهازك (MP3 / M4A / WAV / OGG — حدّ أقصى 14 MB)</label>
+          <input id="haAudFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.webm" class="ha-gate-input" />
+        </div>
+        <div style="text-align:center;font-size:0.8rem;color:#7D5813;font-weight:700;margin:6px 0;">— أو أضف رابطًا خارجيًّا (Google Drive / تيلغرام / يوتيوب) للملفّات الكبيرة —</div>
+        <div class="ha-field">
+          <label for="haExtUrl">رابط خارجيّ (اختياريّ إذا لم ترفع ملفًّا أعلاه)</label>
+          <input id="haExtUrl" type="url" dir="ltr" class="ha-gate-input" placeholder="https://drive.google.com/..." />
+        </div>
+        <div class="ha-field">
+          <label for="haAudTitle">العنوان</label>
+          <input id="haAudTitle" class="ha-gate-input" placeholder="مثال: تسجيل الدرس الأوّل الصوتيّ" />
+        </div>
+        <div class="ha-field">
+          <label for="haAudNote">ملاحظة للطالب (اختياريّ)</label>
+          <input id="haAudNote" class="ha-gate-input" placeholder="وصف مختصر..." />
+        </div>
+        <button type="button" class="ha-gate-btn" id="haAudUploadBtn">⬆️ حفظ ونشر في المقرّر</button>
+      `;
+      const fInp = document.getElementById("haAudFile");
+      fInp.addEventListener("change", () => {
+        const f = fInp.files && fInp.files[0];
+        if (f && !document.getElementById("haAudTitle").value.trim()) {
+          document.getElementById("haAudTitle").value = f.name.replace(/\.[^.]+$/, "");
+        }
+      });
+      document.getElementById("haAudUploadBtn").addEventListener("click", async function () {
+        const f = fInp.files && fInp.files[0];
+        const extUrl = document.getElementById("haExtUrl").value.trim();
+        const title = document.getElementById("haAudTitle").value.trim() || (f ? f.name : "");
+        const note = document.getElementById("haAudNote").value.trim();
+        if (!f && !extUrl) { setAttProgress(null, "يرجى اختيار ملفّ صوتيّ أو إدخال رابط خارجيّ.", ""); return; }
+        if (!title) { setAttProgress(null, "يرجى إدخال عنوان المرفق.", ""); return; }
+        const btn = this;
+        btn.disabled = true;
+        try {
+          if (f) {
+            await uploadAttachmentBlob({
+              courseId: attCtx.courseId, title, attType: "audio",
+              blob: f, fileName: f.name, mimeType: f.type || "audio/mpeg", note
+            });
+          } else {
+            setAttProgress(50, "جارٍ حفظ الرابط...", "info");
+            const r = await fetch(`${WORKER_BASE}/api/staff/attachments/init`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                courseId: attCtx.courseId, title, attType: "link",
+                externalUrl: extUrl, note, chunksCount: 0
+              })
+            });
+            const d = await r.json().catch(() => null);
+            if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || "فشل حفظ الرابط.");
+            setAttProgress(100, "✅ تمّ حفظ الرابط في المقرّر بنجاح!", "ok");
+          }
+          fInp.value = "";
+          document.getElementById("haExtUrl").value = "";
+          document.getElementById("haAudTitle").value = "";
+          document.getElementById("haAudNote").value = "";
+          loadAttExistingList();
+          if (typeof attCtx.onChanged === "function") attCtx.onChanged();
+        } catch (err) {
+          setAttProgress(null, err.message || "فشل الحفظ.", "");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+  }
+
+  async function loadAttExistingList() {
+    const box = document.getElementById("haAttExistingList");
+    if (!box || !attCtx.courseId) return;
+    box.innerHTML = "جارٍ التحميل...";
+    try {
+      const res = await fetch(`${WORKER_BASE}/api/course/attachments?courseId=${encodeURIComponent(attCtx.courseId)}&t=${Date.now()}`);
+      const data = await res.json().catch(() => null);
+      const list = (data && data.ok && Array.isArray(data.attachments)) ? data.attachments : [];
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center;padding:10px;color:#5F474C;">لا توجد مرفقات مرفوعة لهذا المقرّر بعد.</div>`;
+        return;
+      }
+      const iconMap = { pdf: "📄", image: "🖼️", audio: "🎧", recording: "🎙️", link: "🔗" };
+      box.innerHTML = list.map((it) => `
+        <div class="ha-staff-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding:9px 11px;">
+          <div>
+            <strong>${iconMap[it.att_type] || "📎"} ${escapeHtml(it.title)}</strong>
+            <div style="font-size:0.76rem;color:#5F474C;">
+              ${it.size_bytes ? fmtBytes(it.size_bytes) + " • " : ""}${escapeHtml(String(it.created_at || "").slice(0, 10))}
+              ${it.note ? " — " + escapeHtml(it.note) : ""}
+            </div>
+          </div>
+          <button type="button" class="ha-staff-btn-sm del" data-del-att="${escapeHtml(it.id)}">🗑️ حذف</button>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-del-att]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          if (!confirm("حذف هذا المرفق نهائيًّا من المقرّر؟")) return;
+          const r = await fetch(`${WORKER_BASE}/api/staff/attachments/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: b.getAttribute("data-del-att") })
+          });
+          const out = await r.json().catch(() => null);
+          if (out && out.ok) {
+            loadAttExistingList();
+            if (typeof attCtx.onChanged === "function") attCtx.onChanged();
+          } else {
+            alert((out && out.error) || "تعذّر الحذف.");
+          }
+        });
+      });
+    } catch (_) {
+      box.innerHTML = `<div style="color:#8E1F32;">تعذّر تحميل المرفقات (تأكّد من نشر التحديث الجديد لـ worker.js).</div>`;
+    }
+  }
+
+  function openAttachmentsUploader(courseId, courseTitle, onChanged) {
+    if (!isStaffSession()) {
+      alert("هذه الميزة مخصّصة للأستاذ والإدارة فقط.");
+      return;
+    }
+    attCtx = { courseId: String(courseId || "").trim(), courseTitle: String(courseTitle || courseId || "").trim(), tab: "record", onChanged: onChanged || null };
+    if (!attachModal.parentNode) document.body.appendChild(attachModal);
+    document.getElementById("haAttModalTitle").textContent = "📎 رفع مرفق / تسجيل — " + attCtx.courseTitle;
+    attachModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    attachModal.querySelectorAll("[data-atab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-atab") === "record"));
+    renderAttTab();
+    loadAttExistingList();
+  }
+
+  function closeAttachmentsUploader() {
+    cleanupLiveRecorder(false);
+    attachModal.classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
+  attachModal.addEventListener("click", (e) => {
+    if (e.target.id === "haAttCloseBtn" || e.target === attachModal) {
+      closeAttachmentsUploader();
+      return;
+    }
+    const tab = e.target.closest("[data-atab]");
+    if (tab) {
+      attCtx.tab = tab.getAttribute("data-atab");
+      attachModal.querySelectorAll("[data-atab]").forEach((b) => b.classList.toggle("active", b === tab));
+      renderAttTab();
+    }
+  });
+
+  window.haOpenAttachmentsUploader = openAttachmentsUploader;
+
   function showGate(msg, isInfo) {
     if (!gate.parentNode) document.body.appendChild(gate);
     gate.classList.remove("hidden");
@@ -3108,6 +3854,7 @@
       if (!confirm("هل تريد تسجيل الخروج من هذا الكود؟")) return;
       clearCode();
       activeSession = null;
+      notifySessionChange();
       lastLoggedCourse = "";
       bar.remove();
       resetToMainBranding();
@@ -3150,6 +3897,7 @@
       const storedCode = data.code === "SUPER-ADMIN" ? rawClean : (data.code || rawClean.toUpperCase());
       saveCode(storedCode);
       activeSession = data;
+      notifySessionChange();
       applyTenantBranding(data.tenant || null);
       hideGate();
       renderStudentBar(data);
