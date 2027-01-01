@@ -615,7 +615,7 @@
               <strong style="color:#2A191D;font-size:1rem;">📘 ${escapeHtml(c.title || c.course_id)}</strong>
               ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
             </div>
-            <button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="window.location.hash='course=${encodeURIComponent(c.course_id)}'">فتح المقرّر</button>
+            <button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="if(window.haOpenCourse){window.haOpenCourse('${escapeHtml(c.course_id)}','lessons');}else{window.location.hash='course=${encodeURIComponent(c.course_id)}';}">فتح المقرّر</button>
           </div>
         `).join("") + `</div>` : `<div style="text-align:center;color:#5F474C;padding:18px;">لم يقم الأستاذ برفع مقرّرات بعد.</div>`}
       `;
@@ -1699,6 +1699,35 @@
     window.speechSynthesis.speak(u);
   }
 
+  function openFreeCourseDirectly(courseId) {
+    closeFreeModal();
+    if (typeof window.haOpenCourse === "function") {
+      window.haOpenCourse(courseId, "lessons");
+    } else {
+      window.location.hash = "course=" + encodeURIComponent(courseId) + "&tab=lessons";
+      window.location.reload();
+    }
+  }
+
+  async function refreshFreePricingData() {
+    try {
+      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=main&t=${Date.now()}`, { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (data && data.ok) pricingData = Object.assign(pricingData, data);
+    } catch (_) {}
+  }
+
+  function detectReligionSubcategory(course) {
+    const txt = (String(course.course_id || "") + " " + String(course.title || "") + " " + String(course.summary || "")).toLowerCase();
+    if (/tajweed|تجويد|حفص|مخارج|تلاوة/.test(txt)) return "تجويد";
+    if (/fiqh|فقه|عبادات|أحكام شرعي/.test(txt)) return "فقه";
+    if (/seerah|sira|سيرة|نبوي/.test(txt)) return "سيرة";
+    if (/hadith|حديث|أحاديث/.test(txt)) return "أحاديث";
+    if (/tahfiz|hifz|تحفيظ|حفظ القرآن/.test(txt)) return "تحفيظ";
+    if (/religion|islamic|ديني|تربية إسلام|قرآن/.test(txt)) return "تجويد";
+    return "";
+  }
+
   function openFreeModal(initialTab) {
     if (!freeModal.parentNode) document.body.appendChild(freeModal);
     freeModal.classList.remove("hidden");
@@ -1813,29 +1842,62 @@
       `;
       let relItems = [];
       try {
-        const res = await origFetch(`${WORKER_BASE}/api/free-content?category=religion&t=${Date.now()}`, { cache: "no-store" });
+        const [res] = await Promise.all([
+          origFetch(`${WORKER_BASE}/api/free-content?category=religion&t=${Date.now()}`, { cache: "no-store" }),
+          refreshFreePricingData()
+        ]);
         const data = await res.json().catch(() => null);
         relItems = (data && data.ok && data.items) || [];
       } catch (_) {}
 
+      const relCourses = (pricingData.courses || [])
+        .filter((c) => c.access_mode === "free_all")
+        .map((c) => ({ ...c, _relSub: detectReligionSubcategory(c) }))
+        .filter((c) => !!c._relSub);
+
       const drawRel = (sub) => {
-        const filtered = sub ? relItems.filter((x) => String(x.subcategory || "").includes(sub)) : relItems;
+        const filteredItems = sub ? relItems.filter((x) => String(x.subcategory || "").includes(sub)) : relItems;
+        const filteredCourses = sub ? relCourses.filter((c) => c._relSub.includes(sub)) : relCourses;
         const listEl = document.getElementById("haRelList");
         if (!listEl) return;
-        listEl.innerHTML = filtered.length ? filtered.map((it) => `
-          <div class="ha-staff-card" style="text-align:right;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong>🕌 ${escapeHtml(it.title)}</strong>
-              ${it.subcategory ? `<span class="ha-free-tag">${escapeHtml(it.subcategory)}</span>` : ""}
-            </div>
-            ${it.body_text ? `<div style="font-size:0.88rem;color:#2A191D;margin:6px 0;white-space:pre-line;line-height:1.7;">${escapeHtml(it.body_text)}</div>` : ""}
-            <div>
-              ${it.body_text ? `<button type="button" class="ha-staff-btn-sm ok" data-rel-speak="${escapeHtml(it.body_text)}">🎧 استمع للنصّ</button>` : ""}
-              ${it.file_url ? `<a href="${escapeHtml(it.file_url)}" target="_blank" rel="noopener" class="ha-staff-btn-sm" style="text-decoration:none;">📎 فتح المرفق</a>` : ""}
-            </div>
-          </div>
-        `).join("") : `<div style="color:#5F474C;padding:14px;">لا يوجد محتوى مضاف في هذا التصنيف بعد.</div>`;
 
+        let html = "";
+        if (filteredCourses.length) {
+          html += filteredCourses.map((c) => `
+            <div class="ha-staff-card" style="text-align:right;border-right:4px solid #6B1D2F;background:#FFFBF4;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>📘 ${escapeHtml(getArabicCourseTitle(c))}</strong>
+                <span class="ha-free-tag">${escapeHtml(c._relSub)} • مقرّر تفاعليّ مجّانيّ</span>
+              </div>
+              ${c.summary ? `<div style="font-size:0.84rem;color:#5F474C;margin:6px 0;line-height:1.65;">${escapeHtml(c.summary)}</div>` : ""}
+              <div style="margin-top:6px;">
+                <button type="button" class="ha-staff-btn-sm ok" data-open-free-course="${escapeHtml(c.course_id)}">📖 فتح المقرّر والدروس والاختبارات</button>
+              </div>
+            </div>
+          `).join("");
+        }
+
+        if (filteredItems.length) {
+          html += filteredItems.map((it) => `
+            <div class="ha-staff-card" style="text-align:right;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>🕌 ${escapeHtml(it.title)}</strong>
+                ${it.subcategory ? `<span class="ha-free-tag">${escapeHtml(it.subcategory)}</span>` : ""}
+              </div>
+              ${it.body_text ? `<div style="font-size:0.88rem;color:#2A191D;margin:6px 0;white-space:pre-line;line-height:1.7;">${escapeHtml(it.body_text)}</div>` : ""}
+              <div>
+                ${it.body_text ? `<button type="button" class="ha-staff-btn-sm ok" data-rel-speak="${escapeHtml(it.body_text)}">🎧 استمع للنصّ</button>` : ""}
+                ${it.file_url ? `<a href="${escapeHtml(it.file_url)}" target="_blank" rel="noopener" class="ha-staff-btn-sm" style="text-decoration:none;">📎 فتح المرفق</a>` : ""}
+              </div>
+            </div>
+          `).join("");
+        }
+
+        listEl.innerHTML = html || `<div style="color:#5F474C;padding:14px;">لا يوجد محتوى مضاف في هذا التصنيف بعد.</div>`;
+
+        listEl.querySelectorAll("[data-open-free-course]").forEach((b) => {
+          b.addEventListener("click", () => openFreeCourseDirectly(b.getAttribute("data-open-free-course")));
+        });
         listEl.querySelectorAll("[data-rel-speak]").forEach((b) => {
           b.addEventListener("click", () => speakArabicText(b.getAttribute("data-rel-speak"), 1));
         });
@@ -1857,15 +1919,20 @@
     }
 
     if (tab === "courses") {
+      body.innerHTML = `<div style="text-align:center;color:#5F474C;padding:14px;">جارٍ تحديث قائمة الدروس والمقرّرات المجّانيّة...</div>`;
+      await refreshFreePricingData();
       const freeCourses = (pricingData.courses || []).filter((c) => c.access_mode === "free_all");
       const freeBundles = (pricingData.bundles || []).filter((b) => Number(b.free_for_visitors) === 1);
       let html = "";
       if (freeCourses.length) {
-        html += `<div style="font-weight:800;color:#6B1D2F;margin-bottom:6px;">📘 المقرّرات المجّانيّة للجميع</div>`;
+        html += `<div style="font-weight:800;color:#6B1D2F;margin-bottom:6px;">📘 المقرّرات المجّانيّة للجميع (${freeCourses.length})</div>`;
         html += freeCourses.map((c) => `
-          <div class="ha-staff-card" style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>${escapeHtml(getArabicCourseTitle(c))}</strong>
-            <button type="button" class="ha-staff-btn-sm ok" onclick="window.location.hash='course=${encodeURIComponent(c.course_id)}';document.getElementById('haFreeModal').classList.add('hidden');document.body.style.overflow='';">فتح المقرّر</button>
+          <div class="ha-staff-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong>📘 ${escapeHtml(getArabicCourseTitle(c))}</strong>
+              ${c.summary ? `<div style="font-size:0.78rem;color:#5F474C;margin-top:2px;">${escapeHtml(c.summary.slice(0, 120))}${c.summary.length > 120 ? "..." : ""}</div>` : ""}
+            </div>
+            <button type="button" class="ha-staff-btn-sm ok" data-open-free-course="${escapeHtml(c.course_id)}">فتح المقرّر</button>
           </div>
         `).join("");
       }
@@ -1878,7 +1945,10 @@
           </div>
         `).join("");
       }
-      body.innerHTML = html || `<div style="text-align:center;color:#5F474C;padding:18px;">لا توجد مقرّرات مجّانيّة محدّدة حاليًّا.</div>`;
+      body.innerHTML = html || `<div style="text-align:center;color:#5F474C;padding:18px;">لا توجد مقرّرات مجّانيّة محدّدة حاليًّا (تأكّد من تعيين صلاحيّة المقرّر إلى «مجانيّ لجميع الزوّار» من لوحة الإدارة).</div>`;
+      body.querySelectorAll("[data-open-free-course]").forEach((b) => {
+        b.addEventListener("click", () => openFreeCourseDirectly(b.getAttribute("data-open-free-course")));
+      });
     }
   }
 
@@ -1906,9 +1976,12 @@
       btn.textContent = "🎁 مجّانيّ للزوّار";
       btn.addEventListener("click", (e) => {
         e.preventDefault();
-        openFreeModal("blind");
+        openFreeModal("religion");
       });
       refBtn.parentNode.appendChild(btn);
+      if (refBtn.parentNode.classList && refBtn.parentNode.classList.contains("nav-tabs")) {
+        refBtn.parentNode.style.gridTemplateColumns = "repeat(5, 1fr)";
+      }
     }
   }
 
@@ -3017,7 +3090,7 @@
     `;
 
     const freeBtn = document.getElementById("haOpenFreeBtn");
-    if (freeBtn) freeBtn.addEventListener("click", () => openFreeModal("blind"));
+    if (freeBtn) freeBtn.addEventListener("click", () => openFreeModal("courses"));
 
     const notifBtn = document.getElementById("haOpenNotifBtn");
     if (notifBtn) notifBtn.addEventListener("click", openNotifModal);

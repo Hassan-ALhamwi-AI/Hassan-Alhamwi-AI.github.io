@@ -812,7 +812,7 @@
 
     @media (max-width: 640px) {
       .nav-tabs { gap: 4px; padding: 6px; }
-      .tab-btn { font-size: 0.84rem; padding: 9px 4px; }
+      .tab-btn { font-size: 0.78rem; padding: 8px 3px; white-space: normal; line-height: 1.3; }
       .card { padding: 14px; }
       .uni-years-tabs { grid-template-columns: repeat(2, 1fr); }
       .uni-semester-block { padding: 12px; }
@@ -2441,6 +2441,16 @@
       renderPortal();
       renderAiContext();
       syncServerCourses();
+
+      window.haOpenCourse = openCourse;
+      window.addEventListener("hashchange", () => {
+        const p = readHash();
+        if (p.course && p.course !== state.activeCourseId) {
+          openCourse(p.course, p.tab || "lessons");
+        } else if (p.course && p.tab && p.tab !== state.activeTab) {
+          switchTab(p.tab);
+        }
+      });
 
       const params = readHash();
       if (params.course) openCourse(params.course, params.tab || "lessons");
