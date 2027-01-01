@@ -1,4 +1,4 @@
-catalog_code = r'''/*
+/*
  * مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ
  * خريطة المراحل والمقرّرات (catalog.js)
  * لإضافة مقرّر جديد (أو فرع اختياريّ): ارفع ملفّه من لوحة الإدارة أو داخل مجلّد data/ ثمّ بدّل status إلى "live".
@@ -545,8 +545,3 @@ window.PLATFORM_CATALOG = {
     }
   ]
 };
-'''
-with open("catalog.js", "w", encoding="utf-8") as f:
-    f.write(catalog_code.strip() + "\n")
-print("Saved catalog.js, length:", len(catalog_code))
-
