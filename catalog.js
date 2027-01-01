@@ -9,7 +9,7 @@ window.PLATFORM_CATALOG = {
   "platformTagline": "مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.",
   "workerUrl": "https://long-dream-8fc1.hassan23121998.workers.dev/",
   "officialUrl": "https://hassan-alhamwi-ai-github-io.hassan23121998.workers.dev/",
-  "pricingNote": "متاحة مجانًا مبدئيًّا، وبرسوم رمزية ميسّرة لاحقًا.",
+  "pricingNote": "﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾",
   "features": {
     "lessonDiagnosticLab": true,
     "hesitationThresholdSec": 12
@@ -51,7 +51,7 @@ window.PLATFORM_CATALOG = {
       "id": "university",
       "title": "المرحلة الجامعية",
       "icon": "🏛️",
-      "description": "الخطّة الدراسية الكاملة لقسم اللغة العربية وآدابها (أربع سنوات دراسية مقسّمة إلى فصلين في كلّ سنة) بإشراف الأستاذ حسان الحموي.",
+      "description": "الخطّة الدراسية الكاملة لقسم اللغة العربية وآدابها (أربع سنوات دراسية مقسّمة إلى فصلين في كلّ سنة) بإشراف الأستاذ حسّان الحموي.",
       "years": [
         {
           "id": "uni-y1",
