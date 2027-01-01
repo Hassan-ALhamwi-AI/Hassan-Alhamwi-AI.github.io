@@ -11,7 +11,7 @@
   ).replace(/\/+$/, "");
 
   const DEFAULT_BRANDING = {
-    title: "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
+    title: "مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة",
     avatar: "teacher.webp",
     whatsappDirect: "https://wa.me/963994083796",
     whatsappSubs: "https://wa.me/963953801873",
@@ -1418,7 +1418,7 @@
         }
       }
     } else {
-      if (gTitle) gTitle.textContent = "مِنَصَّةُ الأستاذِ حسَّان الحموي";
+      if (gTitle) gTitle.textContent = "مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة";
       if (gBadge) gBadge.textContent = "بوابة الدخول المخصّصة للطلبة والزوّار والأساتذة";
       if (gTchTab) gTchTab.style.display = "";
       if (gTchPane) gTchPane.style.display = "";
@@ -2058,6 +2058,70 @@
       margin-top: 12px; padding-top: 10px; border-top: 1px dashed #DFD0BD;
       display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
     }
+    .ha-gate-platforms-bar {
+      margin: 8px 0 10px;
+      padding: 9px 10px;
+      background: #FBF7F0;
+      border: 1.5px solid #DFC38A;
+      border-radius: 12px;
+      text-align: right;
+    }
+    .ha-gate-platforms-bar label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #4A1220;
+      margin-bottom: 6px;
+    }
+    .ha-platform-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 7px;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+    .ha-platform-pill {
+      appearance: none;
+      border: 1.5px solid #DFD0BD;
+      background: #FFFFFF;
+      color: #4A1220;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .ha-platform-pill:hover { border-color: #B8862D; background: #FFFBF4; }
+    .ha-platform-pill.active {
+      background: #6B1D2F;
+      color: #FFFDF9;
+      border-color: #B8862D;
+      box-shadow: 0 2px 6px rgba(74, 18, 32, 0.22);
+    }
+    .ha-limit-banner {
+      background: #FFFBF4;
+      border: 1.5px solid #DFC38A;
+      border-right: 4px solid #6B1D2F;
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: #4A1220;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ha-preset-nums {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
 
   `;
   document.head.appendChild(style);
@@ -2075,7 +2139,17 @@
     <div class="ha-gate-card">
       <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="ha-gate-avatar" ${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? 'style="display:none;"' : ""} />
       <div class="ha-gate-badge">${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? "بوابة الدخول المخصّصة للطلبة والزوّار" : "بوابة الدخول المخصّصة للطلبة والزوّار والأساتذة"}</div>
-      <h2 class="ha-gate-title">مِنَصَّةُ الأستاذِ حسَّان الحموي</h2>
+      <h2 class="ha-gate-title">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة</h2>
+
+      <div class="ha-gate-platforms-bar" id="haGateTenantWrap">
+        <label for="haGateTenantSelect">🏫 اختر المنصّة (تُضاف المنصّات المتوفّرة تلقائيًّا — اضغط على اسم المنصّة):</label>
+        <div class="ha-platform-pills" id="haGatePlatformPills">
+          <button type="button" class="ha-platform-pill active" data-pick-tenant="main">🏛️ المنصّة الرئيسيّة (أ. حسّان الحموي)</button>
+        </div>
+        <select id="haGateTenantSelect" class="ha-select" style="font-weight:700;font-size:0.86rem;padding:7px 10px;">
+          <option value="main">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة (الرئيسيّة)</option>
+        </select>
+      </div>
 
       <div class="ha-gate-tabs" ${(URL_TENANT_PARAM && URL_TENANT_PARAM !== "main") ? 'style="grid-template-columns:repeat(3,1fr);"' : ""}>
         <button type="button" class="ha-gate-tab active" data-pane="login">🔑 دخول</button>
@@ -2590,24 +2664,126 @@
   `;
 
   let currentUtterance = null;
+  let haFallbackAudio = null;
+  let haSpeakStopped = false;
 
-  function speakArabicText(text, rate) {
-    const clean = String(text || "").trim();
-    if (!clean) { alert("لا يوجد نصّ لقراءته."); return; }
-    if (!("speechSynthesis" in window)) {
-      alert("متصفّحك لا يدعم القارئ الصوتيّ المدمج. يُنصح باستخدام متصفّح Chrome أو Edge.");
+  function stopArabicSpeech() {
+    haSpeakStopped = true;
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
+    try {
+      if (haFallbackAudio) {
+        haFallbackAudio.pause();
+        haFallbackAudio.currentTime = 0;
+      }
+    } catch (_) {}
+  }
+
+  function pickBestArabicVoice(preferredUri) {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    if (preferredUri) {
+      const exact = voices.find((v) => v.voiceURI === preferredUri || v.name === preferredUri);
+      if (exact) return exact;
+    }
+    const prefs = ["ar-SA", "ar-EG", "ar-JO", "ar-LB", "ar-SY", "ar-AE", "ar"];
+    for (const p of prefs) {
+      const hit = voices.find((v) => String(v.lang || "").toLowerCase().replace("_", "-").startsWith(p.toLowerCase()));
+      if (hit) return hit;
+    }
+    return voices.find((v) => String(v.lang || "").toLowerCase().startsWith("ar")) || null;
+  }
+
+  function splitArabicChunks(text, maxLen) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return [];
+    const parts = clean.split(/(?<=[.،؛:!?؟\n])\s+/);
+    const chunks = [];
+    let cur = "";
+    for (const p of parts) {
+      if ((cur + " " + p).trim().length <= maxLen) {
+        cur = (cur + " " + p).trim();
+      } else {
+        if (cur) chunks.push(cur);
+        if (p.length <= maxLen) {
+          cur = p;
+        } else {
+          for (let i = 0; i < p.length; i += maxLen) chunks.push(p.slice(i, i + maxLen));
+          cur = "";
+        }
+      }
+    }
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
+
+  function playFallbackArabicAudio(chunks, idx, rate, onDone) {
+    if (haSpeakStopped || idx >= chunks.length) {
+      if (typeof onDone === "function") onDone();
       return;
     }
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = "ar-SA";
-    u.rate = Number(rate || 1);
-    const voices = window.speechSynthesis.getVoices() || [];
-    const arVoice = voices.find((v) => String(v.lang || "").toLowerCase().startsWith("ar"));
-    if (arVoice) u.voice = arVoice;
-    currentUtterance = u;
-    window.speechSynthesis.speak(u);
+    try {
+      if (!haFallbackAudio) haFallbackAudio = new Audio();
+      const q = encodeURIComponent(chunks[idx].slice(0, 180));
+      haFallbackAudio.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=${q}`;
+      haFallbackAudio.playbackRate = Number(rate || 1);
+      haFallbackAudio.onended = () => playFallbackArabicAudio(chunks, idx + 1, rate, onDone);
+      haFallbackAudio.onerror = () => { if (typeof onDone === "function") onDone(); };
+      haFallbackAudio.play().catch(() => { if (typeof onDone === "function") onDone(); });
+    } catch (_) {
+      if (typeof onDone === "function") onDone();
+    }
   }
+
+  function speakArabicText(text, rate, opts) {
+    const o = opts || {};
+    const clean = String(text || "").trim();
+    if (!clean) { alert("لا يوجد نصّ لقراءته."); return; }
+    stopArabicSpeech();
+    haSpeakStopped = false;
+    const spd = Number(rate || 1);
+    const chunks = splitArabicChunks(clean, 220);
+    const voice = pickBestArabicVoice(o.voiceUri || "");
+
+    if ("speechSynthesis" in window && voice) {
+      let i = 0;
+      const nextChunk = () => {
+        if (haSpeakStopped || i >= chunks.length) {
+          if (typeof o.onEnd === "function") o.onEnd();
+          return;
+        }
+        const u = new SpeechSynthesisUtterance(chunks[i++]);
+        u.lang = voice.lang || "ar-SA";
+        u.voice = voice;
+        u.rate = spd;
+        u.onend = nextChunk;
+        u.onerror = () => {
+          if (haSpeakStopped) return;
+          playFallbackArabicAudio(chunks, i - 1, spd, o.onEnd);
+        };
+        currentUtterance = u;
+        window.speechSynthesis.speak(u);
+      };
+      nextChunk();
+      return;
+    }
+
+    // بديل تلقائيّ إذا لم يتوفّر صوت عربيّ في نظام الجهاز
+    playFallbackArabicAudio(chunks, 0, spd, o.onEnd);
+  }
+
+  if ("speechSynthesis" in window && typeof window.speechSynthesis.getVoices === "function") {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      try { window.dispatchEvent(new Event("ha:voicesready")); } catch (_) {}
+    });
+  }
+  window.haSpeakArabic = speakArabicText;
+  window.haStopArabicSpeech = stopArabicSpeech;
+  window.haGetArabicVoices = function () {
+    if (!("speechSynthesis" in window)) return [];
+    return (window.speechSynthesis.getVoices() || []).filter((v) => String(v.lang || "").toLowerCase().startsWith("ar"));
+  };
 
   function openFreeCourseDirectly(courseId) {
     closeFreeModal();
@@ -3529,7 +3705,20 @@
         </div>
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد أكواد بعد.</div>`;
 
+      const tMaxSt = (d.tenant && Number(d.tenant.max_students || 0)) || 0;
+      const tCurSt = (d.tenant && d.tenant.student_count != null) ? Number(d.tenant.student_count) : (d.codes || []).filter((x) => (x.role || "student") === "student").length;
+      const tAiAllow = !!(d.tenant && d.tenant.allow_ai === 1);
+      const tAiMonthly = (d.tenant && Number(d.tenant.ai_monthly_quota || 0)) || 0;
+      const tAiUsed = (d.tenant && Number(d.tenant.ai_used_current_month ?? d.tenant.ai_used_month ?? 0)) || 0;
+      const tAiRem = Math.max(0, tAiMonthly - tAiUsed);
+      const limitReached = d.role !== "super_admin" && tMaxSt > 0 && tCurSt >= tMaxSt;
+      const tenantQuotaBanner = (d.tenant && d.role !== "super_admin") ? `
+        <div class="ha-limit-banner">
+          <span>👥 <strong>الطلّاب:</strong> ${tCurSt} / ${tMaxSt > 0 ? tMaxSt : "بلا حدّ"}${limitReached ? " <strong style='color:#8E1F32;'>(اكتمل الحدّ الأقصى)</strong>" : ""}</span>
+          <span>🤖 <strong>رصيد الذكاء الشهريّ:</strong> ${tAiAllow ? `المتبقّي ${tAiRem} من ${tAiMonthly} سؤال` : "غير مشمول في الباقة"}</span>
+        </div>` : "";
       bodyEl.innerHTML = `
+        ${tenantQuotaBanner}
         <div class="ha-staff-card">
           <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ توليد كود جديد</div>
           <div class="ha-field"><label>الاسم</label><input id="stfName" class="ha-gate-input" placeholder="مثال: حسَّان محمود الحموي" /></div>
@@ -3546,11 +3735,11 @@
             <div class="ha-field"><label>الأيّام (0=مفتوح)</label><input id="stfDays" type="number" class="ha-gate-input" value="30" min="0" /></div>
             <div class="ha-field"><label>الأجهزة (0=بلا حدّ)</label><input id="stfDev" type="number" class="ha-gate-input" value="2" min="0" /></div>
           </div>
-          ${aiAllow ? `<div class="ha-field"><label>أسئلة الذكاء يوميًّا (0=بدون)</label><input id="stfAi" type="number" class="ha-gate-input" value="0" min="0" /></div>` : ""}
+          ${aiAllow ? `<div class="ha-field"><label>أسئلة الذكاء يوميًّا (0=بدون${d.tenant && d.role !== "super_admin" ? ` • الحدّ الأقصى حسب باقتك: ${tAiMonthly} سؤالًا` : ""})</label><input id="stfAi" type="number" class="ha-gate-input" value="0" min="0" ${d.tenant && d.role !== "super_admin" ? `max="${tAiMonthly}"` : ""} /></div>` : ""}
           <button type="button" class="ha-gate-btn" id="stfCreateCodeBtn">إنشاء الكود</button>
           <div id="stfCodeMsg" class="ha-gate-msg"></div>
         </div>
-        <div style="font-weight:800;color:#4A1220;margin:8px 0;">الأكواد الحاليّة (${(d.codes || []).length})</div>
+        <div style="font-weight:800;color:#4A1220;margin:8px 0;">الأكواد الحاليّة (${tCurSt}${tMaxSt > 0 ? ` / ${tMaxSt} طالبًا` : ""})</div>
         ${codesHtml}
       `;
 
@@ -3591,6 +3780,17 @@
         const msg = document.getElementById("stfCodeMsg");
         const name = document.getElementById("stfName").value.trim();
         if (!name) { msg.textContent = "أدخل الاسم أوّلًا."; return; }
+        if (limitReached) {
+          msg.className = "ha-gate-msg";
+          msg.textContent = `بلغت المنصّة الحدّ الأقصى لعدد الطلّاب (${tMaxSt} طالبًا) حسب باقتها.`;
+          return;
+        }
+        const reqAiVal = document.getElementById("stfAi") ? Math.max(0, Math.floor(Number(document.getElementById("stfAi").value || 0))) : 0;
+        if (d.role !== "super_admin" && d.tenant && reqAiVal > tAiMonthly) {
+          msg.className = "ha-gate-msg";
+          msg.textContent = `لا يمكن منح الطالب (${reqAiVal}) سؤالًا لأنّه يتجاوز رصيد المنصّة (${tAiMonthly} سؤالًا حسب باقتك).`;
+          return;
+        }
         let allowedCourses = "all";
         if (!allCb.checked) {
           const picked = Array.from(bodyEl.querySelectorAll(".stf-cid-cb:checked")).map((c) => c.value);
@@ -4083,6 +4283,13 @@
             <label for="haEpQuota">رصيد أسئلة الذكاء الشهريّ للمنصّة</label>
             <input id="haEpQuota" type="number" min="0" class="ha-gate-input" value="${Number(opts.aiMonthlyQuota || 0)}" />
           </div>
+          <div class="ha-field">
+            <label for="haEpMaxStudents">الحدّ الأقصى لعدد الطلّاب (اختر من 10 فأكثر أو 0 = بلا حدّ)</label>
+            <input id="haEpMaxStudents" type="number" min="0" class="ha-gate-input" value="${Number(opts.maxStudents || 0)}" />
+            <div class="ha-preset-nums">
+              ${[10, 25, 50, 100, 250, 500, 0].map((n) => `<button type="button" class="ha-staff-btn-sm" data-ep-st="${n}">${n === 0 ? "مفتوح (0)" : `${n} طالب`}</button>`).join("")}
+            </div>
+          </div>
           <div class="ha-staff-card" style="background:#FFFBF4;margin-bottom:10px;">
             <label style="font-size:0.84rem;font-weight:700;cursor:pointer;">
               <input type="checkbox" id="haEpUpdExp" /> تحديث تاريخ انتهاء الاستضافة (من اليوم)
@@ -4103,6 +4310,9 @@
       document.body.appendChild(m);
 
       const presetSel = document.getElementById("haEpPreset");
+      m.querySelectorAll("[data-ep-st]").forEach((sb) => {
+        sb.addEventListener("click", () => { document.getElementById("haEpMaxStudents").value = sb.getAttribute("data-ep-st"); });
+      });
       const updExpCb = document.getElementById("haEpUpdExp");
       const daysWrap = document.getElementById("haEpDaysWrap");
       updExpCb.addEventListener("change", () => {
@@ -4119,6 +4329,7 @@
         document.getElementById("haEpAi").checked = picked.allow_ai === 1;
         document.getElementById("haEpQuota").value = picked.allow_ai === 1 ? Number(picked.ai_monthly_quota || 1000) : 0;
         document.getElementById("haEpDays").value = Number(picked.duration_days || 30);
+        document.getElementById("haEpMaxStudents").value = Number(picked.max_students || 0);
       });
 
       document.getElementById("haEpSaveBtn").addEventListener("click", async function () {
@@ -4143,6 +4354,7 @@
               allowDiag: document.getElementById("haEpDiag").checked,
               allowAi: document.getElementById("haEpAi").checked,
               aiMonthlyQuota: Number(document.getElementById("haEpQuota").value || 0),
+              maxStudents: Number(document.getElementById("haEpMaxStudents").value || 0),
               updateExpiry: updExpCb.checked,
               days: Number(document.getElementById("haEpDays").value || 0)
             })
@@ -4213,7 +4425,8 @@
             currency: appItem.currency || "ل.س",
             allowDiag: linkedTenant ? linkedTenant.allow_diag === 1 : false,
             allowAi: linkedTenant ? linkedTenant.allow_ai === 1 : false,
-            aiMonthlyQuota: linkedTenant ? Number(linkedTenant.ai_monthly_quota || 0) : 0
+            aiMonthlyQuota: linkedTenant ? Number(linkedTenant.ai_monthly_quota || 0) : 0,
+            maxStudents: linkedTenant ? Number(linkedTenant.max_students || 0) : 0
           });
         });
       });
@@ -4240,9 +4453,17 @@
               payload.allowedCourses = prompt("حدّد المقرّرات المسموحة للأستاذ المنضمّ (all للكلّ، أو معرّفات مفصولة بفاصلة):", "all") || "all";
               payload.days = Number(prompt("مدّة الصلاحيّة بالأيّام (0 = مفتوح):", "0") || 0);
             } else {
-              payload.days = Number(prompt("مدّة الاستضافة بالأيّام (0 = مفتوح/مجّانيّ):", "30") || 30);
+              const appObj = (d.teacherApps || []).find((x) => x.id === id);
+              const matchedP = appObj && appObj.selected_plan_id ? (d.teacherPlans || []).find((p) => p.id === appObj.selected_plan_id) : null;
+              payload.days = Number(prompt("مدّة الاستضافة بالأيّام (0 = مفتوح/مجّانيّ):", String((matchedP && matchedP.duration_days) || 30)) || 30);
+              payload.maxStudents = Math.max(0, Math.floor(Number(prompt("الحدّ الأقصى لعدد الطلّاب لهذه المنصّة (10 فأكثر، أو 0 = بلا حدّ):", String((matchedP && matchedP.max_students) || 10)) || 0)));
               payload.allowDiag = confirm("هل تشمل الباقة المختبر التشخيصيّ؟");
-              payload.allowAi = confirm("هل تشمل الباقة المساعد الذكيّ (VIP)؟");
+              payload.allowAi = confirm("هل تشمل الباقة المساعد الذكيّ؟");
+              if (payload.allowAi) {
+                payload.aiMonthlyQuota = Math.max(0, Math.floor(Number(prompt("رصيد أسئلة الذكاء الشهريّ لهذه المنصّة:", String((matchedP && matchedP.ai_monthly_quota) || 50)) || 0)));
+              } else {
+                payload.aiMonthlyQuota = 0;
+              }
             }
             payload.sendWelcomeNotif = confirm("هل تريد إرسال إشعار ترحيبيّ للطلّاب تلقائيًّا بانضمام هذا الأستاذ؟");
           } else if (!confirm("تأكيد الإجراء؟")) return;
@@ -4303,10 +4524,17 @@
               <label for="haCtPlanPreset">اختيار باقة جاهزة (اختياريّ)</label>
               <select id="haCtPlanPreset" class="ha-select">${planOpts}</select>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <div class="ha-field"><label for="haCtPlanName">اسم الباقة</label><input id="haCtPlanName" class="ha-gate-input" value="VIP" /></div>
               <div class="ha-field"><label for="haCtDays">المدّة بالأيّام (0=مفتوح)</label><input id="haCtDays" type="number" min="0" class="ha-gate-input" value="30" /></div>
-              <div class="ha-field"><label for="haCtQuota">رصيد الذكاء الشهريّ</label><input id="haCtQuota" type="number" min="0" class="ha-gate-input" value="1000" /></div>
+              <div class="ha-field"><label for="haCtQuota">رصيد الذكاء الشهريّ</label><input id="haCtQuota" type="number" min="0" class="ha-gate-input" value="50" /></div>
+              <div class="ha-field">
+                <label for="haCtMaxStudents">حدّ الطلّاب (10 فأكثر، 0=مفتوح)</label>
+                <input id="haCtMaxStudents" type="number" min="0" class="ha-gate-input" value="10" />
+                <div class="ha-preset-nums">
+                  ${[10, 25, 50, 100, 250, 0].map((n) => `<button type="button" class="ha-staff-btn-sm" data-ct-st="${n}">${n === 0 ? "مفتوح" : n}</button>`).join("")}
+                </div>
+              </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:14px;margin:6px 0 10px;font-size:0.84rem;">
               <label style="cursor:pointer;"><input type="checkbox" id="haCtDiag" checked /> 🧠 تفعيل المختبر التشخيصيّ</label>
@@ -4376,6 +4604,9 @@
           }
         });
 
+        m.querySelectorAll("[data-ct-st]").forEach((sb) => {
+          sb.addEventListener("click", () => { document.getElementById("haCtMaxStudents").value = sb.getAttribute("data-ct-st"); });
+        });
         m.querySelectorAll("[data-ct-p]").forEach((pb) => {
           pb.addEventListener("click", () => {
             document.getElementById("haCtPColor").value = pb.getAttribute("data-ct-p");
@@ -4391,6 +4622,7 @@
           document.getElementById("haCtDiag").checked = picked.allow_diag === 1;
           document.getElementById("haCtAi").checked = picked.allow_ai === 1;
           document.getElementById("haCtQuota").value = picked.allow_ai === 1 ? Number(picked.ai_monthly_quota || 1000) : 0;
+          document.getElementById("haCtMaxStudents").value = Number(picked.max_students || 0);
         });
 
         document.getElementById("haCtSubmitBtn").addEventListener("click", async function () {
@@ -4415,6 +4647,7 @@
                 allowDiag: document.getElementById("haCtDiag").checked,
                 allowAi: document.getElementById("haCtAi").checked,
                 aiMonthlyQuota: Number(document.getElementById("haCtQuota").value || 0),
+                maxStudents: Number(document.getElementById("haCtMaxStudents").value || 0),
                 primaryColor: document.getElementById("haCtPColor").value,
                 secondaryColor: document.getElementById("haCtSColor").value,
                 showAvatar: document.getElementById("haCtShowAv").checked,
@@ -4523,7 +4756,7 @@
           </div>
           <div style="font-size:0.8rem;color:#5F474C;margin:4px 0;">
             الأستاذ / المؤسّسة: ${escapeHtml(t.teacher_name)} • الباقة: ${escapeHtml(t.plan_name)} • المعرّف: ${escapeHtml(t.tenant_id)}
-            <br>تشخيص: ${t.allow_diag ? "نعم" : "لا"} • ذكاء: ${t.allow_ai ? `${t.ai_used_month || 0}/${t.ai_monthly_quota}` : "لا"} • الموادّ المخصّصة: <strong>${subCount}</strong>
+            <br>تشخيص: ${t.allow_diag ? "نعم" : "لا"} • ذكاء: ${t.allow_ai ? `${t.ai_used_month || 0}/${t.ai_monthly_quota}` : "لا"} • الطلّاب: <strong>${Number(t.student_count || 0)} / ${Number(t.max_students || 0) > 0 ? t.max_students : "مفتوح"}</strong> • الموادّ: <strong>${subCount}</strong>
             <br>الألوان: <span style="display:inline-block;width:14px;height:14px;background:${escapeHtml(t.primary_color || "#6B1D2F")};vertical-align:middle;border-radius:3px;"></span> / <span style="display:inline-block;width:14px;height:14px;background:${escapeHtml(t.secondary_color || "#B8862D")};vertical-align:middle;border-radius:3px;"></span> • الصورة: ${t.show_avatar === 0 ? "مخفيّة" : "ظاهرة"}
           </div>
           <div style="margin-top:6px;">
@@ -4694,7 +4927,8 @@
             currency: linkedApp ? (linkedApp.currency || "ل.س") : "ل.س",
             allowDiag: t.allow_diag === 1,
             allowAi: t.allow_ai === 1,
-            aiMonthlyQuota: Number(t.ai_monthly_quota || 0)
+            aiMonthlyQuota: Number(t.ai_monthly_quota || 0),
+            maxStudents: Number(t.max_students || 0)
           });
         });
       });
@@ -4729,7 +4963,7 @@
             <span class="${p.is_free ? "ha-free-tag" : "ha-price-tag"}">${p.is_free ? "مجّانيّة" : `${fmtNum(p.price_syp)} ل.س / ${fmtNum(p.price_usd)} $`}</span>
           </div>
           <div style="font-size:0.78rem;color:#5F474C;margin:4px 0;">
-            المدّة: ${p.duration_days} يوم • تشخيص: ${p.allow_diag ? "نعم" : "لا"} • ذكاء: ${p.allow_ai ? p.ai_monthly_quota : "لا"}
+            المدّة: ${p.duration_days} يوم • حدّ الطلّاب: <strong>${Number(p.max_students || 0) > 0 ? `${p.max_students} طالب` : "مفتوح"}</strong> • تشخيص: ${p.allow_diag ? "نعم" : "لا"} • ذكاء: ${p.allow_ai ? p.ai_monthly_quota : "لا"}
           </div>
           <div>
             <button type="button" class="ha-staff-btn-sm ok" data-edit-tplan="${escapeHtml(p.id)}">✏️ تعديل الباقة</button>
@@ -4760,6 +4994,7 @@
             <label><input type="checkbox" id="tpFree" /> 🎁 باقة مجّانيّة</label>
           </div>
           <div class="ha-field"><label>رصيد أسئلة الذكاء شهريًّا</label><input id="tpQuota" type="number" class="ha-gate-input" value="1000" min="0" /></div>
+          <div class="ha-field"><label>الحدّ الأقصى لعدد الطلّاب (0 = بلا حدّ، أو 10 فأكثر)</label><input id="tpMaxStudents" type="number" class="ha-gate-input" value="10" min="0" /></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="ha-gate-btn" id="tpSaveBtn" style="flex:1;">حفظ الباقة</button>
             <button type="button" class="ha-staff-btn-sm" id="tpCancelEditBtn" style="display:none;">إلغاء التعديل</button>
@@ -4807,6 +5042,7 @@
         document.getElementById("tpAi").checked = false;
         document.getElementById("tpFree").checked = false;
         document.getElementById("tpQuota").value = 1000;
+        document.getElementById("tpMaxStudents").value = 10;
       };
       document.getElementById("tpCancelEditBtn").addEventListener("click", resetPlanForm);
 
@@ -4827,6 +5063,7 @@
           document.getElementById("tpAi").checked = p.allow_ai === 1;
           document.getElementById("tpFree").checked = p.is_free === 1;
           document.getElementById("tpQuota").value = Number(p.ai_monthly_quota || 0);
+          document.getElementById("tpMaxStudents").value = Number(p.max_students || 0);
           document.getElementById("tpTitle").focus();
         });
       });
@@ -4846,6 +5083,7 @@
             allowDiag: document.getElementById("tpDiag").checked,
             allowAi: document.getElementById("tpAi").checked,
             aiMonthlyQuota: Number(document.getElementById("tpQuota").value || 0),
+            maxStudents: Number(document.getElementById("tpMaxStudents").value || 0),
             isFree: document.getElementById("tpFree").checked
           })
         });
@@ -4939,10 +5177,29 @@
             </div>
             <button type="button" class="ha-staff-btn-sm ok" id="stfCreateIosAppBtn">🍎 إنشاء وتحميل ملفّ تطبيق الآيفون الآن (.mobileconfig)</button>
           </div>
+          <div class="ha-field">
+            <label>الآية الكريمة / الشارة العلوية (تظهر أعلى المنصّة — قابلة للتغيير متى شئت)</label>
+            <input id="mainPricingBadgeInp" class="ha-gate-input" value="${escapeHtml(d.pricingBadge || "﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾")}" />
+            <div class="ha-preset-nums">
+              <button type="button" class="ha-staff-btn-sm" data-verse-preset="﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾">﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾</button>
+              <button type="button" class="ha-staff-btn-sm" data-verse-preset="﴿يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ﴾">آية رفع العلم</button>
+              <button type="button" class="ha-staff-btn-sm" data-verse-preset="﴿اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ﴾">﴿اقْرَأْ بِاسْمِ رَبِّكَ﴾</button>
+            </div>
+          </div>
+          <div class="ha-field">
+            <label>الوصف التعريفيّ أسفل العنوان (منصّة تعليميّة شاملة...)</label>
+            <textarea id="mainSubtitleInp" class="ha-textarea">${escapeHtml(d.platformSubtitle || "مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.")}</textarea>
+          </div>
           <button type="button" class="ha-gate-btn" id="saveMainThemeBtn">💾 حفظ وتطبيق الألوان وإعدادات التطبيقات فورًا</button>
           <div id="mainThemeMsg" class="ha-gate-msg"></div>
         </div>
       `;
+      bodyEl.querySelectorAll("[data-verse-preset]").forEach((vb) => {
+        vb.addEventListener("click", () => {
+          const inp = document.getElementById("mainPricingBadgeInp");
+          if (inp) inp.value = vb.getAttribute("data-verse-preset");
+        });
+      });
       bodyEl.querySelectorAll("[data-main-preset-p]").forEach((pb) => {
         pb.addEventListener("click", () => {
           const p = pb.getAttribute("data-main-preset-p");
@@ -4967,11 +5224,21 @@
         const r = await fetch(`${WORKER_BASE}/api/staff/theme/save`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tenantId: "main", primaryColor: p, secondaryColor: s, apkUrl: apk, iosAppEnabled: iosEn, iosAppUrl: iosU })
+          body: JSON.stringify({
+            tenantId: "main", primaryColor: p, secondaryColor: s, apkUrl: apk, iosAppEnabled: iosEn, iosAppUrl: iosU,
+            pricingBadge: document.getElementById("mainPricingBadgeInp") ? document.getElementById("mainPricingBadgeInp").value.trim() : "",
+            platformSubtitle: document.getElementById("mainSubtitleInp") ? document.getElementById("mainSubtitleInp").value.trim() : ""
+          })
         });
         const out = await r.json().catch(() => null);
         if (out && out.ok) {
           applyTenantThemeColors(p, s);
+          const pbEl = document.getElementById("pricingBadge");
+          const subEl = document.getElementById("siteSubtitle");
+          const newPb = document.getElementById("mainPricingBadgeInp") ? document.getElementById("mainPricingBadgeInp").value.trim() : "";
+          const newSub = document.getElementById("mainSubtitleInp") ? document.getElementById("mainSubtitleInp").value.trim() : "";
+          if (pbEl && newPb) pbEl.textContent = newPb;
+          if (subEl && newSub) subEl.textContent = newSub;
           if (apk) currentApkUrl = apk;
           iosAppEnabled = iosEn;
           iosAppUrl = iosU;
@@ -6127,6 +6394,98 @@
         if (data.apkUrl) currentApkUrl = data.apkUrl;
         if (typeof data.iosAppEnabled === "boolean") iosAppEnabled = data.iosAppEnabled;
         if (typeof data.iosAppUrl === "string") iosAppUrl = data.iosAppUrl;
+        if (typeof data.pricingBadge === "string" && data.pricingBadge.trim()) {
+          const pbEl = document.getElementById("pricingBadge");
+          if (pbEl) pbEl.textContent = data.pricingBadge.trim();
+        }
+        if (typeof data.platformSubtitle === "string" && data.platformSubtitle.trim()) {
+          const subEl = document.getElementById("siteSubtitle");
+          if (subEl) subEl.textContent = data.platformSubtitle.trim();
+        }
+        if (Array.isArray(data.availableTenants)) {
+          const tSel = document.getElementById("haGateTenantSelect");
+          const pillsHost = document.getElementById("haGatePlatformPills");
+          const selectPlatformOnGate = async (pickedTid) => {
+            const tid = String(pickedTid || "main").trim() || "main";
+            try { sessionStorage.setItem("ha_gate_picked_tenant", tid); } catch (_) {}
+            if (tSel) tSel.value = tid;
+            if (pillsHost) {
+              pillsHost.querySelectorAll("[data-pick-tenant]").forEach((b) => {
+                b.classList.toggle("active", b.getAttribute("data-pick-tenant") === tid);
+              });
+            }
+            if (tid === "main") {
+              activeGateTenantInfo = null;
+              applyGateBranding(null);
+              document.title = DEFAULT_BRANDING.title;
+              applyTenantThemeColors(pricingData.themePrimary || "", pricingData.themeSecondary || "");
+              const waSubBtn = gate.querySelector("#haPane-subscribe .wa-green");
+              if (waSubBtn) {
+                waSubBtn.href = DEFAULT_BRANDING.whatsappSubs;
+                waSubBtn.textContent = "📲 إرسال الوصل عبر واتساب الاشتراكات (+963953801873)";
+              }
+              const mainData = await getCachedPricing("main", false);
+              if (mainData && mainData.ok) {
+                pricingData = Object.assign(pricingData, mainData);
+                renderPricingList();
+              }
+            } else {
+              const found = (pricingData.availableTenants || []).find((x) => x.tenantId === tid);
+              if (found) {
+                activeGateTenantInfo = found;
+                applyGateBranding(found);
+                document.title = found.platformTitle || ("منصّة " + found.teacherName);
+                applyTenantThemeColors(found.primaryColor, found.secondaryColor);
+                const waSubBtn = gate.querySelector("#haPane-subscribe .wa-green");
+                if (waSubBtn && found.whatsapp) {
+                  const digits = cleanWaDigits(found.whatsapp);
+                  if (digits) {
+                    waSubBtn.href = `https://wa.me/${digits}`;
+                    waSubBtn.textContent = `📲 إرسال الوصل لواتساب الأستاذ (${found.whatsapp})`;
+                  }
+                }
+              }
+              const tData = await getCachedPricing(tid, false);
+              if (tData && tData.ok && tData.tenantInfo) {
+                activeGateTenantInfo = tData.tenantInfo;
+                pricingData = Object.assign(pricingData, tData);
+                pricingData.shamcashImage = tData.tenantInfo.shamcashImage || "";
+                pricingData.shamcashNote = tData.tenantInfo.shamcashNote || "";
+                applyGateBranding(tData.tenantInfo);
+                applyTenantThemeColors(tData.tenantInfo.primaryColor, tData.tenantInfo.secondaryColor);
+                renderPricingList();
+              }
+            }
+          };
+
+          const savedPicked = (function () { try { return sessionStorage.getItem("ha_gate_picked_tenant") || ""; } catch (_) { return ""; } })();
+          const validIds = new Set(["main", ...data.availableTenants.map((x) => x.tenantId)]);
+          let currentVal = (activeGateTenantInfo && activeGateTenantInfo.tenantId) || URL_TENANT_PARAM || savedPicked || "main";
+          if (!validIds.has(currentVal)) currentVal = "main";
+
+          if (pillsHost) {
+            pillsHost.innerHTML =
+              `<button type="button" class="ha-platform-pill ${currentVal === "main" ? "active" : ""}" data-pick-tenant="main">🏛️ المنصّة الرئيسيّة (أ. حسّان الحموي)</button>` +
+              data.availableTenants.map((t) => `<button type="button" class="ha-platform-pill ${currentVal === t.tenantId ? "active" : ""}" data-pick-tenant="${escapeHtml(t.tenantId)}">🏫 ${escapeHtml(t.platformTitle || ("منصّة " + t.teacherName))}</button>`).join("");
+            pillsHost.querySelectorAll("[data-pick-tenant]").forEach((pb) => {
+              pb.addEventListener("click", () => selectPlatformOnGate(pb.getAttribute("data-pick-tenant")));
+            });
+          }
+
+          if (tSel) {
+            tSel.innerHTML = `<option value="main">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة (الرئيسيّة)</option>` +
+              data.availableTenants.map((t) => `<option value="${escapeHtml(t.tenantId)}">🏫 ${escapeHtml(t.platformTitle || ("منصّة " + t.teacherName))}</option>`).join("");
+            tSel.value = currentVal;
+            if (!tSel.dataset.haBound) {
+              tSel.dataset.haBound = "1";
+              tSel.addEventListener("change", () => selectPlatformOnGate(tSel.value));
+            }
+          }
+
+          if (currentVal !== "main" && !data.tenantInfo) {
+            selectPlatformOnGate(currentVal);
+          }
+        }
         if (data.tenantInfo) {
           activeGateTenantInfo = data.tenantInfo;
           pricingData.shamcashImage = data.tenantInfo.shamcashImage || "";
@@ -6217,7 +6576,10 @@
       notifySessionChange();
       lastLoggedCourse = "";
       bar.remove();
+      activeGateTenantInfo = null;
+      try { sessionStorage.removeItem("ha_gate_picked_tenant"); } catch (_) {}
       resetToMainBranding();
+      loadPricingForGate();
       const inp = document.getElementById("haCodeInput");
       if (inp) inp.value = "";
       showGate("تمّ تسجيل الخروج بنجاح.", true);
@@ -6261,6 +6623,14 @@
       if (data.apkUrl) currentApkUrl = data.apkUrl;
       if (typeof data.iosAppEnabled === "boolean") iosAppEnabled = data.iosAppEnabled;
       if (typeof data.iosAppUrl === "string") iosAppUrl = data.iosAppUrl;
+      if (typeof data.pricingBadge === "string" && data.pricingBadge.trim()) {
+        const pbEl = document.getElementById("pricingBadge");
+        if (pbEl) pbEl.textContent = data.pricingBadge.trim();
+      }
+      if (typeof data.platformSubtitle === "string" && data.platformSubtitle.trim()) {
+        const subEl = document.getElementById("siteSubtitle");
+        if (subEl) subEl.textContent = data.platformSubtitle.trim();
+      }
       applyTenantBranding(data.tenant || null);
       if (!data.tenant && data.themePrimary) {
         applyTenantThemeColors(data.themePrimary, data.themeSecondary);
@@ -6535,7 +6905,7 @@
             includeAi,
             aiDailyLimit,
             shamcashRef: document.getElementById("haSubRef").value.trim(),
-            tenantId: URL_TENANT_PARAM || "main",
+            tenantId: (activeGateTenantInfo && activeGateTenantInfo.tenantId) || URL_TENANT_PARAM || "main",
           }),
         });
         const data = await res.json().catch(() => null);

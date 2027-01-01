@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</title>
+  <title>مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة</title>
   <link rel="icon" type="image/webp" href="teacher.webp" />
   <link rel="apple-touch-icon" href="teacher.webp" />
   <link rel="manifest" href="manifest.json" />
@@ -14,8 +14,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="منصّة أ. حسّان" />
-  <meta name="description" content="مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ — مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ." />
+  <meta name="apple-mobile-web-app-title" content="مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة" />
+  <meta name="description" content="مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة — مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -940,6 +940,63 @@
       .axis-select { width: 100%; }
       .wa-float { left: 12px; bottom: 12px; padding: 9px 13px; font-size: 0.82rem; }
     }
+  
+    .lesson-blind-reader {
+      margin-top: 14px;
+      background: #141418;
+      color: #FFFDF9;
+      border: 2px solid var(--gold-light);
+      border-radius: 12px;
+      padding: 13px 15px;
+      box-shadow: var(--shadow-sm);
+    }
+    .lesson-blind-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .lesson-blind-title {
+      font-weight: 800;
+      color: #F3D99B;
+      font-size: 0.98rem;
+    }
+    .lesson-blind-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .lesson-blind-select {
+      background: #24242C;
+      color: #FFFDF9;
+      border: 1px solid var(--gold-light);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+    .lesson-blind-btn {
+      appearance: none;
+      border: 1.5px solid #F3D99B;
+      background: #B8862D;
+      color: #141418;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .lesson-blind-btn.stop { background: #CE1126; color: #fff; border-color: #fff; }
+    .lesson-blind-status {
+      font-size: 0.82rem;
+      color: #E8DEC8;
+      margin-top: 6px;
+    }
+
   </style>
 </head>
 <body>
@@ -947,8 +1004,8 @@
   <header class="site-header">
     <div class="header-inner">
       <img src="teacher.webp" alt="الأستاذ حسّان الحموي" class="teacher-avatar" />
-      <div class="site-badge" id="pricingBadge">متاحة مجانًا مبدئيًّا، وبرسوم رمزية ميسّرة لاحقًا.</div>
-      <h1 class="site-title" id="siteTitle" title="العودة إلى بوابة المراحل">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</h1>
+      <div class="site-badge" id="pricingBadge">﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾</div>
+      <h1 class="site-title" id="siteTitle" title="العودة إلى بوابة المراحل">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة</h1>
       <p class="site-subtitle" id="siteSubtitle">مِنَصَّةٌ تَعْلِيمِيَّةٌ شَامِلَةٌ — تَجْمَعُ بَيْنَ شُرُوحَاتٍ مَوْثُوقَةٍ، وَاخْتِبَارَاتٍ تَفَاعُلِيَّةٍ بِلَا حَدٍّ، وَمُسَاعِدٍ ذَكِيٍّ لِجَمِيعِ الْمَرَاحِلِ الدِّرَاسِيَّةِ.</p>
 
       <div class="active-course-bar" id="activeCourseBar">
@@ -1042,13 +1099,13 @@
   </a>
 
   <footer class="site-footer">
-    <strong id="footerTitle">مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ</strong><br />
+    <strong id="footerTitle">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة</strong><br />
     الدروس والتطبيقات والاختبارات والبحث متاحة مجانًا مبدئيًّا وبلا حدّ للاستخدام • تُضاف المقرّرات والمراحل تباعًا.
   </footer>
 
   <!-- تحميل فهرس المنصّة وبوابة الحماية مع إصدار ثابت للاستفادة من كاش المتصفّح وتخفيف الضغط -->
-  <script src="catalog.js?v=20270101-11"></script>
-  <script src="auth.js?v=20270101-11"></script>
+  <script src="catalog.js?v=20270102-16"></script>
+  <script src="auth.js?v=20270102-16"></script>
 
   <script>
     (function () {
@@ -1077,11 +1134,11 @@
       ];
 
       const FALLBACK_CATALOG = {
-        platformName: "مِنَصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّةُ الذَّكيَّةُ",
+        platformName: "مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة",
         platformTagline: PLATFORM_SUBTITLE,
         workerUrl: "https://long-dream-8fc1.hassan23121998.workers.dev/",
         officialUrl: "https://hassan-alhamwi-ai-github-io.hassan23121998.workers.dev/",
-        pricingNote: "متاحة مجانًا مبدئيًّا، وبرسوم رمزية ميسّرة لاحقًا.",
+        pricingNote: "﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾",
         stages: []
       };
 
@@ -1421,6 +1478,14 @@
             data = await res.json();
           }
           if (!data || !data.ok) return;
+          if (typeof data.pricingBadge === "string" && data.pricingBadge.trim()) {
+            const pb = document.getElementById("pricingBadge");
+            if (pb) pb.textContent = data.pricingBadge.trim();
+          }
+          if (typeof data.platformSubtitle === "string" && data.platformSubtitle.trim()) {
+            const subEl = document.getElementById("siteSubtitle");
+            if (subEl) subEl.textContent = data.platformSubtitle.trim();
+          }
           const serverCourses = Array.isArray(data.courses) ? data.courses : [];
           if (!serverCourses.length) return;
 
@@ -1883,6 +1948,76 @@
       /* =====================================================================
          المختبر التشخيصيّ المدمج عقب كلّ درس مع الشرح التفصيليّ التكيّفيّ
          ===================================================================== */
+
+      function buildLessonSpeechText(lesson) {
+        const parts = [`الدرس: ${lesson.title || ""}`];
+        if (lesson.summary) parts.push(`ملخّص: ${lesson.summary}`);
+        if (Array.isArray(lesson.rules) && lesson.rules.length) {
+          parts.push("القواعد الأساسية: " + lesson.rules.join("۔ "));
+        }
+        (lesson.examples || []).forEach((ex) => {
+          if (ex.sentence) parts.push(`مثال: ${ex.sentence}`);
+          (ex.rows || []).forEach(([w, p]) => parts.push(`${w}: ${p}`));
+        });
+        if (lesson.note) parts.push(`مفتاح الأستاذ: ${lesson.note}`);
+        return parts.join("۔ ");
+      }
+
+      function mountLessonBlindReader(hostEl, lesson) {
+        const speechText = buildLessonSpeechText(lesson);
+        const voices = (typeof window.haGetArabicVoices === "function") ? window.haGetArabicVoices() : [];
+        const voiceOpts = voices.length
+          ? voices.map((v) => `<option value="${escapeHtml(v.voiceURI || v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join("")
+          : `<option value="">صوت عربيّ تلقائيّ (الأوضح)</option>`;
+
+        hostEl.innerHTML = `
+          <div class="lesson-blind-reader" role="region" aria-label="قارئ صوتي للطلاب المكفوفين">
+            <div class="lesson-blind-head">
+              <div class="lesson-blind-title">🎧 القارئ الصوتيّ للطلاب المكفوفين (عربيّ فصيح)</div>
+              <div class="lesson-blind-controls">
+                <select class="lesson-blind-select br-voice" aria-label="اختيار الصوت العربي">${voiceOpts}</select>
+                <select class="lesson-blind-select br-rate" aria-label="سرعة القراءة">
+                  <option value="0.8">بطيئة (0.8x)</option>
+                  <option value="1" selected>طبيعيّة (1x)</option>
+                  <option value="1.15">سريعة (1.15x)</option>
+                </select>
+                <button type="button" class="lesson-blind-btn br-play">▶️ استماع للدرس</button>
+                <button type="button" class="lesson-blind-btn stop br-stop">⏹️ إيقاف</button>
+              </div>
+            </div>
+            <div class="lesson-blind-status br-status">جاهز لقراءة الدرس كاملًا (العنوان، القواعد، الأمثلة، ومفتاح الأستاذ).</div>
+          </div>
+        `;
+
+        const voiceSel = hostEl.querySelector(".br-voice");
+        const rateSel = hostEl.querySelector(".br-rate");
+        const playBtn = hostEl.querySelector(".br-play");
+        const stopBtn = hostEl.querySelector(".br-stop");
+        const statusEl = hostEl.querySelector(".br-status");
+
+        playBtn.addEventListener("click", () => {
+          statusEl.textContent = "🔊 جارٍ قراءة الدرس صوتيًّا...";
+          if (typeof window.haSpeakArabic === "function") {
+            window.haSpeakArabic(speechText, rateSel.value, {
+              voiceUri: voiceSel.value,
+              onEnd: () => { statusEl.textContent = "✅ انتهت قراءة الدرس."; }
+            });
+          }
+        });
+
+        stopBtn.addEventListener("click", () => {
+          if (typeof window.haStopArabicSpeech === "function") window.haStopArabicSpeech();
+          statusEl.textContent = "⏹️ تمّ إيقاف القراءة الصوتيّة.";
+        });
+
+        window.addEventListener("ha:voicesready", () => {
+          const vList = (typeof window.haGetArabicVoices === "function") ? window.haGetArabicVoices() : [];
+          if (vList.length && voiceSel.options.length <= 1) {
+            voiceSel.innerHTML = vList.map((v) => `<option value="${escapeHtml(v.voiceURI || v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join("");
+          }
+        }, { once: true });
+      }
+
       function mountLessonDiagnostic(hostEl, course, lesson) {
         const allQ = course.quizzes || [];
         let questions = allQ.filter((q) => String(q.lessonId) === String(lesson.id));
@@ -2585,6 +2720,7 @@
                 ${imagesHtml ? `<div class="sub-heading">${escapeHtml(figHeading)}</div><div class="lesson-figures">${imagesHtml}</div>` : ""}
                 ${examplesHtml ? `<div class="sub-heading">${escapeHtml(exHeading)}</div>${examplesHtml}` : ""}
                 ${lesson.note ? `<div class="teacher-note"><strong>مفتاح الأستاذ:</strong> ${escapeHtml(lesson.note)}</div>` : ""}
+                <div class="lesson-blind-reader-host" data-lesson-reader="${escapeHtml(lid)}"></div>
                 <div class="lesson-diag-host" data-lesson-diag="${escapeHtml(lid)}"></div>
                 <div class="lesson-actions">
                   <button type="button" class="btn ${isDone ? "btn-ok" : ""} toggle-done-btn" data-lesson-done="${escapeHtml(lid)}">${isDone ? "✓ تمت المذاكرة" : "تحديد كمُذاكَر"}</button>
@@ -2601,7 +2737,9 @@
         // تفعيل المختبر التشخيصيّ عقب كلّ درس
         filteredLessons.forEach((lesson) => {
           const hostEl = lessonsListEl.querySelector(`[data-lesson-diag="${CSS.escape(String(lesson.id))}"]`);
-          if (hostEl) mountLessonDiagnostic(hostEl, course, lesson);
+          const rHost = lessonsListEl.querySelector(`[data-lesson-reader="${CSS.escape(String(lesson.id))}"]`);
+          if (rHost) mountLessonBlindReader(rHost, lesson);
+                    if (hostEl) mountLessonDiagnostic(hostEl, course, lesson);
         });
 
         lessonsListEl.querySelectorAll(".lesson-header").forEach((btn) => {
@@ -3258,7 +3396,7 @@
       document.getElementById("siteTitle").textContent = CATALOG.platformName;
       document.getElementById("footerTitle").textContent = CATALOG.platformName;
       document.getElementById("siteSubtitle").textContent = PLATFORM_SUBTITLE;
-      document.getElementById("pricingBadge").textContent = CATALOG.pricingNote;
+      if (!document.getElementById("pricingBadge").textContent.trim()) document.getElementById("pricingBadge").textContent = "﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾";
 
       renderPortal();
       renderAiContext();
@@ -3315,6 +3453,6 @@
       else if (params.tab && ["stages", "lessons", "quizzes", "ai"].includes(params.tab)) switchTab(params.tab);
     })();
   </script>
-<script src="features.js?v=20270101-11"></script>
+<script src="features.js?v=20270102-16"></script>
 </body>
 </html>
