@@ -45,6 +45,59 @@
     "irab-level3": "التطبيق الإعرابيّ المتقدّم (المستوى الثالث)",
   };
 
+  const TEACHER_SPECIALTIES = [
+    "اللغة العربيّة",
+    "الرياضيّات",
+    "الفيزياء",
+    "الكيمياء",
+    "علم الأحياء (العلوم)",
+    "اللغة الإنكليزيّة",
+    "اللغة الفرنسيّة",
+    "التاريخ",
+    "الجغرافيا",
+    "الفلسفة والعلوم الإنسانيّة",
+    "التربية الدينيّة الإسلاميّة",
+    "المعلوماتيّة والبرمجة",
+    "التربية الوطنيّة",
+    "الموادّ الجامعيّة — آداب لغة عربيّة",
+    "التأسيس الابتدائيّ"
+  ];
+
+  const KNOWN_COURSE_CATALOG = [
+    { id: "irab-level1", label: "النحو - المستوى الأوّل (irab-level1)" },
+    { id: "irab-level2", label: "النحو - المستوى الثاني (irab-level2)" },
+    { id: "irab-level3", label: "التطبيق الإعرابيّ المتقدّم - المستوى الثالث (irab-level3)" },
+    { id: "g9-arabic", label: "التاسع — اللغة العربيّة (g9-arabic)" },
+    { id: "g9-math", label: "التاسع — الرياضيّات (g9-math)" },
+    { id: "g9-physics", label: "التاسع — الفيزياء والكيمياء (g9-physics)" },
+    { id: "g9-science", label: "التاسع — علم الأحياء (g9-science)" },
+    { id: "g9-english", label: "التاسع — اللغة الإنكليزيّة (g9-english)" },
+    { id: "g9-french", label: "التاسع — اللغة الفرنسيّة (g9-french)" },
+    { id: "g12s-arabic", label: "البكالوريا العلميّ — اللغة العربيّة (g12s-arabic)" },
+    { id: "g12s-math", label: "البكالوريا العلميّ — الرياضيّات (g12s-math)" },
+    { id: "g12s-physics", label: "البكالوريا العلميّ — الفيزياء (g12s-physics)" },
+    { id: "g12s-chemistry", label: "البكالوريا العلميّ — الكيمياء (g12s-chemistry)" },
+    { id: "g12s-science", label: "البكالوريا العلميّ — علم الأحياء (g12s-science)" },
+    { id: "g12l-arabic", label: "البكالوريا الأدبيّ — اللغة العربيّة (g12l-arabic)" },
+    { id: "g12l-philosophy", label: "البكالوريا الأدبيّ — الفلسفة (g12l-philosophy)" },
+    { id: "g12l-history", label: "البكالوريا الأدبيّ — التاريخ (g12l-history)" },
+    { id: "g12l-geo", label: "البكالوريا الأدبيّ — الجغرافيا (g12l-geo)" },
+    { id: "uni-y1-s1", label: "الجامعة — السنة الأولى / الفصل الأوّل (uni-y1-s1)" },
+    { id: "uni-y1-s2", label: "الجامعة — السنة الأولى / الفصل الثاني (uni-y1-s2)" },
+    { id: "uni-y2-s1", label: "الجامعة — السنة الثانية / الفصل الأوّل (uni-y2-s1)" },
+    { id: "uni-y2-s2", label: "الجامعة — السنة الثانية / الفصل الثاني (uni-y2-s2)" },
+    { id: "uni-y3-s1", label: "الجامعة — السنة الثالثة / الفصل الأوّل (uni-y3-s1)" },
+    { id: "uni-y3-s2", label: "الجامعة — السنة الثالثة / الفصل الثاني (uni-y3-s2)" },
+    { id: "uni-y4-s1", label: "الجامعة — السنة الرابعة / الفصل الأوّل (uni-y4-s1)" },
+    { id: "uni-y4-s2", label: "الجامعة — السنة الرابعة / الفصل الثاني (uni-y4-s2)" }
+  ];
+
+  let teacherPlansData = { plans: [], shamcashImage: "", shamcashNote: "", bankAccountInfo: "" };
+  let teacherCvPdfBase64 = "";
+  let teacherCvPdfName = "";
+  let teacherPayProofBase64 = "";
+  let teacherAppMode = "hosted";
+
   // درس تشخيصيّ افتراضيّ جاهز للتجربة الفوريّة حتى قبل رفع دروس من لوحة الإدارة
   const BUILTIN_DIAG_LESSON = {
     lessonId: "builtin-mudari-mabni",
@@ -439,7 +492,11 @@
   // =====================================================================
   // حماية النسخ: منع التحديد والنسخ والزرّ الأيمن واختصارات الطباعة
   // =====================================================================
+  function isStaffSession() {
+    return !!(activeSession && ["super_admin", "teacher", "supervisor"].includes(activeSession.role));
+  }
   function isEditableTarget(el) {
+    if (isStaffSession()) return true;
     if (!el) return false;
     const tag = (el.tagName || "").toUpperCase();
     return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable;
@@ -475,6 +532,71 @@
   // =====================================================================
   // تبديل الهويّة التلقائيّ للمستأجر (الأستاذ المستضاف) واستعادتها
   // =====================================================================
+  function applyTenantThemeColors(primary, secondary) {
+    let stEl = document.getElementById("haTenantThemeStyle");
+    if (!primary && !secondary) {
+      if (stEl) stEl.remove();
+      return;
+    }
+    const p = primary || "#6B1D2F";
+    const s = secondary || "#B8862D";
+    if (!stEl) {
+      stEl = document.createElement("style");
+      stEl.id = "haTenantThemeStyle";
+      document.head.appendChild(stEl);
+    }
+    stEl.textContent = `
+      :root { --primary: ${p} !important; --accent: ${s} !important; --burgundy: ${p} !important; --gold: ${s} !important; }
+      header, .site-header, .hero-header { background: linear-gradient(135deg, ${p} 0%, #2A191D 100%) !important; border-bottom-color: ${s} !important; }
+      .ha-gate-btn, .ha-gate-tab.active, .ha-diag-tab.active { background: ${p} !important; border-color: ${p} !important; }
+      .ha-diag-box, .ha-gate-card { border-color: ${s} !important; border-top-color: ${p} !important; }
+    `;
+  }
+
+  async function renderHostedTenantWorkspace(tenant) {
+    let box = document.getElementById("haHostedTenantBox");
+    if (!tenant || !tenant.tenantId || tenant.tenantId === "main") {
+      if (box) box.remove();
+      document.body.classList.remove("ha-hosted-mode");
+      return;
+    }
+    document.body.classList.add("ha-hosted-mode");
+    const mainEl = document.querySelector("main") || document.body;
+    if (!box) {
+      box = document.createElement("section");
+      box.id = "haHostedTenantBox";
+      box.style.cssText = "max-width:1020px;margin:18px auto;padding:18px;background:#FFFDF9;border:2px solid " + escapeHtml(tenant.secondaryColor || "#B8862D") + ";border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.08);direction:rtl;";
+      if (mainEl.firstChild) mainEl.insertBefore(box, mainEl.firstChild);
+      else mainEl.appendChild(box);
+    }
+    box.innerHTML = `<div style="text-align:center;color:#5F474C;padding:12px;">جارٍ تحميل مقرّرات منصّة ${escapeHtml(tenant.teacherName || "الأستاذ")}...</div>`;
+    try {
+      const res = await origFetch(`${WORKER_BASE}/api/pricing?tenant=${encodeURIComponent(tenant.tenantId)}&t=${Date.now()}`, { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      const list = (data && data.ok && data.courses) || [];
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #EADECF;padding-bottom:10px;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0;color:${escapeHtml(tenant.primaryColor || "#6B1D2F")};font-size:1.3rem;">🏫 ${escapeHtml(tenant.platformTitle || "منصّة الأستاذ")}</h2>
+            <div style="font-size:0.86rem;color:#5F474C;">مرحبًا بك في منصّة الأستاذ ${escapeHtml(tenant.teacherName || "")} المستقلّة — جميع المقرّرات أدناه خاصّة بهذه المنصّة فقط.</div>
+          </div>
+          ${tenant.whatsapp ? `<a href="https://wa.me/${escapeHtml(cleanWaDigits(tenant.whatsapp))}" target="_blank" rel="noopener" class="ha-gate-btn wa-green" style="width:auto;margin:0;padding:7px 14px;">📲 تواصل مع الأستاذ</a>` : ""}
+        </div>
+        ${list.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + list.map((c) => `
+          <div style="background:#FBF7F0;border:1px solid #DFD0BD;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+            <div>
+              <strong style="color:#2A191D;font-size:1rem;">📘 ${escapeHtml(c.title || c.course_id)}</strong>
+              ${c.summary ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(c.summary)}</div>` : ""}
+            </div>
+            <button type="button" class="ha-gate-btn" data-open-course="${escapeHtml(c.course_id)}" onclick="window.location.hash='course=${encodeURIComponent(c.course_id)}'">فتح المقرّر</button>
+          </div>
+        `).join("") + `</div>` : `<div style="text-align:center;color:#5F474C;padding:18px;">لم يقم الأستاذ برفع مقرّرات بعد.</div>`}
+      `;
+    } catch (_) {
+      box.innerHTML = `<div style="text-align:center;color:#8E1F32;">تعذّر تحميل مقرّرات المنصّة.</div>`;
+    }
+  }
+
   function applyTenantBranding(tenant) {
     const titleEl = document.getElementById("siteTitle");
     const footerTitleEl = document.getElementById("footerTitle");
@@ -490,11 +612,21 @@
     document.title = tTitle;
     if (titleEl) titleEl.textContent = tTitle;
     if (footerTitleEl) footerTitleEl.textContent = tTitle;
-    if (avatarEl && tenant.avatarUrl) avatarEl.src = tenant.avatarUrl;
+
+    if (avatarEl) {
+      if (tenant.showAvatar === false || !tenant.avatarUrl) {
+        avatarEl.style.display = "none";
+      } else {
+        avatarEl.style.display = "";
+        avatarEl.src = tenant.avatarUrl;
+      }
+    }
     if (waFloat && tenant.whatsapp) {
       const digits = cleanWaDigits(tenant.whatsapp);
       if (digits) waFloat.href = `https://wa.me/${digits}`;
     }
+    applyTenantThemeColors(tenant.primaryColor, tenant.secondaryColor);
+    renderHostedTenantWorkspace(tenant);
   }
 
   function resetToMainBranding() {
@@ -506,8 +638,13 @@
     document.title = DEFAULT_BRANDING.title;
     if (titleEl) titleEl.textContent = DEFAULT_BRANDING.title;
     if (footerTitleEl) footerTitleEl.textContent = DEFAULT_BRANDING.title;
-    if (avatarEl) avatarEl.src = DEFAULT_BRANDING.avatar;
+    if (avatarEl) {
+      avatarEl.style.display = "";
+      avatarEl.src = DEFAULT_BRANDING.avatar;
+    }
     if (waFloat) waFloat.href = DEFAULT_BRANDING.whatsappDirect;
+    applyTenantThemeColors("", "");
+    renderHostedTenantWorkspace(null);
   }
 
   // حقن ترويستَي الكود والجهاز ومنع التخزين المؤقّت مع الطلبات المحميّة
@@ -518,7 +655,9 @@
       urlStr.includes("/api/visitor/register") ||
       urlStr.includes("/api/subscribe") ||
       urlStr.includes("/api/pricing") ||
-      urlStr.includes("/api/teacher/apply");
+      urlStr.includes("/api/teacher/apply") ||
+      urlStr.includes("/api/teacher/plans") ||
+      urlStr.includes("/api/free-content");
     const isWorkerReq = urlStr.startsWith(WORKER_BASE) && !isPublicEndpoint;
 
     if (urlStr.startsWith(WORKER_BASE)) {
@@ -963,6 +1102,37 @@
     .ha-staff-btn-sm { padding: 5px 10px; border-radius: 8px; border: 1px solid #DFD0BD; background: #EDE2D3; color: #2A191D; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; margin: 2px; }
     .ha-staff-btn-sm.ok { background: #165E3B; color: #fff; border-color: #10472C; }
     .ha-staff-btn-sm.del { background: #FBEAEC; color: #8E1F32; border-color: #DE93A0; }
+    body.ha-hosted-mode .stages-section, body.ha-hosted-mode #stagesView, body.ha-hosted-mode [data-main-only] { display: none !important; }
+    .ha-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .ha-mode-btn { padding: 9px 6px; border-radius: 10px; border: 1.5px solid #DFD0BD; background: #FBF7F0; color: #4A1220; font-weight: 800; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
+    .ha-mode-btn.active { background: #6B1D2F; color: #FFFDF9; border-color: #6B1D2F; }
+    .ha-free-open-btn, .ha-notif-open-btn {
+      appearance: none; border: 1px solid #DFC38A; background: rgba(74, 18, 32, 0.72); color: #FFF6E6;
+      font-family: inherit; font-size: 0.78rem; font-weight: 700; padding: 4px 11px; border-radius: 8px; cursor: pointer; position: relative;
+    }
+    .ha-free-open-btn { background: linear-gradient(135deg, #1E6B7B 0%, #124854 100%); border-color: #8FD3E0; }
+    .ha-notif-badge {
+      display: inline-block; background: #CE1126; color: #fff; font-size: 0.7rem; font-weight: 800;
+      padding: 1px 6px; border-radius: 999px; margin-right: 4px;
+    }
+    #haFreeModal, #haNotifModal {
+      position: fixed; inset: 0; z-index: 10001; background: rgba(42, 25, 29, 0.7);
+      display: flex; align-items: center; justify-content: center; padding: 12px; direction: rtl;
+      font-family: "Tajawal", Tahoma, Arial, sans-serif;
+    }
+    #haFreeModal.hidden, #haNotifModal.hidden { display: none; }
+    .ha-blind-card {
+      background: #141418; color: #FFFDF9; border: 2px solid #F3D99B; border-radius: 14px; padding: 16px; margin-bottom: 12px;
+    }
+    .ha-blind-card h4 { color: #F3D99B; margin: 0 0 8px; font-size: 1.15rem; }
+    .ha-blind-btn {
+      padding: 10px 16px; border-radius: 10px; border: 2px solid #F3D99B; background: #B8862D; color: #141418;
+      font-weight: 800; font-size: 0.95rem; cursor: pointer; font-family: inherit; margin: 4px;
+    }
+    .ha-blind-btn.stop { background: #CE1126; color: #fff; border-color: #fff; }
+    .ha-chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: #FFFDF9; border: 1px solid #DFD0BD; border-radius: 9px; max-height: 160px; overflow-y: auto; }
+    .ha-chip { display: inline-flex; align-items: center; gap: 5px; background: #F6EFE6; border: 1px solid #DFD0BD; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+
   `;
   document.head.appendChild(style);
 
@@ -1079,16 +1249,20 @@
         <div id="haSubMsg" class="ha-gate-msg"></div>
       </div>
 
-      <!-- 4. طلب استضافة أستاذ (منصّة مستقلّة) -->
+      <!-- 4. بوابة الأساتذة (فصل الأستاذ المستضاف عن المنضمّ للمنصّة الأساسيّة) -->
       <div class="ha-gate-pane" id="haPane-teacher">
-        <p class="ha-gate-desc">امتلك منصّتك التعليميّة المستقلّة باسمك وصورتك ومقرّراتك وطلّابك داخل نظامنا السحابيّ.</p>
+        <div class="ha-mode-switch">
+          <button type="button" class="ha-mode-btn active" data-tmode="hosted">🏫 امتلاك منصّة مستقلّة (مستضاف)</button>
+          <button type="button" class="ha-mode-btn" data-tmode="join">🤝 الانضمام لمنصّتنا الأساسيّة</button>
+        </div>
+        <p class="ha-gate-desc" id="haTchModeDesc">امتلك منصّتك التعليميّة المستقلّة باسمك وألوانك وصورتك ومقرّراتك وطلّابك المعزولين تمامًا.</p>
         <form id="haGateTeacherForm">
           <div class="ha-field">
             <label for="haTchName">الاسم الكامل واللقب العلميّ</label>
             <input id="haTchName" class="ha-gate-input" required placeholder="مثال: أ. حسَّان محمود الحموي" />
           </div>
           <div class="ha-field">
-            <label for="haTchPhone">رقم الواتساب (اختر الدولة أوّلًا)</label>
+            <label for="haTchPhone">رقم الواتساب والدولة (تُحدّد عملة الباقات وطريقة الدفع)</label>
             <div class="ha-phone-row">
               <span class="ha-country-flag" id="haTchFlag">${FREE_SYRIA_FLAG_SVG}</span>
               <select id="haTchCountry" class="ha-select">${countryOptsHtml}</select>
@@ -1096,12 +1270,17 @@
             </div>
           </div>
           <div class="ha-field">
-            <label for="haTchEmail">البريد الإلكترونيّ (اختياريّ)</label>
-            <input id="haTchEmail" class="ha-gate-input" type="email" placeholder="example@gmail.com" dir="ltr" />
+            <label for="haTchEmail">البريد الإلكترونيّ (إجباريّ — سيصلك الكود الخاصّ عليه فور التفعيل)</label>
+            <input id="haTchEmail" class="ha-gate-input" type="email" required placeholder="example@gmail.com" dir="ltr" />
           </div>
           <div class="ha-field">
-            <label for="haTchSpec">التخصّص والمادّة التي تدرّسها</label>
-            <input id="haTchSpec" class="ha-gate-input" required placeholder="مثال: الرياضيّات للبكالوريا / الفيزياء / اللغة العربيّة" />
+            <label for="haTchSpecSelect">التخصّص والمادّة التي تدرّسها</label>
+            <select id="haTchSpecSelect" class="ha-select" required>
+              <option value="">— اختر التخصّص / المادّة —</option>
+              ${TEACHER_SPECIALTIES.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("")}
+              <option value="__custom__">➕ تصميم مادّة غير موجودة (إضافة مادّة مخصّصة)</option>
+            </select>
+            <input id="haTchSpecCustom" class="ha-gate-input" style="display:none;margin-top:6px;" placeholder="اكتب اسم المادّة أو التخصّص الجديد هنا..." />
           </div>
           <div class="ha-field">
             <label for="haTchScopes">المراحل المستهدفة (اختياريّ)</label>
@@ -1109,12 +1288,34 @@
           </div>
           <div class="ha-field">
             <label for="haTchCv">نبذة مختصرة عن خبرتك وسيرتك الذاتيّة</label>
-            <textarea id="haTchCv" class="ha-textarea" required placeholder="اكتب مؤهّلك العلميّ وسنوات الخبرة وعدد الطلّاب التقريبيّ..."></textarea>
+            <textarea id="haTchCv" class="ha-textarea" placeholder="اكتب مؤهّلك العلميّ وسنوات الخبرة..."></textarea>
           </div>
           <div class="ha-field">
-            <label for="haTchPlan">الباقة المفضّلة (أساسيّة / تفاعليّة مع تشخيص / VIP مع ذكاء)</label>
-            <input id="haTchPlan" class="ha-gate-input" placeholder="مثال: باقة تفاعليّة مع المختبر التشخيصيّ" />
+            <label for="haTchCvPdf">إرفاق السيرة الذاتيّة بصيغة PDF (اختياريّ — حدّ أقصى 2MB)</label>
+            <input id="haTchCvPdf" class="ha-gate-input" type="file" accept=".pdf,application/pdf" />
+            <div id="haTchCvPdfNote" style="font-size:0.78rem;color:#165E3B;margin-top:3px;"></div>
           </div>
+
+          <!-- قسم الباقة والدفع (يظهر للأستاذ المستضاف فقط) -->
+          <div id="haTchHostedBlock">
+            <div class="ha-field">
+              <label for="haTchPlanSelect">الباقة المفضّلة (مُحدّدة من الإدارة)</label>
+              <select id="haTchPlanSelect" class="ha-select">
+                <option value="">جارٍ تحميل باقات الاستضافة...</option>
+              </select>
+            </div>
+            <div id="haTchPaymentBox" class="ha-qr-box" style="display:none;"></div>
+            <div class="ha-field">
+              <label for="haTchPayProof">رفع صورة إشعار الدفع (شام كاش أو الحوالة البنكيّة)</label>
+              <input id="haTchPayProof" class="ha-gate-input" type="file" accept="image/*" />
+              <div id="haTchPayProofNote" style="font-size:0.78rem;color:#165E3B;margin-top:3px;"></div>
+            </div>
+            <div class="ha-field">
+              <label for="haTchPayRef" id="haTchPayRefLabel">رقم عمليّة شام كاش / الحوالة (اختياريّ)</label>
+              <input id="haTchPayRef" class="ha-gate-input" placeholder="أدخل رقم العمليّة أو أرفق صورة الوصل أعلاه" />
+            </div>
+          </div>
+
           <button id="haTchBtn" class="ha-gate-btn" type="submit">إرسال طلب استضافة أستاذ</button>
         </form>
         <div id="haTchMsg" class="ha-gate-msg"></div>
@@ -1430,6 +1631,323 @@
   // =====================================================================
   // لوحة تحكّم الهاتف المدمجة (/api/staff/*) للمدير والأساتذة والمشرفين
   // =====================================================================
+  // =====================================================================
+  // نافذة «مجّانيّ للزوّار» (المكتبة المجّانيّة + القارئ الصوتيّ للمكفوفين + القسم الدينيّ)
+  // =====================================================================
+  const freeModal = document.createElement("div");
+  freeModal.id = "haFreeModal";
+  freeModal.className = "hidden";
+  freeModal.innerHTML = `
+    <div class="ha-diag-box" style="max-width:780px;">
+      <div class="ha-diag-head">
+        <h3>🎁 القسم المجّانيّ للزوّار والطلّاب</h3>
+        <button type="button" class="ha-diag-close" id="haFreeCloseBtn">إغلاق ✕</button>
+      </div>
+      <div class="ha-diag-tabs" id="haFreeTabs">
+        <button type="button" class="ha-diag-tab active" data-ftab="blind">🎧 القارئ الصوتيّ (للمكفوفين)</button>
+        <button type="button" class="ha-diag-tab" data-ftab="religion">🕌 القسم الدينيّ</button>
+        <button type="button" class="ha-diag-tab" data-ftab="courses">📚 دروس مجّانيّة</button>
+      </div>
+      <div id="haFreeBody"></div>
+    </div>
+  `;
+
+  let currentUtterance = null;
+
+  function speakArabicText(text, rate) {
+    const clean = String(text || "").trim();
+    if (!clean) { alert("لا يوجد نصّ لقراءته."); return; }
+    if (!("speechSynthesis" in window)) {
+      alert("متصفّحك لا يدعم القارئ الصوتيّ المدمج. يُنصح باستخدام متصفّح Chrome أو Edge.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = "ar-SA";
+    u.rate = Number(rate || 1);
+    const voices = window.speechSynthesis.getVoices() || [];
+    const arVoice = voices.find((v) => String(v.lang || "").toLowerCase().startsWith("ar"));
+    if (arVoice) u.voice = arVoice;
+    currentUtterance = u;
+    window.speechSynthesis.speak(u);
+  }
+
+  function openFreeModal(initialTab) {
+    if (!freeModal.parentNode) document.body.appendChild(freeModal);
+    freeModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    const tab = initialTab || "blind";
+    freeModal.querySelectorAll("[data-ftab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-ftab") === tab));
+    renderFreeTab(tab);
+  }
+
+  function closeFreeModal() {
+    freeModal.classList.add("hidden");
+    document.body.style.overflow = "";
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
+  }
+
+  async function renderFreeTab(tab) {
+    const body = document.getElementById("haFreeBody");
+    if (!body) return;
+
+    if (tab === "blind") {
+      body.innerHTML = `
+        <div class="ha-blind-card" role="region" aria-label="القارئ الصوتي الذكي للطلبة المكفوفين وضعاف البصر">
+          <h4>🎧 القارئ الصوتيّ الذكيّ (للطلبة المكفوفين وضعاف البصر)</h4>
+          <p style="font-size:0.9rem;color:#F3E7D3;margin:0 0 10px;">ارفع ملفًّا نصّيًّا (.txt) أو الصق أيّ نصّ دراسيّ هنا، أو اختر من الملفّات الجاهزة أدناه للاستماع إليه بصوت واضح.</p>
+          <div class="ha-field">
+            <label for="haBlindFile" style="color:#F3D99B;">رفع ملفّ من جهازك (.txt أو .md أو .html)</label>
+            <input id="haBlindFile" type="file" accept=".txt,.md,.html,.json" class="ha-gate-input" />
+          </div>
+          <div class="ha-field">
+            <label for="haBlindText" style="color:#F3D99B;">النصّ المراد قراءته صوتيًّا:</label>
+            <textarea id="haBlindText" class="ha-textarea" style="min-height:110px;font-size:1rem;" placeholder="الصق النصّ هنا أو ارفع ملفًّا من الأعلى..."></textarea>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;">
+            <label style="color:#F3D99B;font-size:0.86rem;">سرعة القراءة:
+              <select id="haBlindRate" class="ha-select" style="width:auto;display:inline-block;margin-right:4px;">
+                <option value="0.75">بطيئة (0.75x)</option>
+                <option value="1" selected>طبيعيّة (1x)</option>
+                <option value="1.25">سريعة (1.25x)</option>
+                <option value="1.5">سريعة جدًّا (1.5x)</option>
+              </select>
+            </label>
+            <button type="button" class="ha-blind-btn" id="haBlindPlayBtn">▶️ استماع الآن</button>
+            <button type="button" class="ha-blind-btn" id="haBlindPauseBtn">⏸️ إيقاف مؤقّت / متابعة</button>
+            <button type="button" class="ha-blind-btn stop" id="haBlindStopBtn">⏹️ إيقاف</button>
+          </div>
+        </div>
+        <div style="font-weight:800;color:#4A1220;margin:10px 0 6px;">📂 ملفّات ونصوص جاهزة للاستماع من المنصّة:</div>
+        <div id="haBlindReadyList" style="color:#5F474C;font-size:0.86rem;">جارٍ التحميل...</div>
+      `;
+
+      document.getElementById("haBlindFile").addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          const txt = String(rd.result || "").replace(/<[^>]+>/g, " ").trim();
+          document.getElementById("haBlindText").value = txt;
+        };
+        rd.readAsText(f, "UTF-8");
+      });
+
+      document.getElementById("haBlindPlayBtn").addEventListener("click", () => {
+        speakArabicText(document.getElementById("haBlindText").value, document.getElementById("haBlindRate").value);
+      });
+      document.getElementById("haBlindPauseBtn").addEventListener("click", () => {
+        if (!("speechSynthesis" in window)) return;
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        else window.speechSynthesis.pause();
+      });
+      document.getElementById("haBlindStopBtn").addEventListener("click", () => {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      });
+
+      try {
+        const res = await origFetch(`${WORKER_BASE}/api/free-content?category=blind&t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        const items = (data && data.ok && data.items) || [];
+        const listBox = document.getElementById("haBlindReadyList");
+        if (!listBox) return;
+        listBox.innerHTML = items.length ? items.map((it) => `
+          <div class="ha-staff-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>📄 ${escapeHtml(it.title)}</strong>
+              <button type="button" class="ha-staff-btn-sm ok" data-speak-text="${escapeHtml(it.body_text)}">🎧 استماع</button>
+            </div>
+            ${it.body_text ? `<div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(it.body_text.slice(0, 180))}${it.body_text.length > 180 ? "..." : ""}</div>` : ""}
+          </div>
+        `).join("") : `<div>لا توجد ملفّات جاهزة مرفوعة بعد؛ يمكنك رفع ملفّك الخاصّ أعلاه للاستماع الفوريّ.</div>`;
+
+        listBox.querySelectorAll("[data-speak-text]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const txt = b.getAttribute("data-speak-text");
+            document.getElementById("haBlindText").value = txt;
+            speakArabicText(txt, document.getElementById("haBlindRate").value);
+          });
+        });
+      } catch (_) {}
+      return;
+    }
+
+    if (tab === "religion") {
+      body.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" id="haRelFilters">
+          <button type="button" class="ha-staff-btn-sm ok" data-relsub="">الكلّ</button>
+          <button type="button" class="ha-staff-btn-sm" data-relsub="فقه">الفقه والتعاليم الدينيّة</button>
+          <button type="button" class="ha-staff-btn-sm" data-relsub="سيرة">السيرة النبويّة</button>
+          <button type="button" class="ha-staff-btn-sm" data-relsub="تجويد">التجويد</button>
+          <button type="button" class="ha-staff-btn-sm" data-relsub="أحاديث">الأحاديث النبويّة</button>
+          <button type="button" class="ha-staff-btn-sm" data-relsub="تحفيظ">التحفيظ</button>
+        </div>
+        <div id="haRelList" style="text-align:center;color:#5F474C;padding:12px;">جارٍ تحميل القسم الدينيّ...</div>
+      `;
+      let relItems = [];
+      try {
+        const res = await origFetch(`${WORKER_BASE}/api/free-content?category=religion&t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        relItems = (data && data.ok && data.items) || [];
+      } catch (_) {}
+
+      const drawRel = (sub) => {
+        const filtered = sub ? relItems.filter((x) => String(x.subcategory || "").includes(sub)) : relItems;
+        const listEl = document.getElementById("haRelList");
+        if (!listEl) return;
+        listEl.innerHTML = filtered.length ? filtered.map((it) => `
+          <div class="ha-staff-card" style="text-align:right;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>🕌 ${escapeHtml(it.title)}</strong>
+              ${it.subcategory ? `<span class="ha-free-tag">${escapeHtml(it.subcategory)}</span>` : ""}
+            </div>
+            ${it.body_text ? `<div style="font-size:0.88rem;color:#2A191D;margin:6px 0;white-space:pre-line;line-height:1.7;">${escapeHtml(it.body_text)}</div>` : ""}
+            <div>
+              ${it.body_text ? `<button type="button" class="ha-staff-btn-sm ok" data-rel-speak="${escapeHtml(it.body_text)}">🎧 استمع للنصّ</button>` : ""}
+              ${it.file_url ? `<a href="${escapeHtml(it.file_url)}" target="_blank" rel="noopener" class="ha-staff-btn-sm" style="text-decoration:none;">📎 فتح المرفق</a>` : ""}
+            </div>
+          </div>
+        `).join("") : `<div style="color:#5F474C;padding:14px;">لا يوجد محتوى مضاف في هذا التصنيف بعد.</div>`;
+
+        listEl.querySelectorAll("[data-rel-speak]").forEach((b) => {
+          b.addEventListener("click", () => speakArabicText(b.getAttribute("data-rel-speak"), 1));
+        });
+      };
+
+      drawRel("");
+      document.getElementById("haRelFilters").querySelectorAll("[data-relsub]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("haRelFilters").querySelectorAll("[data-relsub]").forEach((x) => x.classList.remove("ok"));
+          btn.classList.add("ok");
+          drawRel(btn.getAttribute("data-relsub"));
+        });
+      });
+      return;
+    }
+
+    if (tab === "courses") {
+      const freeCourses = (pricingData.courses || []).filter((c) => c.access_mode === "free_all");
+      const freeBundles = (pricingData.bundles || []).filter((b) => Number(b.free_for_visitors) === 1);
+      let html = "";
+      if (freeCourses.length) {
+        html += `<div style="font-weight:800;color:#6B1D2F;margin-bottom:6px;">📘 المقرّرات المجّانيّة للجميع</div>`;
+        html += freeCourses.map((c) => `
+          <div class="ha-staff-card" style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${escapeHtml(getArabicCourseTitle(c))}</strong>
+            <button type="button" class="ha-staff-btn-sm ok" onclick="window.location.hash='course=${encodeURIComponent(c.course_id)}';document.getElementById('haFreeModal').classList.add('hidden');document.body.style.overflow='';">فتح المقرّر</button>
+          </div>
+        `).join("");
+      }
+      if (freeBundles.length) {
+        html += `<div style="font-weight:800;color:#6B1D2F;margin:10px 0 6px;">🎁 الباقات المجّانيّة للزوّار</div>`;
+        html += freeBundles.map((b) => `
+          <div class="ha-staff-card">
+            <strong>${escapeHtml(b.title)}</strong>
+            <div style="font-size:0.8rem;color:#5F474C;">المقرّرات: ${escapeHtml(b.course_ids)}</div>
+          </div>
+        `).join("");
+      }
+      body.innerHTML = html || `<div style="text-align:center;color:#5F474C;padding:18px;">لا توجد مقرّرات مجّانيّة محدّدة حاليًّا.</div>`;
+    }
+  }
+
+  freeModal.addEventListener("click", (e) => {
+    if (e.target.id === "haFreeCloseBtn" || e.target === freeModal) {
+      closeFreeModal();
+      return;
+    }
+    const tab = e.target.closest("[data-ftab]");
+    if (tab) {
+      freeModal.querySelectorAll("[data-ftab]").forEach((b) => b.classList.toggle("active", b === tab));
+      renderFreeTab(tab.getAttribute("data-ftab"));
+    }
+  });
+
+  function injectFreeNavButton() {
+    if (document.getElementById("haInjectedFreeNavBtn")) return;
+    const candidates = Array.from(document.querySelectorAll("nav button, .nav-tabs button, .tabs button, [role='tablist'] button"));
+    const refBtn = candidates.find((el) => /المراحل|الدروس|الاختبارات|المساعد الذكي/.test(el.textContent || ""));
+    if (refBtn && refBtn.parentNode) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "haInjectedFreeNavBtn";
+      btn.className = refBtn.className.replace(/active/g, "").trim();
+      btn.textContent = "🎁 مجّانيّ للزوّار";
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        openFreeModal("blind");
+      });
+      refBtn.parentNode.appendChild(btn);
+    }
+  }
+
+  // =====================================================================
+  // نافذة إشعارات الطلّاب (🔔 الإشعارات)
+  // =====================================================================
+  const notifModal = document.createElement("div");
+  notifModal.id = "haNotifModal";
+  notifModal.className = "hidden";
+  notifModal.innerHTML = `
+    <div class="ha-diag-box" style="max-width:560px;">
+      <div class="ha-diag-head">
+        <h3>🔔 أحدث الإشعارات والأخبار</h3>
+        <button type="button" class="ha-diag-close" id="haNotifCloseBtn">إغلاق ✕</button>
+      </div>
+      <div id="haNotifBody"></div>
+    </div>
+  `;
+
+  let cachedNotifications = [];
+
+  async function fetchNotificationsBadge() {
+    try {
+      const res = await fetch(`${WORKER_BASE}/api/notifications?t=${Date.now()}`);
+      const data = await res.json().catch(() => null);
+      if (data && data.ok && Array.isArray(data.notifications)) {
+        cachedNotifications = data.notifications;
+        const lastSeenId = Number(localStorage.getItem("ha_last_notif_id") || 0);
+        const unread = cachedNotifications.filter((n) => Number(n.id) > lastSeenId).length;
+        const badge = document.getElementById("haNotifBadge");
+        if (badge) {
+          badge.textContent = unread > 0 ? String(unread) : "";
+          badge.style.display = unread > 0 ? "inline-block" : "none";
+        }
+      }
+    } catch (_) {}
+  }
+
+  function openNotifModal() {
+    if (!notifModal.parentNode) document.body.appendChild(notifModal);
+    notifModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    const box = document.getElementById("haNotifBody");
+    if (cachedNotifications.length) {
+      const maxId = Math.max.apply(null, cachedNotifications.map((n) => Number(n.id) || 0));
+      try { localStorage.setItem("ha_last_notif_id", String(maxId)); } catch (_) {}
+      const badge = document.getElementById("haNotifBadge");
+      if (badge) badge.style.display = "none";
+      box.innerHTML = cachedNotifications.map((n) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:#6B1D2F;">📢 ${escapeHtml(n.title)}</strong>
+            <small style="color:#5F474C;">${escapeHtml(String(n.created_at || "").slice(0, 10))}</small>
+          </div>
+          <div style="font-size:0.88rem;margin-top:5px;white-space:pre-line;">${escapeHtml(n.body)}</div>
+          ${n.link ? `<a href="${escapeHtml(n.link)}" target="_blank" rel="noopener" style="font-size:0.82rem;color:#165E3B;font-weight:700;">🔗 فتح الرابط</a>` : ""}
+        </div>
+      `).join("");
+    } else {
+      box.innerHTML = `<div style="text-align:center;color:#5F474C;padding:18px;">لا توجد إشعارات جديدة حاليًّا.</div>`;
+    }
+  }
+
+  notifModal.addEventListener("click", (e) => {
+    if (e.target.id === "haNotifCloseBtn" || e.target === notifModal) {
+      notifModal.classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+  });
+
   const staffModal = document.createElement("div");
   staffModal.id = "haStaffModal";
   staffModal.className = "hidden";
@@ -1476,7 +1994,8 @@
 
       const tabs = [
         { id: "codes", label: "🔑 الأكواد" },
-        { id: "courses", label: "📘 المقرّرات" }
+        { id: "courses", label: "📘 المقرّرات" },
+        { id: "notifs", label: "📢 الإشعارات" }
       ];
       if (data.tenantId && data.tenantId !== "main") {
         tabs.push({ id: "profile", label: "🎨 هويّة منصّتي" });
@@ -1484,6 +2003,8 @@
       if (data.role === "super_admin") {
         tabs.push({ id: "apps", label: `📋 طلبات الأساتذة (${(data.teacherApps || []).length})` });
         tabs.push({ id: "tenants", label: `🏫 المنصّات (${(data.tenants || []).length})` });
+        tabs.push({ id: "plans", label: "💼 باقات الأساتذة" });
+        tabs.push({ id: "free", label: "🎁 المجّانيّ والدينيّ" });
       }
 
       if (!tabs.some((t) => t.id === staffCurrentTab)) staffCurrentTab = "codes";
@@ -1514,16 +2035,32 @@
     return { courseId: map[cid].id || cid || fallbackId, obj: map[cid] };
   }
 
+  function buildAllKnownCourseList(d) {
+    const map = new Map();
+    KNOWN_COURSE_CATALOG.forEach((x) => map.set(x.id, x.label));
+    (d.courses || []).forEach((c) => {
+      if (!map.has(c.course_id)) map.set(c.course_id, `${c.title || c.course_id} (${c.course_id})`);
+    });
+    (d.customSubjects || []).forEach((cs) => {
+      if (!map.has(cs.id)) map.set(cs.id, `${cs.title} (${cs.id})`);
+    });
+    return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
+  }
+
   function renderStaffTab() {
     const bodyEl = document.getElementById("haStaffBody");
     if (!bodyEl || !staffDashData) return;
     const d = staffDashData;
+    const allKnown = buildAllKnownCourseList(d);
 
     if (staffCurrentTab === "codes") {
       const roleSelect = d.role === "super_admin"
-        ? `<div class="ha-field"><label>الدور</label><select id="stfRole" class="ha-select"><option value="student">طالب</option><option value="teacher">أستاذ</option><option value="supervisor">مشرف</option></select></div>`
+        ? `<div class="ha-field"><label>الدور</label><select id="stfRole" class="ha-select"><option value="student">طالب</option><option value="supervisor">مشرف / أستاذ منضمّ</option><option value="teacher">أستاذ مستضاف</option></select></div>`
         : "";
       const aiAllow = d.tenant ? d.tenant.allow_ai === 1 : true;
+      const chipsHtml = `<label class="ha-chip"><input type="checkbox" id="stfAllCoursesCb" checked /><span>كلّ المقرّرات (all)</span></label>` +
+        allKnown.map((item) => `<label class="ha-chip"><input type="checkbox" class="stf-cid-cb" value="${escapeHtml(item.id)}" disabled /><span>${escapeHtml(item.label)}</span></label>`).join("");
+
       const codesHtml = (d.codes || []).map((c) => `
         <div class="ha-staff-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -1531,7 +2068,7 @@
             <code style="background:#F7EBEE;padding:2px 7px;border-radius:6px;color:#4A1220;">${escapeHtml(c.code)}</code>
           </div>
           <div style="font-size:0.78rem;color:#5F474C;margin:4px 0;">
-            النطاق: ${escapeHtml(c.allowed_courses)} • الذكاء: ${c.daily_ai_limit} • الانتهاء: ${c.expires_at ? escapeHtml(c.expires_at.slice(0, 10)) : "مفتوح"}
+            الدور: ${escapeHtml(c.role || "student")} • النطاق: ${escapeHtml(c.allowed_courses)} • الذكاء: ${c.daily_ai_limit} • الانتهاء: ${c.expires_at ? escapeHtml(c.expires_at.slice(0, 10)) : "مفتوح"}
           </div>
           <div>
             <button type="button" class="ha-staff-btn-sm" data-stf-copy="${escapeHtml(c.code)}">نسخ الكود</button>
@@ -1543,9 +2080,16 @@
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
           <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ توليد كود جديد</div>
-          <div class="ha-field"><label>اسم الطالب</label><input id="stfName" class="ha-gate-input" placeholder="مثال: حسَّان محمود الحموي" /></div>
+          <div class="ha-field"><label>الاسم</label><input id="stfName" class="ha-gate-input" placeholder="مثال: حسَّان محمود الحموي" /></div>
           ${roleSelect}
-          <div class="ha-field"><label>المقرّرات المسموحة (all للكل، أو معرّفات مفصولة بفاصلة)</label><input id="stfCourses" class="ha-gate-input" value="all" dir="ltr" /></div>
+          <div class="ha-field">
+            <label>الموادّ والمقرّرات المسموحة (اختر من القائمة أو أضف مادّة غير موجودة):</label>
+            <div class="ha-chip-wrap" id="stfCoursesChipBox">${chipsHtml}</div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <input id="stfCustomCourseName" class="ha-gate-input" placeholder="➕ إضافة مادّة غير موجودة (اكتب اسمها بالعربيّة أو الإنجليزيّة)..." />
+              <button type="button" class="ha-staff-btn-sm ok" id="stfAddCustomSubBtn" style="white-space:nowrap;">إضافة</button>
+            </div>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div class="ha-field"><label>الأيّام (0=مفتوح)</label><input id="stfDays" type="number" class="ha-gate-input" value="30" min="0" /></div>
             <div class="ha-field"><label>الأجهزة (0=بلا حدّ)</label><input id="stfDev" type="number" class="ha-gate-input" value="2" min="0" /></div>
@@ -1558,10 +2102,46 @@
         ${codesHtml}
       `;
 
+      const allCb = document.getElementById("stfAllCoursesCb");
+      const syncCbs = () => {
+        bodyEl.querySelectorAll(".stf-cid-cb").forEach((cb) => {
+          cb.disabled = allCb.checked;
+          if (allCb.checked) cb.checked = false;
+        });
+      };
+      allCb.addEventListener("change", syncCbs);
+
+      document.getElementById("stfAddCustomSubBtn").addEventListener("click", async () => {
+        const inp = document.getElementById("stfCustomCourseName");
+        const title = inp.value.trim();
+        if (!title) return;
+        const r = await fetch(`${WORKER_BASE}/api/staff/subject/custom`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title })
+        });
+        const out = await r.json().catch(() => null);
+        if (out && out.ok) {
+          allCb.checked = false;
+          syncCbs();
+          const box = document.getElementById("stfCoursesChipBox");
+          const lbl = document.createElement("label");
+          lbl.className = "ha-chip";
+          lbl.innerHTML = `<input type="checkbox" class="stf-cid-cb" value="${escapeHtml(out.id)}" checked /><span>${escapeHtml(out.title)} (${escapeHtml(out.id)})</span>`;
+          box.appendChild(lbl);
+          inp.value = "";
+        }
+      });
+
       document.getElementById("stfCreateCodeBtn").addEventListener("click", async () => {
         const msg = document.getElementById("stfCodeMsg");
         const name = document.getElementById("stfName").value.trim();
         if (!name) { msg.textContent = "أدخل الاسم أوّلًا."; return; }
+        let allowedCourses = "all";
+        if (!allCb.checked) {
+          const picked = Array.from(bodyEl.querySelectorAll(".stf-cid-cb:checked")).map((c) => c.value);
+          allowedCourses = picked.length ? picked.join(",") : "none";
+        }
         msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الإنشاء...";
         const res = await fetch(`${WORKER_BASE}/api/staff/code/create`, {
           method: "POST",
@@ -1569,7 +2149,7 @@
           body: JSON.stringify({
             studentName: name,
             role: document.getElementById("stfRole") ? document.getElementById("stfRole").value : "student",
-            allowedCourses: document.getElementById("stfCourses").value.trim() || "all",
+            allowedCourses,
             days: Number(document.getElementById("stfDays").value || 0),
             maxDevices: Number(document.getElementById("stfDev").value || 2),
             dailyAiLimit: document.getElementById("stfAi") ? Number(document.getElementById("stfAi").value || 0) : 0
@@ -1608,29 +2188,68 @@
 
     if (staffCurrentTab === "courses") {
       let parsedPayload = "";
+      const courseOptsHtml = `<option value="">— اختر معرّف المقرّر (عربي / إنجليزي) —</option>` +
+        allKnown.map((x) => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join("") +
+        `<option value="__custom__">➕ تصميم مادّة غير موجودة (توليد معرّف تلقائيّ)</option>`;
+
       const listHtml = (d.courses || []).map((c) => `
         <div class="ha-staff-card">
-          <strong>${escapeHtml(c.title)}</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>${escapeHtml(c.title)}</strong>
+            <div>
+              <button type="button" class="ha-staff-btn-sm" data-stf-edit-course="${escapeHtml(c.course_id)}">✏️ تعديل الدروس</button>
+              <button type="button" class="ha-staff-btn-sm del" data-stf-del-course="${escapeHtml(c.course_id)}">حذف</button>
+            </div>
+          </div>
           <div style="font-size:0.78rem;color:#5F474C;">المعرّف: ${escapeHtml(c.course_id)} • السعر: ${c.price} ل.س • الإتاحة: ${escapeHtml(c.access_mode)}</div>
         </div>
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد مقرّرات مرفوعة بعد.</div>`;
 
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
-          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ رفع مقرّر جديد (.js أو .json)</div>
-          <div class="ha-field"><label>ملفّ المقرّر</label><input id="stfCourseFile" type="file" accept=".js,.json" class="ha-gate-input" /></div>
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ إضافة / تعديل مقرّر أو رفع ملفّ (.js / .json)</div>
+          <div class="ha-field">
+            <label>اختيار المقرّر ومعرّفه (عربي / إنجليزي)</label>
+            <select id="stfCourseIdSelect" class="ha-select">${courseOptsHtml}</select>
+          </div>
           <div class="ha-field"><label>اسم المقرّر بالعربيّة</label><input id="stfCourseTitle" class="ha-gate-input" placeholder="مثال: الفيزياء — الوحدة الأولى" /></div>
-          <div class="ha-field"><label>معرّف المقرّر (إنجليزيّ)</label><input id="stfCourseId" class="ha-gate-input" dir="ltr" placeholder="physics-u1" /></div>
+          <div class="ha-field" id="stfCustomIdWrap" style="display:none;">
+            <label>معرّف المقرّر الإنجليزيّ (يُولّد تلقائيًّا أو عدّله)</label>
+            <input id="stfCourseId" class="ha-gate-input" dir="ltr" placeholder="physics-u1" />
+          </div>
+          <div class="ha-field"><label>رفع ملفّ المقرّر (.js أو .json) — أو أضف درسًا مباشرًا أدناه</label><input id="stfCourseFile" type="file" accept=".js,.json" class="ha-gate-input" /></div>
+          <div class="ha-field">
+            <label>أو محرّر الدروس المباشر (أضف عنوان درس ومحتواه مباشرةً)</label>
+            <input id="stfQuickLessonTitle" class="ha-gate-input" placeholder="عنوان الدرس (مثال: الدرس الأوّل — مقدّمة)" style="margin-bottom:6px;" />
+            <textarea id="stfQuickLessonBody" class="ha-textarea" placeholder="اكتب نصّ الدرس هنا (أو اتركه فارغًا إذا رفعت ملفّ .js/.json أعلاه)..."></textarea>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div class="ha-field"><label>السعر (ل.س)</label><input id="stfCoursePrice" type="number" class="ha-gate-input" value="0" min="0" /></div>
             <div class="ha-field"><label>الإتاحة</label><select id="stfCourseMode" class="ha-select"><option value="paid">باشتراك</option><option value="free_activated">مجانيّ للمشتركين</option><option value="free_all">مجانيّ للجميع</option></select></div>
           </div>
-          <button type="button" class="ha-gate-btn" id="stfSaveCourseBtn">رفع وحفظ المقرّر</button>
+          <button type="button" class="ha-gate-btn" id="stfSaveCourseBtn">حفظ المقرّر / الدرس</button>
           <div id="stfCourseMsg" class="ha-gate-msg"></div>
         </div>
-        <div style="font-weight:800;color:#4A1220;margin:8px 0;">مقرّراتي (${(d.courses || []).length})</div>
+        <div style="font-weight:800;color:#4A1220;margin:8px 0;">المقرّرات (${(d.courses || []).length})</div>
         ${listHtml}
       `;
+
+      const cidSel = document.getElementById("stfCourseIdSelect");
+      const cidWrap = document.getElementById("stfCustomIdWrap");
+      const cidInp = document.getElementById("stfCourseId");
+      cidSel.addEventListener("change", () => {
+        if (cidSel.value === "__custom__") {
+          cidWrap.style.display = "block";
+          cidInp.value = "sub-" + Math.random().toString(36).slice(2, 7);
+        } else if (cidSel.value) {
+          cidWrap.style.display = "none";
+          cidInp.value = cidSel.value;
+          const optTxt = cidSel.options[cidSel.selectedIndex].textContent;
+          if (!document.getElementById("stfCourseTitle").value) {
+            document.getElementById("stfCourseTitle").value = optTxt.replace(/\s*\([^)]+\)$/, "").trim();
+          }
+        }
+      });
 
       document.getElementById("stfCourseFile").addEventListener("change", (e) => {
         const f = e.target.files && e.target.files[0];
@@ -1640,10 +2259,17 @@
           try {
             const res = parseCourseFileTextStaff(rd.result, f.name);
             parsedPayload = JSON.stringify(res.obj);
-            document.getElementById("stfCourseId").value = res.courseId;
+            cidInp.value = res.courseId;
+            if (Array.from(cidSel.options).some((o) => o.value === res.courseId)) {
+              cidSel.value = res.courseId;
+              cidWrap.style.display = "none";
+            } else {
+              cidSel.value = "__custom__";
+              cidWrap.style.display = "block";
+            }
             if (res.obj.title) document.getElementById("stfCourseTitle").value = res.obj.title;
             const m = document.getElementById("stfCourseMsg");
-            m.className = "ha-gate-msg ok"; m.textContent = "تمّت قراءة الملفّ بنجاح، اضغط رفع وحفظ.";
+            m.className = "ha-gate-msg ok"; m.textContent = "تمّت قراءة الملفّ بنجاح، اضغط حفظ المقرّر.";
           } catch (err) {
             const m = document.getElementById("stfCourseMsg");
             m.className = "ha-gate-msg"; m.textContent = err.message || "خطأ في الملفّ.";
@@ -1654,44 +2280,184 @@
 
       document.getElementById("stfSaveCourseBtn").addEventListener("click", async () => {
         const msg = document.getElementById("stfCourseMsg");
-        const cid = document.getElementById("stfCourseId").value.trim();
-        if (!cid || !parsedPayload) { msg.textContent = "اختر ملفّ المقرّر أوّلًا."; return; }
-        msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الرفع...";
+        const cid = cidInp.value.trim() || (cidSel.value && cidSel.value !== "__custom__" ? cidSel.value : "");
+        const cTitle = document.getElementById("stfCourseTitle").value.trim() || cid;
+        const qTitle = document.getElementById("stfQuickLessonTitle").value.trim();
+        const qBody = document.getElementById("stfQuickLessonBody").value.trim();
+
+        if (!cid) { msg.textContent = "اختر المقرّر أو أنشئ مادّة جديدة أوّلًا."; return; }
+        let finalPayload = parsedPayload;
+        if (!finalPayload) {
+          if (!qTitle && !qBody) { msg.textContent = "ارفع ملفّ مقرّر أو اكتب درسًا في محرّر الدروس أوّلًا."; return; }
+          let existingObj = { id: cid, title: cTitle, shortTitle: cTitle, lessons: [] };
+          try {
+            const gRes = await fetch(`${WORKER_BASE}/api/staff/course/get?id=${encodeURIComponent(cid)}`);
+            const gData = await gRes.json().catch(() => null);
+            if (gData && gData.ok && gData.payload) {
+              const pObj = JSON.parse(gData.payload);
+              if (pObj && typeof pObj === "object") existingObj = pObj;
+            }
+          } catch (_) {}
+          if (!Array.isArray(existingObj.lessons)) existingObj.lessons = [];
+          existingObj.title = cTitle;
+          existingObj.lessons.push({
+            id: "lesson-" + Date.now(),
+            title: qTitle || ("درس " + (existingObj.lessons.length + 1)),
+            content: qBody
+          });
+          finalPayload = JSON.stringify(existingObj);
+        }
+
+        msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الحفظ...";
         const res = await fetch(`${WORKER_BASE}/api/staff/course/save`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             courseId: cid,
-            payload: parsedPayload,
-            title: document.getElementById("stfCourseTitle").value.trim(),
+            payload: finalPayload,
+            title: cTitle,
             price: Number(document.getElementById("stfCoursePrice").value || 0),
             accessMode: document.getElementById("stfCourseMode").value
           })
         });
         const out = await res.json().catch(() => null);
         if (out && out.ok) {
-          msg.className = "ha-gate-msg ok"; msg.textContent = "تمّ حفظ المقرّر بنجاح!";
+          msg.className = "ha-gate-msg ok"; msg.textContent = "تمّ حفظ المقرّر / الدرس بنجاح!";
           loadStaffDashboard();
         } else {
-          msg.className = "ha-gate-msg"; msg.textContent = (out && out.error) || "فشل الرفع.";
+          msg.className = "ha-gate-msg"; msg.textContent = (out && out.error) || "فشل الحفظ.";
         }
+      });
+
+      bodyEl.querySelectorAll("[data-stf-edit-course]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const cid = b.getAttribute("data-stf-edit-course");
+          cidInp.value = cid;
+          if (Array.from(cidSel.options).some((o) => o.value === cid)) {
+            cidSel.value = cid;
+            cidWrap.style.display = "none";
+          } else {
+            cidSel.value = "__custom__";
+            cidWrap.style.display = "block";
+          }
+          const found = (d.courses || []).find((x) => x.course_id === cid);
+          if (found) document.getElementById("stfCourseTitle").value = found.title || cid;
+          document.getElementById("stfQuickLessonTitle").focus();
+          const m = document.getElementById("stfCourseMsg");
+          m.className = "ha-gate-msg info";
+          m.textContent = "جاهز لإضافة درس جديد أو استبدال ملفّ المقرّر (" + cid + ").";
+        });
+      });
+
+      bodyEl.querySelectorAll("[data-stf-del-course]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const cid = b.getAttribute("data-stf-del-course");
+          if (!confirm("حذف المقرّر (" + cid + ") نهائيًّا؟")) return;
+          await fetch(`${WORKER_BASE}/api/staff/course/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ courseId: cid })
+          });
+          loadStaffDashboard();
+        });
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "notifs") {
+      const nList = (d.notifications || []).map((n) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>📢 ${escapeHtml(n.title)}</strong>
+            <button type="button" class="ha-staff-btn-sm del" data-del-notif="${n.id}">حذف</button>
+          </div>
+          <div style="font-size:0.82rem;color:#5F474C;margin-top:4px;">${escapeHtml(n.body)}</div>
+          <small style="color:#888;">الجمهور: ${escapeHtml(n.tenant_id)} • ${escapeHtml(String(n.created_at || "").slice(0, 10))}</small>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد إشعارات مرسلة بعد.</div>`;
+
+      const targetSelect = d.role === "super_admin"
+        ? `<div class="ha-field"><label>الجمهور المستهدف</label><select id="stfNotifTarget" class="ha-select"><option value="main">جميع طلّاب المنصّة الأساسيّة</option>${(d.tenants || []).map((t) => `<option value="${escapeHtml(t.tenant_id)}">طلّاب: ${escapeHtml(t.platform_title)}</option>`).join("")}</select></div>`
+        : "";
+
+      bodyEl.innerHTML = `
+        <div class="ha-staff-card">
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">📢 إرسال إشعار جديد للطلّاب</div>
+          ${targetSelect}
+          <div class="ha-field"><label>عنوان الإشعار</label><input id="stfNotifTitle" class="ha-gate-input" placeholder="مثال: انضمام أستاذ جديد / إضافة دروس جديدة" /></div>
+          <div class="ha-field"><label>نصّ الإشعار</label><textarea id="stfNotifBody" class="ha-textarea" placeholder="اكتب تفاصيل الإعلان هنا..."></textarea></div>
+          <div class="ha-field"><label>رابط مرفق (اختياريّ)</label><input id="stfNotifLink" class="ha-gate-input" dir="ltr" placeholder="https://..." /></div>
+          <button type="button" class="ha-gate-btn" id="stfSendNotifBtn">إرسال الإشعار الآن</button>
+          <div id="stfNotifMsg" class="ha-gate-msg"></div>
+        </div>
+        <div style="font-weight:800;color:#4A1220;margin:8px 0;">الإشعارات المرسلة (${(d.notifications || []).length})</div>
+        ${nList}
+      `;
+
+      document.getElementById("stfSendNotifBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("stfNotifMsg");
+        const title = document.getElementById("stfNotifTitle").value.trim();
+        const body = document.getElementById("stfNotifBody").value.trim();
+        if (!title || !body) { msg.textContent = "أدخل العنوان والنصّ أوّلًا."; return; }
+        const res = await fetch(`${WORKER_BASE}/api/staff/notifications/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenantId: document.getElementById("stfNotifTarget") ? document.getElementById("stfNotifTarget").value : d.tenantId,
+            title, body,
+            link: document.getElementById("stfNotifLink").value.trim()
+          })
+        });
+        const out = await res.json().catch(() => null);
+        msg.className = "ha-gate-msg " + (out && out.ok ? "ok" : "");
+        msg.textContent = (out && out.ok) ? "تمّ إرسال الإشعار بنجاح!" : ((out && out.error) || "فشل الإرسال.");
+        if (out && out.ok) loadStaffDashboard();
+      });
+
+      bodyEl.querySelectorAll("[data-del-notif]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch(`${WORKER_BASE}/api/staff/notifications/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: Number(b.getAttribute("data-del-notif")) })
+          });
+          loadStaffDashboard();
+        });
       });
       return;
     }
 
     if (staffCurrentTab === "profile" && d.tenant) {
       const t = d.tenant;
+      let uploadedAvatar = t.avatar_url || "";
       bodyEl.innerHTML = `
         <div class="ha-staff-card">
-          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">🎨 تخصيص هويّة منصّتك</div>
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">🎨 تخصيص هويّة منصّتك وألوانها</div>
           <div class="ha-field"><label>اسم المنصّة</label><input id="stfProfTitle" class="ha-gate-input" value="${escapeHtml(t.platform_title || "")}" /></div>
-          <div class="ha-field"><label>رابط الصورة الشخصيّة (URL)</label><input id="stfProfAvatar" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.avatar_url || "")}" placeholder="https://..." /></div>
+          <div class="ha-field">
+            <label><input type="checkbox" id="stfProfShowAv" ${t.show_avatar !== 0 ? "checked" : ""} /> إظهار الصورة الشخصيّة في المنصّة (أزل التحديد للعمل بدون صورة)</label>
+          </div>
+          <div class="ha-field"><label>رابط الصورة الشخصيّة (URL) أو ارفع صورة من جهازك</label>
+            <input id="stfProfAvatar" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.avatar_url || "")}" placeholder="https://..." />
+            <input id="stfProfAvatarFile" type="file" accept="image/*" class="ha-gate-input" style="margin-top:6px;" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="ha-field"><label>اللون الرئيسيّ للمنصّة</label><input id="stfProfPColor" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.primary_color || "#6B1D2F")}" /></div>
+            <div class="ha-field"><label>اللون الثانويّ (الإطارات والأزرار)</label><input id="stfProfSColor" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.secondary_color || "#B8862D")}" /></div>
+          </div>
           <div class="ha-field"><label>رقم الواتساب المباشر لطلّابك</label><input id="stfProfWa" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.whatsapp || "")}" placeholder="+9639..." /></div>
           <div class="ha-field"><label>ملاحظة شام كاش / الدفع</label><input id="stfProfNote" class="ha-gate-input" value="${escapeHtml(t.shamcash_note || "")}" /></div>
-          <button type="button" class="ha-gate-btn" id="stfSaveProfBtn">حفظ الهويّة</button>
+          <button type="button" class="ha-gate-btn" id="stfSaveProfBtn">حفظ الهويّة والألوان</button>
           <div id="stfProfMsg" class="ha-gate-msg"></div>
         </div>
       `;
+      document.getElementById("stfProfAvatarFile").addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { uploadedAvatar = rd.result; document.getElementById("stfProfAvatar").value = uploadedAvatar; };
+        rd.readAsDataURL(f);
+      });
       document.getElementById("stfSaveProfBtn").addEventListener("click", async () => {
         const msg = document.getElementById("stfProfMsg");
         msg.className = "ha-gate-msg info"; msg.textContent = "جارٍ الحفظ...";
@@ -1700,14 +2466,17 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             platformTitle: document.getElementById("stfProfTitle").value.trim(),
-            avatarUrl: document.getElementById("stfProfAvatar").value.trim(),
+            avatarUrl: document.getElementById("stfProfAvatar").value.trim() || uploadedAvatar,
+            showAvatar: document.getElementById("stfProfShowAv").checked,
+            primaryColor: document.getElementById("stfProfPColor").value,
+            secondaryColor: document.getElementById("stfProfSColor").value,
             whatsapp: document.getElementById("stfProfWa").value.trim(),
             shamcashNote: document.getElementById("stfProfNote").value.trim()
           })
         });
         const out = await res.json().catch(() => null);
         msg.className = "ha-gate-msg " + (out && out.ok ? "ok" : "");
-        msg.textContent = (out && out.ok) ? "تمّ حفظ هويّة منصّتك! ستظهر فورًا لطلّابك." : ((out && out.error) || "فشل الحفظ.");
+        msg.textContent = (out && out.ok) ? "تمّ حفظ هويّة منصّتك وألوانها! ستظهر فورًا لطلّابك." : ((out && out.error) || "فشل الحفظ.");
       });
       return;
     }
@@ -1715,35 +2484,56 @@
     if (staffCurrentTab === "apps" && d.role === "super_admin") {
       bodyEl.innerHTML = (d.teacherApps || []).map((a) => `
         <div class="ha-staff-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <strong>${escapeHtml(a.full_name)}</strong>
-            <span class="${a.status === "approved" ? "ha-free-tag" : (a.status === "rejected" ? "ha-price-tag" : "ha-soon-tag")}">${escapeHtml(a.status)}</span>
+            <div>
+              <span class="ha-soon-tag">${a.app_type === "join" ? "🤝 منضمّ للأساسيّة" : "🏫 أستاذ مستضاف"}</span>
+              <span class="${a.status === "approved" ? "ha-free-tag" : (a.status === "rejected" ? "ha-price-tag" : "ha-soon-tag")}">${escapeHtml(a.status)}</span>
+            </div>
           </div>
           <div style="font-size:0.8rem;color:#5F474C;margin:4px 0;">
-            التخصّص: ${escapeHtml(a.specialty)} • الهاتف: <span dir="ltr">${escapeHtml(a.phone)}</span>
-            ${a.plan_text ? `<br>الباقة المطلوبة: ${escapeHtml(a.plan_text)}` : ""}
-            <br>السيرة: ${escapeHtml(a.cv_text)}
-            ${a.generated_code ? `<br>الكود: <strong>${escapeHtml(a.generated_code)}</strong>` : ""}
+            التخصّص: <strong>${escapeHtml(a.specialty)}</strong> • الهاتف: <span dir="ltr">${escapeHtml(a.phone)}</span> • البريد: <span dir="ltr">${escapeHtml(a.email || "—")}</span>
+            ${a.plan_text ? `<br>الباقة: ${escapeHtml(a.plan_text)} (${fmtNum(a.total_price || 0)} ${escapeHtml(a.currency || "ل.س")})` : ""}
+            ${a.payment_ref ? `<br>رقم إشعار الدفع: ${escapeHtml(a.payment_ref)}` : ""}
+            ${a.cv_text ? `<br>السيرة: ${escapeHtml(a.cv_text)}` : ""}
+            ${a.generated_code ? `<br>الكود المولّد: <strong>${escapeHtml(a.generated_code)}</strong>` : ""}
           </div>
-          <div>
-            ${a.status === "pending" ? `<button type="button" class="ha-staff-btn-sm ok" data-app-act="approve" data-app-id="${a.id}">اعتماد وتفعيل</button><button type="button" class="ha-staff-btn-sm" data-app-act="reject" data-app-id="${a.id}">رفض</button>` : ""}
+          <div style="margin-top:6px;">
+            ${a.cv_pdf_base64 ? `<a href="${escapeHtml(a.cv_pdf_base64)}" download="${escapeHtml(a.cv_pdf_name || "cv.pdf")}" class="ha-staff-btn-sm" style="text-decoration:none;">📄 تحميل السيرة PDF</a>` : ""}
+            ${a.payment_proof_base64 ? `<button type="button" class="ha-staff-btn-sm" data-view-proof="${a.id}">🧾 معاينة الوصل</button>` : ""}
+            ${a.status === "pending" ? `<button type="button" class="ha-staff-btn-sm ok" data-app-act="approve" data-app-id="${a.id}" data-app-type="${escapeHtml(a.app_type || "hosted")}">اعتماد وتفعيل</button><button type="button" class="ha-staff-btn-sm" data-app-act="reject" data-app-id="${a.id}">رفض</button>` : ""}
             <button type="button" class="ha-staff-btn-sm del" data-app-act="delete" data-app-id="${a.id}">حذف</button>
           </div>
         </div>
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد طلبات أساتذة حاليًّا.</div>`;
 
+      bodyEl.querySelectorAll("[data-view-proof]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = Number(b.getAttribute("data-view-proof"));
+          const item = (d.teacherApps || []).find((x) => x.id === id);
+          if (item && item.payment_proof_base64) {
+            const win = window.open("");
+            if (win) win.document.write(`<img src="${item.payment_proof_base64}" style="max-width:100%;" />`);
+          }
+        });
+      });
+
       bodyEl.querySelectorAll("[data-app-act]").forEach((b) => {
         b.addEventListener("click", async () => {
           const act = b.getAttribute("data-app-act");
           const id = Number(b.getAttribute("data-app-id"));
+          const appType = b.getAttribute("data-app-type") || "hosted";
           const payload = { id, action: act };
           if (act === "approve") {
-            const days = Number(prompt("مدّة الاستضافة بالأيّام (0=مفتوح):", "30") || 30);
-            const allowDiag = confirm("هل تشمل الباقة المختبر التشخيصيّ؟");
-            const allowAi = confirm("هل تشمل الباقة المساعد الذكيّ (VIP)؟");
-            payload.days = days;
-            payload.allowDiag = allowDiag;
-            payload.allowAi = allowAi;
+            if (appType === "join") {
+              payload.allowedCourses = prompt("حدّد المقرّرات المسموحة للأستاذ المنضمّ (all للكلّ، أو معرّفات مفصولة بفاصلة):", "all") || "all";
+              payload.days = Number(prompt("مدّة الصلاحيّة بالأيّام (0 = مفتوح):", "0") || 0);
+            } else {
+              payload.days = Number(prompt("مدّة الاستضافة بالأيّام (0 = مفتوح/مجّانيّ):", "30") || 30);
+              payload.allowDiag = confirm("هل تشمل الباقة المختبر التشخيصيّ؟");
+              payload.allowAi = confirm("هل تشمل الباقة المساعد الذكيّ (VIP)؟");
+            }
+            payload.sendWelcomeNotif = confirm("هل تريد إرسال إشعار ترحيبيّ للطلّاب تلقائيًّا بانضمام هذا الأستاذ؟");
           } else if (!confirm("تأكيد الإجراء؟")) return;
 
           const res = await fetch(`${WORKER_BASE}/api/staff/teacher/action`, {
@@ -1753,7 +2543,7 @@
           });
           const out = await res.json().catch(() => null);
           if (out && out.ok) {
-            if (out.code) alert(`تمّ تفعيل منصّة الأستاذ بنجاح!\nكود الأستاذ: ${out.code}`);
+            if (out.code) alert(`تمّ التفعيل بنجاح وإرسال الكود عبر البريد الإلكترونيّ!\nالكود: ${out.code}`);
             loadStaffDashboard();
           } else {
             alert((out && out.error) || "تعذّر تنفيذ الإجراء.");
@@ -1773,8 +2563,13 @@
           <div style="font-size:0.8rem;color:#5F474C;margin:4px 0;">
             الأستاذ: ${escapeHtml(t.teacher_name)} • الباقة: ${escapeHtml(t.plan_name)} • المعرّف: ${escapeHtml(t.tenant_id)}
             <br>تشخيص: ${t.allow_diag ? "نعم" : "لا"} • ذكاء: ${t.allow_ai ? `${t.ai_used_month || 0}/${t.ai_monthly_quota}` : "لا"}
+            <br>الألوان: <span style="display:inline-block;width:14px;height:14px;background:${escapeHtml(t.primary_color || "#6B1D2F")};vertical-align:middle;border-radius:3px;"></span> / <span style="display:inline-block;width:14px;height:14px;background:${escapeHtml(t.secondary_color || "#B8862D")};vertical-align:middle;border-radius:3px;"></span> • الصورة: ${t.show_avatar === 0 ? "مخفيّة" : "ظاهرة"}
           </div>
-          <button type="button" class="ha-staff-btn-sm ${t.active ? "del" : "ok"}" data-ten-toggle="${escapeHtml(t.tenant_id)}" data-next="${t.active ? "0" : "1"}">${t.active ? "إيقاف المنصّة" : "تفعيل المنصّة"}</button>
+          <div style="margin-top:6px;">
+            <button type="button" class="ha-staff-btn-sm ${t.active ? "del" : "ok"}" data-ten-toggle="${escapeHtml(t.tenant_id)}" data-next="${t.active ? "0" : "1"}">${t.active ? "إيقاف المنصّة" : "تفعيل المنصّة"}</button>
+            <button type="button" class="ha-staff-btn-sm" data-ten-edit="${escapeHtml(t.tenant_id)}">🎨 تعديل الألوان والهويّة</button>
+            <button type="button" class="ha-staff-btn-sm del" data-ten-delete="${escapeHtml(t.tenant_id)}" data-ten-title="${escapeHtml(t.platform_title)}">🗑️ حذف المنصّة نهائيًّا</button>
+          </div>
         </div>
       `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد منصّات مستضافة بعد.</div>`;
 
@@ -1784,6 +2579,181 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ tenantId: b.getAttribute("data-ten-toggle"), active: b.getAttribute("data-next") === "1" })
+          });
+          loadStaffDashboard();
+        });
+      });
+
+      bodyEl.querySelectorAll("[data-ten-edit]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const tid = b.getAttribute("data-ten-edit");
+          const t = (d.tenants || []).find((x) => x.tenant_id === tid);
+          if (!t) return;
+          const newTitle = prompt("اسم المنصّة:", t.platform_title || "");
+          if (newTitle === null) return;
+          const newPrimary = prompt("اللون الرئيسيّ (كود HEX مثل #6B1D2F أو #1E3A8A):", t.primary_color || "#6B1D2F") || "#6B1D2F";
+          const newSecondary = prompt("اللون الثانويّ (كود HEX مثل #B8862D):", t.secondary_color || "#B8862D") || "#B8862D";
+          const showAv = confirm("هل تريد إظهار الصورة الشخصيّة لهذه المنصّة؟ (إلغاء = بدون صورة)");
+          const newAv = showAv ? (prompt("رابط الصورة الشخصيّة (URL):", t.avatar_url || "") || "") : "";
+          await fetch(`${WORKER_BASE}/api/staff/tenant/profile`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tenantId: tid,
+              platformTitle: newTitle.trim() || t.platform_title,
+              primaryColor: newPrimary.trim(),
+              secondaryColor: newSecondary.trim(),
+              showAvatar: showAv,
+              avatarUrl: newAv.trim(),
+              whatsapp: t.whatsapp || "",
+              shamcashNote: t.shamcash_note || ""
+            })
+          });
+          loadStaffDashboard();
+        });
+      });
+
+      bodyEl.querySelectorAll("[data-ten-delete]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const tid = b.getAttribute("data-ten-delete");
+          const title = b.getAttribute("data-ten-title");
+          if (!confirm(`⚠️ تحذير: هل أنت متأكّد من حذف منصّة «${title}» (${tid}) بالكامل مع جميع مقرّراتها وأكواد طلّابها نهائيًّا؟`)) return;
+          if (!confirm(`تأكيد أخير لحذف المنصّة (${tid}) نهائيًّا؟ لن تتأثّر المنصّة الأساسيّة.`)) return;
+          const res = await fetch(`${WORKER_BASE}/api/staff/tenants/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tenantId: tid })
+          });
+          const out = await res.json().catch(() => null);
+          if (out && out.ok) {
+            alert("تمّ حذف المنصّة وجميع بياناتها نهائيًّا.");
+            loadStaffDashboard();
+          } else {
+            alert((out && out.error) || "فشل الحذف.");
+          }
+        });
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "plans" && d.role === "super_admin") {
+      const pList = (d.teacherPlans || []).map((p) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>💼 ${escapeHtml(p.title)}</strong>
+            <span class="${p.is_free ? "ha-free-tag" : "ha-price-tag"}">${p.is_free ? "مجّانيّة" : `${fmtNum(p.price_syp)} ل.س / ${fmtNum(p.price_usd)} $`}</span>
+          </div>
+          <div style="font-size:0.78rem;color:#5F474C;margin:4px 0;">
+            المدّة: ${p.duration_days} يوم • تشخيص: ${p.allow_diag ? "نعم" : "لا"} • ذكاء: ${p.allow_ai ? p.ai_monthly_quota : "لا"}
+          </div>
+          <button type="button" class="ha-staff-btn-sm del" data-del-tplan="${escapeHtml(p.id)}">حذف الباقة</button>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;">لا توجد باقات استضافة مضافة بعد.</div>`;
+
+      bodyEl.innerHTML = `
+        <div class="ha-staff-card">
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ إضافة / تعديل باقة استضافة للأساتذة</div>
+          <div class="ha-field"><label>اسم الباقة</label><input id="tpTitle" class="ha-gate-input" placeholder="مثال: الباقة الاحترافيّة (VIP)" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <div class="ha-field"><label>السعر سوريا (ل.س)</label><input id="tpSyp" type="number" class="ha-gate-input" value="0" min="0" /></div>
+            <div class="ha-field"><label>السعر الخارج ($)</label><input id="tpUsd" type="number" class="ha-gate-input" value="0" min="0" step="0.5" /></div>
+            <div class="ha-field"><label>المدّة (أيّام)</label><input id="tpDays" type="number" class="ha-gate-input" value="30" min="0" /></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:0.84rem;">
+            <label><input type="checkbox" id="tpDiag" /> تشمل المختبر التشخيصيّ</label>
+            <label><input type="checkbox" id="tpAi" /> تشمل الذكاء الاصطناعيّ</label>
+            <label><input type="checkbox" id="tpFree" /> 🎁 باقة مجّانيّة</label>
+          </div>
+          <div class="ha-field"><label>رصيد أسئلة الذكاء شهريًّا</label><input id="tpQuota" type="number" class="ha-gate-input" value="1000" min="0" /></div>
+          <button type="button" class="ha-gate-btn" id="tpSaveBtn">حفظ الباقة</button>
+        </div>
+        ${pList}
+      `;
+
+      document.getElementById("tpSaveBtn").addEventListener("click", async () => {
+        const title = document.getElementById("tpTitle").value.trim();
+        if (!title) { alert("أدخل اسم الباقة أوّلًا."); return; }
+        await fetch(`${WORKER_BASE}/api/staff/teacher-plans/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            priceSyp: Number(document.getElementById("tpSyp").value || 0),
+            priceUsd: Number(document.getElementById("tpUsd").value || 0),
+            durationDays: Number(document.getElementById("tpDays").value || 30),
+            allowDiag: document.getElementById("tpDiag").checked,
+            allowAi: document.getElementById("tpAi").checked,
+            aiMonthlyQuota: Number(document.getElementById("tpQuota").value || 0),
+            isFree: document.getElementById("tpFree").checked
+          })
+        });
+        loadStaffDashboard();
+      });
+
+      bodyEl.querySelectorAll("[data-del-tplan]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          if (!confirm("حذف هذه الباقة؟")) return;
+          await fetch(`${WORKER_BASE}/api/staff/teacher-plans/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: b.getAttribute("data-del-tplan") })
+          });
+          loadStaffDashboard();
+        });
+      });
+      return;
+    }
+
+    if (staffCurrentTab === "free" && d.role === "super_admin") {
+      const fList = (d.freeContent || []).map((f) => `
+        <div class="ha-staff-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${f.category === "blind" ? "🎧" : "🕌"} ${escapeHtml(f.title)}</strong>
+            <button type="button" class="ha-staff-btn-sm del" data-del-fcontent="${f.id}">حذف</button>
+          </div>
+          <div style="font-size:0.78rem;color:#5F474C;">القسم: ${f.category === "blind" ? "القارئ الصوتيّ (مكفوفين)" : ("الدينيّ — " + escapeHtml(f.subcategory || "عامّ"))}</div>
+        </div>
+      `).join("") || `<div style="text-align:center;color:#5F474C;">لا يوجد محتوى مجّانيّ مضاف بعد.</div>`;
+
+      bodyEl.innerHTML = `
+        <div class="ha-staff-card">
+          <div style="font-weight:800;color:#6B1D2F;margin-bottom:8px;">+ إضافة محتوى مجّانيّ (دينيّ أو للقارئ الصوتيّ للمكفوفين)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="ha-field"><label>القسم</label><select id="fcCat" class="ha-select"><option value="religion">🕌 القسم الدينيّ</option><option value="blind">🎧 ملفّ جاهز للمكفوفين (صوتيّ)</option></select></div>
+            <div class="ha-field"><label>التصنيف الدينيّ</label><select id="fcSub" class="ha-select"><option value="فقه">الفقه والتعاليم الدينيّة</option><option value="سيرة">السيرة النبويّة</option><option value="تجويد">التجويد</option><option value="أحاديث">الأحاديث النبويّة</option><option value="تحفيظ">التحفيظ</option><option value="عامّ">عامّ</option></select></div>
+          </div>
+          <div class="ha-field"><label>العنوان</label><input id="fcTitle" class="ha-gate-input" placeholder="مثال: أحكام النون الساكنة والتنوين" /></div>
+          <div class="ha-field"><label>النصّ (يُقرأ صوتيًّا تلقائيًّا للطلبة المكفوفين)</label><textarea id="fcBody" class="ha-textarea" placeholder="اكتب النصّ الدينيّ أو الدرس الصوتيّ هنا..."></textarea></div>
+          <div class="ha-field"><label>رابط ملفّ مرفق (اختياريّ)</label><input id="fcUrl" class="ha-gate-input" dir="ltr" placeholder="https://..." /></div>
+          <button type="button" class="ha-gate-btn" id="fcSaveBtn">حفظ ونشر في القسم المجّانيّ</button>
+        </div>
+        ${fList}
+      `;
+
+      document.getElementById("fcSaveBtn").addEventListener("click", async () => {
+        const title = document.getElementById("fcTitle").value.trim();
+        if (!title) { alert("أدخل العنوان أوّلًا."); return; }
+        await fetch(`${WORKER_BASE}/api/staff/free-content/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: document.getElementById("fcCat").value,
+            subcategory: document.getElementById("fcSub").value,
+            title,
+            bodyText: document.getElementById("fcBody").value.trim(),
+            fileUrl: document.getElementById("fcUrl").value.trim()
+          })
+        });
+        loadStaffDashboard();
+      });
+
+      bodyEl.querySelectorAll("[data-del-fcontent]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          if (!confirm("حذف هذا المحتوى؟")) return;
+          await fetch(`${WORKER_BASE}/api/staff/free-content/delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: Number(b.getAttribute("data-del-fcontent")) })
           });
           loadStaffDashboard();
         });
@@ -2008,16 +2978,27 @@
       <span>⏳ الانتهاء: <strong>${escapeHtml(endTxt)}</strong></span>
       <span>•</span>
       <span>🤖 المتبقّي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
+      <button type="button" class="ha-free-open-btn" id="haOpenFreeBtn">🎁 مجّانيّ للزوّار</button>
+      <button type="button" class="ha-notif-open-btn" id="haOpenNotifBtn">🔔 الإشعارات <span id="haNotifBadge" class="ha-notif-badge" style="display:none;"></span></button>
       ${canDiag ? `<button type="button" class="ha-diag-open-btn" id="haOpenDiagBtn">🧠 المختبر التشخيصيّ</button>` : ""}
       ${isStaff ? `<button type="button" class="ha-staff-open-btn" id="haOpenStaffBtn">⚙️ لوحة التحكّم</button>` : ""}
       <button type="button" class="ha-logout-btn" id="haLogoutBtn">تسجيل خروج</button>
     `;
+
+    const freeBtn = document.getElementById("haOpenFreeBtn");
+    if (freeBtn) freeBtn.addEventListener("click", () => openFreeModal("blind"));
+
+    const notifBtn = document.getElementById("haOpenNotifBtn");
+    if (notifBtn) notifBtn.addEventListener("click", openNotifModal);
 
     const diagBtn = document.getElementById("haOpenDiagBtn");
     if (diagBtn) diagBtn.addEventListener("click", openDiagnosticModal);
 
     const staffBtn = document.getElementById("haOpenStaffBtn");
     if (staffBtn) staffBtn.addEventListener("click", openStaffModal);
+
+    injectFreeNavButton();
+    fetchNotificationsBadge();
 
     document.getElementById("haLogoutBtn").addEventListener("click", function () {
       if (!confirm("هل تريد تسجيل الخروج من هذا الكود؟")) return;
@@ -2096,7 +3077,110 @@
     document.body.appendChild(gate);
     document.body.style.overflow = "hidden";
     bindCountryFlagToggle("haVisCountry", "haVisFlag");
-    bindCountryFlagToggle("haTchCountry", "haTchFlag");
+    function isTeacherSyriaSelected() {
+      const sel = document.getElementById("haTchCountry");
+      return !sel || sel.value === "+963";
+    }
+    function renderTeacherPlansAndPayment() {
+      const isSy = isTeacherSyriaSelected();
+      const cur = isSy ? "ل.س" : "$";
+      const sel = document.getElementById("haTchPlanSelect");
+      if (sel) {
+        const list = teacherPlansData.plans || [];
+        if (list.length) {
+          sel.innerHTML = list.map((p) => {
+            const pr = isSy ? Number(p.price_syp || 0) : Number(p.price_usd || 0);
+            const priceTxt = p.is_free ? "مجّانيّة" : `${fmtNum(pr)} ${cur}`;
+            return `<option value="${escapeHtml(p.id)}" data-price="${p.is_free ? 0 : pr}" data-title="${escapeHtml(p.title)}">${escapeHtml(p.title)} — ${priceTxt} (${p.duration_days || 30} يومًا)</option>`;
+          }).join("");
+        } else {
+          sel.innerHTML = `<option value="basic" data-price="0" data-title="باقة أساسيّة">باقة استضافة أستاذ (يُحدّد السعر بالتنسيق مع الإدارة)</option>`;
+        }
+      }
+      const payBox = document.getElementById("haTchPaymentBox");
+      const refLbl = document.getElementById("haTchPayRefLabel");
+      if (payBox) {
+        if (isSy) {
+          if (refLbl) refLbl.textContent = "رقم عمليّة شام كاش (اختياريّ)";
+          if (teacherPlansData.shamcashImage || teacherPlansData.shamcashNote) {
+            payBox.style.display = "block";
+            payBox.innerHTML = (teacherPlansData.shamcashImage ? `<img src="${escapeHtml(teacherPlansData.shamcashImage)}" alt="شام كاش" /><br>` : "") +
+              (teacherPlansData.shamcashNote ? `<small style="color:#4A1220;font-weight:700;">${escapeHtml(teacherPlansData.shamcashNote)}</small>` : "");
+          } else payBox.style.display = "none";
+        } else {
+          if (refLbl) refLbl.textContent = "رقم الحوالة البنكيّة / الإيصال (اختياريّ)";
+          if (teacherPlansData.bankAccountInfo) {
+            payBox.style.display = "block";
+            payBox.innerHTML = `<div style="font-weight:800;color:#6B1D2F;margin-bottom:4px;">🏦 بيانات التحويل البنكيّ (خارج سوريا)</div><div style="text-align:right;">${escapeHtml(teacherPlansData.bankAccountInfo)}</div>`;
+          } else payBox.style.display = "none";
+        }
+      }
+    }
+    bindCountryFlagToggle("haTchCountry", "haTchFlag", renderTeacherPlansAndPayment);
+    origFetch(`${WORKER_BASE}/api/teacher/plans?t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (d && d.ok) { teacherPlansData = d; renderTeacherPlansAndPayment(); } })
+      .catch(() => {});
+
+    gate.querySelectorAll("[data-tmode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        teacherAppMode = btn.getAttribute("data-tmode") === "join" ? "join" : "hosted";
+        gate.querySelectorAll("[data-tmode]").forEach((b) => b.classList.toggle("active", b === btn));
+        const hostedBlock = document.getElementById("haTchHostedBlock");
+        const desc = document.getElementById("haTchModeDesc");
+        const subBtn = document.getElementById("haTchBtn");
+        if (hostedBlock) hostedBlock.style.display = teacherAppMode === "join" ? "none" : "block";
+        if (desc) desc.textContent = teacherAppMode === "join"
+          ? "انضمّ إلى كادر منصّة الأستاذ حسّان الحموي الأساسيّة لتدريس مادّتك وطلّابك ضمن فريقنا."
+          : "امتلك منصّتك التعليميّة المستقلّة باسمك وألوانك وصورتك ومقرّراتك وطلّابك المعزولين تمامًا.";
+        if (subBtn) subBtn.textContent = teacherAppMode === "join" ? "إرسال طلب الانضمام للمنصّة الأساسيّة" : "إرسال طلب استضافة أستاذ";
+      });
+    });
+
+    const specSel = document.getElementById("haTchSpecSelect");
+    const specCus = document.getElementById("haTchSpecCustom");
+    if (specSel && specCus) {
+      specSel.addEventListener("change", () => {
+        const isCus = specSel.value === "__custom__";
+        specCus.style.display = isCus ? "block" : "none";
+        specCus.required = isCus;
+      });
+    }
+
+    const cvPdfInp = document.getElementById("haTchCvPdf");
+    if (cvPdfInp) {
+      cvPdfInp.addEventListener("change", (e) => {
+        teacherCvPdfBase64 = ""; teacherCvPdfName = "";
+        const f = e.target.files && e.target.files[0];
+        const note = document.getElementById("haTchCvPdfNote");
+        if (!f) { if (note) note.textContent = ""; return; }
+        if (f.size > 2 * 1024 * 1024) { alert("حجم ملفّ PDF يتجاوز 2 ميجابايت، يرجى ضغطه أوّلًا."); cvPdfInp.value = ""; return; }
+        const rd = new FileReader();
+        rd.onload = () => {
+          teacherCvPdfBase64 = rd.result;
+          teacherCvPdfName = f.name;
+          if (note) note.textContent = "✅ تمّ إرفاق الملفّ: " + f.name;
+        };
+        rd.readAsDataURL(f);
+      });
+    }
+
+    const payProofInp = document.getElementById("haTchPayProof");
+    if (payProofInp) {
+      payProofInp.addEventListener("change", (e) => {
+        teacherPayProofBase64 = "";
+        const f = e.target.files && e.target.files[0];
+        const note = document.getElementById("haTchPayProofNote");
+        if (!f) { if (note) note.textContent = ""; return; }
+        if (f.size > 2 * 1024 * 1024) { alert("حجم الصورة يتجاوز 2 ميجابايت."); payProofInp.value = ""; return; }
+        const rd = new FileReader();
+        rd.onload = () => {
+          teacherPayProofBase64 = rd.result;
+          if (note) note.textContent = "✅ تمّ إرفاق صورة الوصل: " + f.name;
+        };
+        rd.readAsDataURL(f);
+      });
+    }
     bindCountryFlagToggle("haSubCountry", "haSubFlag", () => {
       updateTotalPrice();
       updatePaymentBox();
@@ -2237,6 +3321,17 @@
       const btn = document.getElementById("haTchBtn");
       const msg = document.getElementById("haTchMsg");
       const phone = document.getElementById("haTchCountry").value + document.getElementById("haTchPhone").value.trim().replace(/^0+/, "");
+      const specVal = document.getElementById("haTchSpecSelect").value;
+      const specialty = specVal === "__custom__" ? document.getElementById("haTchSpecCustom").value.trim() : specVal;
+      const cvText = document.getElementById("haTchCv").value.trim();
+
+      if (!specialty) { msg.className = "ha-gate-msg"; msg.textContent = "يرجى اختيار التخصّص أو كتابة المادّة الجديدة."; return; }
+      if (!cvText && !teacherCvPdfBase64) { msg.className = "ha-gate-msg"; msg.textContent = "يرجى كتابة نبذة عن خبرتك أو إرفاق السيرة الذاتيّة PDF."; return; }
+
+      const planSel = document.getElementById("haTchPlanSelect");
+      const opt = planSel && planSel.options[planSel.selectedIndex];
+      const isSy = document.getElementById("haTchCountry").value === "+963";
+
       btn.disabled = true;
       btn.textContent = "جارٍ إرسال الطلب...";
       msg.className = "ha-gate-msg info";
@@ -2247,25 +3342,38 @@
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            appType: teacherAppMode,
             fullName: document.getElementById("haTchName").value.trim(),
             phone,
             email: document.getElementById("haTchEmail").value.trim(),
-            specialty: document.getElementById("haTchSpec").value.trim(),
+            specialty,
             targetScopes: document.getElementById("haTchScopes").value.trim(),
-            cvText: document.getElementById("haTchCv").value.trim(),
-            planText: document.getElementById("haTchPlan").value.trim(),
+            cvText,
+            cvPdfBase64: teacherCvPdfBase64,
+            cvPdfName: teacherCvPdfName,
+            selectedPlanId: teacherAppMode === "hosted" && opt ? opt.value : "",
+            planText: teacherAppMode === "hosted" && opt ? (opt.getAttribute("data-title") || opt.textContent) : "انضمام للمنصّة الأساسيّة",
+            totalPrice: teacherAppMode === "hosted" && opt ? Number(opt.getAttribute("data-price") || 0) : 0,
+            currency: isSy ? "ل.س" : "$",
+            paymentProofBase64: teacherAppMode === "hosted" ? teacherPayProofBase64 : "",
+            paymentRef: teacherAppMode === "hosted" ? document.getElementById("haTchPayRef").value.trim() : "",
           }),
         });
         const data = await res.json().catch(() => null);
         msg.className = "ha-gate-msg " + (data && data.ok ? "ok" : "");
         msg.textContent = (data && (data.message || data.error)) || "تعذّر إرسال الطلب.";
-        if (data && data.ok) document.getElementById("haGateTeacherForm").reset();
+        if (data && data.ok) {
+          document.getElementById("haGateTeacherForm").reset();
+          teacherCvPdfBase64 = ""; teacherCvPdfName = ""; teacherPayProofBase64 = "";
+          if (document.getElementById("haTchCvPdfNote")) document.getElementById("haTchCvPdfNote").textContent = "";
+          if (document.getElementById("haTchPayProofNote")) document.getElementById("haTchPayProofNote").textContent = "";
+        }
       } catch (_) {
         msg.className = "ha-gate-msg";
         msg.textContent = "تعذّر الاتصال بالخادم.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "إرسال طلب استضافة أستاذ";
+        btn.textContent = teacherAppMode === "join" ? "إرسال طلب الانضمام للمنصّة الأساسيّة" : "إرسال طلب استضافة أستاذ";
       }
     });
 
