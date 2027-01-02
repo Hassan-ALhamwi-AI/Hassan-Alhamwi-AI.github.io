@@ -10,7 +10,7 @@
     "standalone",
     "minimal-ui"
   ],
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "dir": "rtl",
   "lang": "ar",
   "theme_color": "#6B1D2F",
@@ -21,16 +21,36 @@
   ],
   "icons": [
     {
-      "src": "teacher.webp",
+      "src": "/teacher.webp",
       "sizes": "192x192",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "teacher.webp",
+      "src": "/teacher.webp",
       "sizes": "512x512",
       "type": "image/webp",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الدروس والشروحات",
+      "short_name": "الدروس",
+      "url": "/#tab=lessons",
+      "icons": [{ "src": "/teacher.webp", "sizes": "192x192", "type": "image/webp" }]
+    },
+    {
+      "name": "الاختبارات التفاعليّة",
+      "short_name": "الاختبارات",
+      "url": "/#tab=quizzes",
+      "icons": [{ "src": "/teacher.webp", "sizes": "192x192", "type": "image/webp" }]
+    },
+    {
+      "name": "المساعد الذكيّ",
+      "short_name": "المساعد",
+      "url": "/#tab=ai",
+      "icons": [{ "src": "/teacher.webp", "sizes": "192x192", "type": "image/webp" }]
     }
   ]
 }
