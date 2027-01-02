@@ -1,176 +1,148 @@
 /*
  * Service Worker — منصّة الأستاذ حسّان الحموي التعليميّة الذكيّة
- * يدعم: تثبيت التطبيق (PWA / APK-TWA) + الإشعارات الفوريّة في الخلفيّة (Web Push)
+ * استراتيجيّة: Network-First لملفّات التطبيق (تحديث فوريّ بلا تعليق كاش)، Cache-First للصور والخطوط، ودعم Web Push
  */
-const SW_VERSION = "ha-pwa-v5";
-const CACHE_NAME = "ha-static-v5";
-const META_CACHE = "ha-sw-meta-v1";
+const CACHE_VERSION = "ha-platform-v20270102-18";
+const APP_CACHE = `${CACHE_VERSION}-app`;
+const MEDIA_CACHE = `${CACHE_VERSION}-media`;
 const WORKER_BASE = "https://long-dream-8fc1.hassan23121998.workers.dev";
+
+let currentTenantId = "main";
 
 const PRECACHE_URLS = [
   "/",
-  "/manifest.json",
-  "/teacher.webp"
+  "/index.html",
+  "/teacher.webp",
+  "/manifest.json"
 ];
 
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
-      .then(() => self.skipWaiting())
+    caches.open(APP_CACHE).then((cache) =>
+      Promise.allSettled(PRECACHE_URLS.map((u) => cache.add(u)))
+    )
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
+    caches.keys().then((keys) =>
+      Promise.all(
         keys
-          .filter((k) => k !== CACHE_NAME && k !== META_CACHE)
+          .filter((k) => k !== APP_CACHE && k !== MEDIA_CACHE)
           .map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
+      )
+    ).then(() => self.clients.claim())
   );
 });
 
-// استقبال رسائل الصفحة (حفظ معرّف منصّة الأستاذ أو إرسال إشعار محليّ)
 self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "SET_TENANT" && data.tenantId) {
-    event.waitUntil(
-      caches.open(META_CACHE).then((c) => c.put("/_ha_tenant", new Response(String(data.tenantId))))
-    );
-  }
-  if (data.type === "SKIP_WAITING") {
+    currentTenantId = String(data.tenantId).trim() || "main";
+  } else if (data.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
 });
 
-// استراتيجية Network-First لضمان وصول التحديثات دائمًا مع دعم العمل السريع للتطبيق
+function isMediaOrFont(url) {
+  return /\.(?:webp|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|otf)$/i.test(url.pathname) ||
+    url.hostname === "fonts.gstatic.com" ||
+    url.hostname === "fonts.googleapis.com";
+}
+
+function isAppCode(url, req) {
+  return req.mode === "navigate" ||
+    /\.(?:html|js|css|json)$/i.test(url.pathname) ||
+    url.pathname === "/";
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+
   const url = new URL(req.url);
 
-  // لا نخزّن طلبات API الخادم الخلفيّ مؤقّتًا
-  if (url.origin !== self.location.origin) return;
+  // لا تخزّن أيّ استجابة من الخادم (Worker APIs) في الكاش إطلاقًا
+  if (url.origin === WORKER_BASE || url.pathname.startsWith("/api/")) {
+    return;
+  }
 
-  if (req.mode === "navigate") {
+  // ملفّات التطبيق (HTML / JS / CSS): الشبكة أوّلًا ليظهر كلّ تحديث فورًا
+  if (url.origin === self.location.origin && isAppCode(url, req)) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put("/", clone)).catch(() => {});
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(APP_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => caches.match("/") || caches.match(req))
+        .catch(() => caches.match(req).then((hit) => hit || caches.match("/index.html")))
     );
     return;
   }
 
-  // للأصول الثابتة (صور / خطوط / manifest): الشبكة أوّلًا ثمّ الكاش
-  if (/\.(webp|png|jpg|jpeg|svg|css|json)$/i.test(url.pathname)) {
+  // الصور والخطوط: الكاش أوّلًا لتسريع الفتح على الشبكات البطيئة
+  if (isMediaOrFont(url)) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
           if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+            const copy = res.clone();
+            caches.open(MEDIA_CACHE).then((c) => c.put(req, copy)).catch(() => {});
           }
           return res;
-        })
-        .catch(() => caches.match(req))
+        });
+      })
     );
   }
 });
 
-async function getStoredTenantId() {
-  try {
-    const cache = await caches.open(META_CACHE);
-    const res = await cache.match("/_ha_tenant");
-    if (res) {
-      const txt = (await res.text()).trim();
-      if (txt) return txt;
-    }
-  } catch (_) {}
-  return "main";
-}
-
-// استقبال الإشعارات الفوريّة في الخلفيّة حتّى لو كان التطبيق مغلقًا تمامًا
+// استقبال إشعارات الدفع الفوريّة (Web Push)
 self.addEventListener("push", (event) => {
-  event.waitUntil((async () => {
-    let title = "مِنَصَّةُ الأستاذِ حسَّان الحموي";
-    let body = "لديك إشعار جديد في المنصّة. اضغط للفتح.";
-    let url = "/";
-    let tag = "ha-push-" + Date.now();
-
-    // 1) محاولة قراءة الحمولة إن وُجدت
-    if (event.data) {
+  event.waitUntil(
+    (async () => {
+      let title = "إشعار جديد من المنصّة";
+      let body = "اضغط للاطّلاع على آخر التحديثات والدروس.";
+      let link = "/";
       try {
-        const j = event.data.json();
-        if (j && j.title) title = String(j.title);
-        if (j && j.body) body = String(j.body);
-        if (j && j.link) url = String(j.link);
-        if (j && j.id) tag = "ha-notif-" + j.id;
-      } catch (_) {
-        try {
-          const t = event.data.text();
-          if (t) body = t;
-        } catch (_) {}
-      }
-    } else {
-      // 2) جلب أحدث إشعار مباشرةً من الخادم (Tickle Push الموثوق لكلّ المتصفّحات)
-      try {
-        const tenantId = await getStoredTenantId();
-        const res = await fetch(`${WORKER_BASE}/api/push/latest?tenant=${encodeURIComponent(tenantId)}&t=${Date.now()}`, {
-          cache: "no-store"
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.ok && data.notification) {
-            const n = data.notification;
-            if (n.title) title = String(n.title);
-            if (n.body) body = String(n.body);
-            if (n.link) url = String(n.link);
-            if (n.id) tag = "ha-notif-" + n.id;
-          }
+        const res = await fetch(`${WORKER_BASE}/api/push/latest?tenant=${encodeURIComponent(currentTenantId)}`, { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        if (data && data.ok && data.notification) {
+          title = data.notification.title || title;
+          body = data.notification.body || body;
+          if (data.notification.link) link = data.notification.link;
         }
       } catch (_) {}
-    }
 
-    await self.registration.showNotification(title, {
-      body,
-      icon: "/teacher.webp",
-      badge: "/teacher.webp",
-      dir: "rtl",
-      lang: "ar",
-      vibrate: [200, 100, 200],
-      tag,
-      renotify: true,
-      requireInteraction: false,
-      data: { url }
-    });
-  })());
+      await self.registration.showNotification(title, {
+        body,
+        icon: "/teacher.webp",
+        badge: "/teacher.webp",
+        dir: "rtl",
+        lang: "ar",
+        data: { url: link }
+      });
+    })()
+  );
 });
 
-// عند نقر الطالب على الإشعار في شريط الهاتف
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetUrl = (event.notification.data && event.notification.data.url) || "/";
-
-  event.waitUntil((async () => {
-    const allClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of allClients) {
-      if (client.url.startsWith(self.location.origin) && "focus" in client) {
-        await client.focus();
-        if (targetUrl && targetUrl !== "/" && targetUrl.startsWith("http")) {
-          try { client.navigate(targetUrl); } catch (_) {}
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) {
+          if (targetUrl && targetUrl !== "/" && "navigate" in client) client.navigate(targetUrl);
+          return client.focus();
         }
-        return;
       }
-    }
-    if (self.clients.openWindow) {
-      await self.clients.openWindow(targetUrl);
-    }
-  })());
+      return self.clients.openWindow(targetUrl);
+    })
+  );
 });
