@@ -19,6 +19,7 @@
 
   const CODE_KEY = "ha_access_code";
   const DEVICE_KEY = "ha_device_id";
+  const TENANT_KEY = "ha_selected_tenant";
   const origFetch = window.fetch.bind(window);
   let activeSession = null;
   let lastLoggedCourse = "";
@@ -849,6 +850,15 @@
   function clearCode() {
     try { localStorage.removeItem(CODE_KEY); } catch (_) {}
   }
+  function getSavedTenant() {
+    try { return (localStorage.getItem(TENANT_KEY) || "").trim(); } catch (_) { return ""; }
+  }
+  function saveTenant(tid) {
+    try { localStorage.setItem(TENANT_KEY, String(tid || "main").trim() || "main"); } catch (_) {}
+  }
+  function clearTenant() {
+    try { localStorage.removeItem(TENANT_KEY); } catch (_) {}
+  }
   function getDeviceId() {
     try {
       let id = localStorage.getItem(DEVICE_KEY);
@@ -979,7 +989,7 @@
     } catch (_) {}
     if (now - lastCaptureLogTs < 5000) return;
     lastCaptureLogTs = now;
-    const cid = extractCourseFromUrl(window.location.hash) || "الواجهة الرئيسيّة";
+    const cid = extractCourseFromUrl(window.location.hash) || "الواجهة الرئيسة";
     const devLabel = isIOSDevice() ? "iPhone/iOS" : (isAndroidDevice() ? "Android" : "متصفّح حاسوب");
     const detail = `${reason} | الجهاز: ${devLabel} | الصفحة: ${cid}`;
     try {
@@ -1529,7 +1539,26 @@
       init.headers = headers;
     }
 
+    const reqMethod = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+    const cleanUrl = urlStr.split("?")[0].replace(/\/+$/, "");
+    const isAiPostReq = isWorkerReq && reqMethod === "POST" && (
+      cleanUrl === WORKER_BASE ||
+      cleanUrl === `${WORKER_BASE}/api/ai` ||
+      cleanUrl === `${WORKER_BASE}/api/student/ai/grade-essay` ||
+      cleanUrl === `${WORKER_BASE}/api/student/ai/study-plan`
+    );
+
     const res = await origFetch(input, init);
+
+    if (isAiPostReq && res.ok) {
+      const hdrRem = res.headers.get("X-AI-Remaining");
+      const hdrTenRem = res.headers.get("X-Tenant-AI-Remaining");
+      if (hdrRem !== null && hdrRem !== "" && !Number.isNaN(Number(hdrRem))) {
+        updateAiRemainingUI(Number(hdrRem), hdrTenRem !== null && hdrTenRem !== "" ? Number(hdrTenRem) : null);
+      } else if (activeSession && typeof activeSession.aiRemaining === "number") {
+        updateAiRemainingUI(Math.max(0, activeSession.aiRemaining - 1), null);
+      }
+    }
 
     if (isWorkerReq && !urlStr.includes("/api/staff/") && res.status === 401) {
       try {
@@ -2073,34 +2102,6 @@
       color: #4A1220;
       margin-bottom: 6px;
     }
-    .ha-platform-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 7px;
-      max-height: 112px;
-      overflow-y: auto;
-    }
-    .ha-platform-pill {
-      appearance: none;
-      border: 1.5px solid #DFD0BD;
-      background: #FFFFFF;
-      color: #4A1220;
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 800;
-      padding: 5px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-    .ha-platform-pill:hover { border-color: #B8862D; background: #FFFBF4; }
-    .ha-platform-pill.active {
-      background: #6B1D2F;
-      color: #FFFDF9;
-      border-color: #B8862D;
-      box-shadow: 0 2px 6px rgba(74, 18, 32, 0.22);
-    }
     .ha-limit-banner {
       background: #FFFBF4;
       border: 1.5px solid #DFC38A;
@@ -2142,12 +2143,9 @@
       <h2 class="ha-gate-title">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة</h2>
 
       <div class="ha-gate-platforms-bar" id="haGateTenantWrap">
-        <label for="haGateTenantSelect">🏫 اختر المنصّة (تُضاف المنصّات المتوفّرة تلقائيًّا — اضغط على اسم المنصّة):</label>
-        <div class="ha-platform-pills" id="haGatePlatformPills">
-          <button type="button" class="ha-platform-pill active" data-pick-tenant="main">🏛️ المنصّة الرئيسيّة (أ. حسّان الحموي)</button>
-        </div>
-        <select id="haGateTenantSelect" class="ha-select" style="font-weight:700;font-size:0.86rem;padding:7px 10px;">
-          <option value="main">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة (الرئيسيّة)</option>
+        <label for="haGateTenantSelect">🏫 اختر المنصّة للدخول (كلّ كود يعمل على منصّته حصرًا):</label>
+        <select id="haGateTenantSelect" class="ha-select" style="font-weight:700;font-size:0.88rem;padding:8px 10px;">
+          <option value="main">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة (المنصّة الرئيسة)</option>
         </select>
       </div>
 
@@ -3245,7 +3243,7 @@
       return false;
     }
     if (!("PushManager" in window)) {
-      alert("للحصول على إشعارات الهاتف على iOS/Safari، اضغط «مشاركة ← إضافة إلى الشاشة الرئيسيّة» ثمّ افتح التطبيق وفعّل الإشعارات.");
+      alert("للحصول على إشعارات الهاتف على iOS/Safari، اضغط «مشاركة ← إضافة إلى الشاشة الرئيسة» ثمّ افتح التطبيق وفعّل الإشعارات.");
       return false;
     }
     try {
@@ -3333,14 +3331,14 @@
           <ol style="margin:6px 0 8px;padding-right:18px;font-size:0.84rem;line-height:1.75;color:#2A191D;">
             <li>اضغط الزرّ أدناه واختر <strong>«السماح / Allow»</strong> لتنزيل ملفّ التطبيق.</li>
             <li>افتح <strong>الإعدادات (Settings)</strong> في الآيفون ← ستجد خيار <strong>«تمّ تنزيل ملفّ التعريف»</strong> في الأعلى.</li>
-            <li>اضغط <strong>«تثبيت / Install»</strong> وسيظهر تطبيق المنصّة على شاشتك الرئيسيّة فورًا.</li>
+            <li>اضغط <strong>«تثبيت / Install»</strong> وسيظهر تطبيق المنصّة على شاشتك الرئيسة فورًا.</li>
           </ol>
           <a href="${escapeHtml(profileDownloadUrl)}" class="ha-gate-btn" style="margin-top:4px;">⬇️ تنزيل ملفّ تطبيق الآيفون الآن</a>
         </div>
         <div class="ha-staff-card" style="margin-bottom:0;">
           <strong>الطريقة الثانية (من متصفّح Safari مباشرةً):</strong>
           <div style="font-size:0.84rem;line-height:1.75;color:#2A191D;margin-top:4px;">
-            اضغط أيقونة <strong>المشاركة ⬆️</strong> أسفل Safari ← اختر <strong>«إضافة إلى الشاشة الرئيسيّة / Add to Home Screen»</strong> ← اضغط <strong>إضافة</strong>.
+            اضغط أيقونة <strong>المشاركة ⬆️</strong> أسفل Safari ← اختر <strong>«إضافة إلى الشاشة الرئيسة / Add to Home Screen»</strong> ← اضغط <strong>إضافة</strong>.
           </div>
         </div>
       </div>
@@ -3695,7 +3693,7 @@
             <code style="background:#F7EBEE;padding:2px 7px;border-radius:6px;color:#4A1220;">${escapeHtml(c.code)}</code>
           </div>
           <div style="font-size:0.78rem;color:#5F474C;margin:4px 0;">
-            الدور: ${escapeHtml(c.role || "student")} • النطاق: ${escapeHtml(c.allowed_courses)} • الذكاء: ${c.daily_ai_limit} • الانتهاء: ${c.expires_at ? escapeHtml(c.expires_at.slice(0, 10)) : "مفتوح"}
+            الدور: ${escapeHtml(c.role || "student")} • النطاق: ${escapeHtml(c.allowed_courses)} • الذكاء اليوم: ${Number(c.ai_today || 0)} / ${c.daily_ai_limit} • الانتهاء: ${c.expires_at ? escapeHtml(c.expires_at.slice(0, 10)) : "مفتوح"}
           </div>
           <div>
             <button type="button" class="ha-staff-btn-sm" data-stf-copy="${escapeHtml(c.code)}">نسخ الكود</button>
@@ -4129,7 +4127,7 @@
             <input id="stfProfAvatarFile" type="file" accept="image/*" class="ha-gate-input" />
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <div class="ha-field"><label>اللون الرئيسيّ للمنصّة</label><input id="stfProfPColor" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.primary_color || "#6B1D2F")}" /></div>
+            <div class="ha-field"><label>اللون الرئيس للمنصّة</label><input id="stfProfPColor" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.primary_color || "#6B1D2F")}" /></div>
             <div class="ha-field"><label>اللون الثانويّ (الإطارات والأزرار)</label><input id="stfProfSColor" type="color" class="ha-gate-input" style="height:42px;padding:3px;" value="${escapeHtml(t.secondary_color || "#B8862D")}" /></div>
           </div>
           <div class="ha-field"><label>رقم الواتساب المباشر لطلّابك</label><input id="stfProfWa" class="ha-gate-input" dir="ltr" value="${escapeHtml(t.whatsapp || "")}" placeholder="+9639..." /></div>
@@ -6404,16 +6402,12 @@
         }
         if (Array.isArray(data.availableTenants)) {
           const tSel = document.getElementById("haGateTenantSelect");
-          const pillsHost = document.getElementById("haGatePlatformPills");
           const selectPlatformOnGate = async (pickedTid) => {
             const tid = String(pickedTid || "main").trim() || "main";
             try { sessionStorage.setItem("ha_gate_picked_tenant", tid); } catch (_) {}
             if (tSel) tSel.value = tid;
-            if (pillsHost) {
-              pillsHost.querySelectorAll("[data-pick-tenant]").forEach((b) => {
-                b.classList.toggle("active", b.getAttribute("data-pick-tenant") === tid);
-              });
-            }
+            const gMsg = document.getElementById("haGateMsg");
+            if (gMsg) gMsg.textContent = "";
             if (tid === "main") {
               activeGateTenantInfo = null;
               applyGateBranding(null);
@@ -6463,17 +6457,8 @@
           let currentVal = (activeGateTenantInfo && activeGateTenantInfo.tenantId) || URL_TENANT_PARAM || savedPicked || "main";
           if (!validIds.has(currentVal)) currentVal = "main";
 
-          if (pillsHost) {
-            pillsHost.innerHTML =
-              `<button type="button" class="ha-platform-pill ${currentVal === "main" ? "active" : ""}" data-pick-tenant="main">🏛️ المنصّة الرئيسيّة (أ. حسّان الحموي)</button>` +
-              data.availableTenants.map((t) => `<button type="button" class="ha-platform-pill ${currentVal === t.tenantId ? "active" : ""}" data-pick-tenant="${escapeHtml(t.tenantId)}">🏫 ${escapeHtml(t.platformTitle || ("منصّة " + t.teacherName))}</button>`).join("");
-            pillsHost.querySelectorAll("[data-pick-tenant]").forEach((pb) => {
-              pb.addEventListener("click", () => selectPlatformOnGate(pb.getAttribute("data-pick-tenant")));
-            });
-          }
-
           if (tSel) {
-            tSel.innerHTML = `<option value="main">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة (الرئيسيّة)</option>` +
+            tSel.innerHTML = `<option value="main">مِنصَّةُ الأستاذِ حسَّان الحموي التَّعليميَّة الذَّكيَّة (المنصّة الرئيسة)</option>` +
               data.availableTenants.map((t) => `<option value="${escapeHtml(t.tenantId)}">🏫 ${escapeHtml(t.platformTitle || ("منصّة " + t.teacherName))}</option>`).join("");
             tSel.value = currentVal;
             if (!tSel.dataset.haBound) {
@@ -6511,6 +6496,25 @@
     renderPricingList();
   }
 
+  function updateAiRemainingUI(newRem, tenantRem) {
+    const val = Math.max(0, Math.floor(Number(newRem)));
+    if (!Number.isFinite(val)) return;
+    if (activeSession) {
+      activeSession.aiRemaining = val;
+      if (tenantRem !== null && tenantRem !== undefined && !Number.isNaN(Number(tenantRem))) {
+        activeSession.tenantAiRemaining = Math.max(0, Math.floor(Number(tenantRem)));
+      }
+    }
+    const el = document.getElementById("haAiRemainingVal");
+    if (el) {
+      el.textContent = String(val);
+      el.style.transition = "color 0.25s ease";
+      el.style.color = "#F3D99B";
+      setTimeout(() => { if (el) el.style.color = ""; }, 900);
+    }
+  }
+  window.haSetAiRemaining = updateAiRemainingUI;
+
   function renderStudentBar(session) {
     const headerInner = document.querySelector(".header-inner");
     if (!headerInner) return;
@@ -6535,7 +6539,7 @@
       <span>•</span>
       <span>⏳ الانتهاء: <strong>${escapeHtml(endTxt)}</strong></span>
       <span>•</span>
-      <span>🤖 المتبقّي اليوم: <strong>${escapeHtml(session.aiRemaining)}</strong></span>
+      <span>🤖 المتبقّي اليوم: <strong id="haAiRemainingVal">${escapeHtml(session.aiRemaining)}</strong></span>
       ${!isHosted ? `<button type="button" class="ha-free-open-btn" id="haOpenFreeBtn">🎁 مجّانيّ للزوّار</button>` : ""}
       <button type="button" class="ha-notif-open-btn" id="haOpenNotifBtn">🔔 الإشعارات <span id="haNotifBadge" class="ha-notif-badge" style="display:none;"></span></button>
       <button type="button" class="ha-install-app-btn" id="haInstallAppBtn" style="display:none;">📲 تثبيت التطبيق</button>
@@ -6572,6 +6576,7 @@
     document.getElementById("haLogoutBtn").addEventListener("click", function () {
       if (!confirm("هل تريد تسجيل الخروج من هذا الكود؟")) return;
       clearCode();
+      clearTenant();
       activeSession = null;
       notifySessionChange();
       lastLoggedCourse = "";
@@ -6598,19 +6603,27 @@
       msgEl.textContent = isAuto ? "جارٍ استعادة جلستك..." : "جارٍ التحقّق من كود التفعيل...";
     }
 
+    const tSelEl = document.getElementById("haGateTenantSelect");
+    const selectedTenant = isAuto
+      ? (URL_TENANT_PARAM || getSavedTenant() || "main")
+      : ((tSelEl && tSelEl.value) || URL_TENANT_PARAM || "main");
+
     try {
       const res = await origFetch(`${WORKER_BASE}/api/login`, {
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: rawClean, deviceId: getDeviceId() }),
+        body: JSON.stringify({ code: rawClean, deviceId: getDeviceId(), selectedTenant }),
       });
       const data = await res.json().catch(() => null);
 
       if (!res.ok || !data || !data.ok) {
         const err = (data && (typeof data.error === "string" ? data.error : data.error && data.error.message)) ||
           "تعذّر التحقّق من الكود. تأكّد من فتح المنصّة عبر رابطها الرسميّ.";
-        if (isAuto) clearCode();
+        if (isAuto && !(data && data.isTenantMismatch)) {
+          clearCode();
+          clearTenant();
+        }
         showGate(err);
         return;
       }
@@ -6618,6 +6631,7 @@
       // الحفاظ على مفتاح المدير العامّ كما أُدخل ليصلح لطلبات /api/staff/*
       const storedCode = data.code === "SUPER-ADMIN" ? rawClean : (data.code || rawClean.toUpperCase());
       saveCode(storedCode);
+      saveTenant(data.tenantId || "main");
       activeSession = data;
       notifySessionChange();
       if (data.apkUrl) currentApkUrl = data.apkUrl;
